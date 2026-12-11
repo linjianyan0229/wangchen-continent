@@ -2,9 +2,9 @@
 
 小圈子多人在线 Web 像素风文字修仙游戏。玩法、视觉与技术规范以 [EXECUTION_PLAN.md](EXECUTION_PLAN.md) 为准。
 
-已实现 **v0.1 / Phase 1–5**：工程与数据层、挂机/突破/装备/功法、探索与手动战斗、世界聊天/在线播报，以及素材切图和像素风前端。现可注册登录 → 创角 → 洞府挂机/收功 → 独立选区探索/分支奇遇 → 遭遇战斗/施法服药/胜利结算 → 装备与功法成长 → 突破开图，并与在线道友实时传音。**Phase 6 联调与发布验收进行中**：远程完整容器栈、344 项后端测试、真实双 WebSocket 玩法冒烟及重启持久性已通过；HTTPS 登录页观察成功，完整双浏览器验收因控制连接超时尚未通过，GitHub Actions 结果待补。
+已实现 **v0.1 / Phase 1–5**：工程与数据层、挂机/突破/装备/功法、探索与手动战斗、世界聊天/在线播报，以及素材切图和像素风前端。现可注册登录 → 创角 → 洞府挂机/收功 → 独立选区探索/分支奇遇 → 遭遇战斗/施法服药/胜利结算 → 装备与功法成长 → 突破开图，并与在线道友实时传音。**v0.1.0 已发布并部署到测试服务器**：Phase 6 的完整容器栈、344 项后端测试、真实双 WebSocket 玩法冒烟、重启持久性、GitHub CI 与自动版本发布均通过。公网 HTTPS 登录与 WSS 心跳通过；完整双浏览器界面验收因控制连接超时仍待补验。
 
-公开仓库：[linjianyan0229/wangchen-continent](https://github.com/linjianyan0229/wangchen-continent)。版本构建、Release 产物和镜像部署说明见 [docs/RELEASE.md](docs/RELEASE.md)；阶段证据见 [docs/PROGRESS.md](docs/PROGRESS.md)、[Phase 6 验收](docs/PHASE6_ACCEPTANCE.md) 与 [Phase 5 验收](docs/PHASE5_ACCEPTANCE.md)。
+公开仓库：[linjianyan0229/wangchen-continent](https://github.com/linjianyan0229/wangchen-continent)。下载 [v0.1.0](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.0)，版本构建与镜像部署见 [docs/RELEASE.md](docs/RELEASE.md)，备份、恢复与升级见 [docs/OPERATIONS.md](docs/OPERATIONS.md)；阶段证据见 [docs/PROGRESS.md](docs/PROGRESS.md)、[Phase 6 验收](docs/PHASE6_ACCEPTANCE.md) 与 [Phase 5 验收](docs/PHASE5_ACCEPTANCE.md)。
 
 GM 发放资源/物品与配置重载也已接入。**战斗默认开启**（`BATTLE_ENABLED=true`），符合地区与境界条件的 COMBAT 事件已进入探索抽取池。世界与系统频道已开放；组队、坊市与宗门玩法保留后续版本说明。详细实现及历史验证记录见 [docs/PROGRESS.md](docs/PROGRESS.md)。
 
@@ -112,7 +112,7 @@ npm --prefix web run build
 
 ## 自动构建与版本发布
 
-已配置 `main` / PR 的 GitHub Actions 验证及 `v*` 标签发布工作流，覆盖后端测试、OpenAPI 漂移、前端构建和完整容器冒烟；版本流程计划产出 JAR、前端静态包、部署源码包、SHA-256 校验文件及两个 GHCR 镜像。**Actions 实际运行与版本发布验收仍在进行**，尚未确认有可用的已发布版本。发布步骤、下载部署和镜像可见性要求见 [docs/RELEASE.md](docs/RELEASE.md)。
+已配置 `main` / PR 的 GitHub Actions 验证及 `v*` 标签发布工作流，覆盖后端测试、OpenAPI 漂移、前端构建和完整容器冒烟。[v0.1.0 自动发布](https://github.com/linjianyan0229/wangchen-continent/actions/runs/48731109170) 已成功，产出 JAR、前端静态包、部署源码包、SHA-256 校验文件及两个公开 GHCR 镜像。测试服务器已匿名拉取版本镜像并切换运行，三份附件的 SHA-256 校验通过。发布步骤、下载部署和镜像可见性要求见 [docs/RELEASE.md](docs/RELEASE.md)。
 
 ## 验证注册、登录、创角
 
@@ -230,13 +230,14 @@ GM 使用 `POST /api/gm/grant`，必填 `playerId`；`exp`、`spiritStones`、`s
 
 前端在 `web/` 执行 `npm.cmd run build`，同时运行 TypeScript 检查与 Vite 生产构建；`npm.cmd audit` 可检查已锁定依赖。Phase 2 历史记录中已升级 PostCSS 修复依赖扫描问题，当时扫描结果为 0 漏洞。
 
-### Phase 6 当前验收（2026-12-11，进行中）
+### Phase 6 当前验收（2026-12-11）
 
 - 远程测试环境已实际执行 `docker compose up --build -d --wait`，PostgreSQL、后端和前端/Nginx 全栈健康。
 - 后端 344 项测试通过，0 失败/跳过；前端生产构建和 OpenAPI 离线生成、漂移检查通过。
 - 真实 Node 冒烟已通过双 WebSocket 聊天、挂机、探索奇遇、回灵丹/回春丹、施法与胜利结算、装备、突破至炼气后期、开图及系统播报。
 - 重启持久性已通过：全部三容器停止后重新启动，重新登录时角色 ID、道号、境界和世界聊天记录保留。
-- HTTPS 登录页观察成功；完整双浏览器全流程因浏览器控制连接超时尚未通过，上述 Node 双连接结果不代替双浏览器验收。GitHub Actions / 自动发布实际结果仍待补记。
+- main CI 与 v0.1.0 自动发布成功；正式版本镜像已匿名拉取并在测试服务器运行，JAR、前端和部署源码包的 SHA-256 校验全部通过。
+- 公网 HTTPS 登录及精确 Origin 的 WSS 心跳通过；完整双浏览器全流程因浏览器控制连接超时仍待补验，上述 Node 双连接结果不代替双浏览器验收。
 
 本阶段详细证据见 [Phase 6 验收](docs/PHASE6_ACCEPTANCE.md)，阶段状态记录在 [docs/PROGRESS.md](docs/PROGRESS.md)。
 

@@ -2,6 +2,8 @@
 
 公开仓库为 `linjianyan0229/wangchen-continent`，首个版本为 `v0.1.0`。工作流只使用 GitHub 的临时 `GITHUB_TOKEN`，不需要测试服务器地址、SSH 用户名、数据库生产密码或个人访问令牌。
 
+`v0.1.0` 已于 2026-12-11 发布：[下载制品](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.0)、[成功的发布工作流](https://github.com/linjianyan0229/wangchen-continent/actions/runs/48731109170)。两个版本镜像均已实际匿名拉取并在测试机运行，三份下载附件的校验通过；完整记录和保留的界面验收项见 [PHASE6_ACCEPTANCE.md](PHASE6_ACCEPTANCE.md)。
+
 ## 持续验证
 
 `.github/workflows/ci.yml` 在推送 `main`、以 `main` 为目标的 pull request，以及手动 `workflow_dispatch` 时运行；版本发布也会复用这个工作流。默认权限只有 `contents: read`，checkout 不保留 Git 凭据。
@@ -87,7 +89,7 @@ docker compose ps
 
 也可以从部署源码包执行 `docker compose up -d --build --wait` 自行构建。要求 Docker Compose 2.17+ 和 BuildKit，以支持前端 Nginx 的额外构建上下文；实际使用建议采用当前受支持的 Docker/Compose。单独的前端压缩包只包含静态站点，不包含 `/api` 和 `/ws` 反代服务，请结合源码包中的 Nginx 配置部署。
 
-后端保持单实例：登录会话、在线连接与活动战局在内存中，重启后需重新登录；数据库卷保留已经提交的角色、物品、进度和聊天。更新前先备份数据库，按 README 的部署说明运行。
+后端保持单实例：登录会话、在线连接与活动战局在内存中，重启后需重新登录；数据库卷保留已经提交的角色、物品、进度和聊天。更新前先备份数据库，备份恢复、版本升级与回退步骤见 [OPERATIONS.md](OPERATIONS.md)。
 
 ## 失败处理与本地打包
 

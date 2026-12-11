@@ -2,7 +2,7 @@
 
 执行起点：2026-12-10（Asia/Shanghai）。实现范围以 `EXECUTION_PLAN.md` 为准，初始仓库仅有执行计划与六张视觉/素材原图，无已有工程代码。本文记录各阶段实现、实际验证与后续边界。
 
-截至 2026-12-11：Phase 1–5 已验收。**Phase 6 联调与发布验收进行中**；远程完整 Compose 栈、344 项后端测试、真实 Node 双 WebSocket 玩法冒烟及重启持久性已通过。HTTPS 登录页观察成功；完整双浏览器验收因控制连接超时尚未通过，GitHub Actions 结果待补。公开仓库已创建：[linjianyan0229/wangchen-continent](https://github.com/linjianyan0229/wangchen-continent)。以下早期未完成描述保留其历史时间点，Phase 6 当前结果见文末。
+截至 2026-12-11：Phase 1–5 已验收。**Phase 6 实现、测试服务器部署和 v0.1.0 自动发布已完成，完整双浏览器界面验收待补**。完整 Compose 栈、344 项后端测试、真实 Node 双 WebSocket 玩法冒烟、重启持久性、GitHub CI 与 Release 均通过；正式版本镜像已在服务器运行，公网 HTTPS 登录/WSS 心跳和发布附件校验通过。双浏览器控制连接持续超时，未将该项记为通过。公开仓库：[linjianyan0229/wangchen-continent](https://github.com/linjianyan0229/wangchen-continent)。以下早期未完成描述保留其历史时间点，Phase 6 当前结果见文末。
 
 ## Phase 1：工程骨架与数据层
 
@@ -182,9 +182,9 @@ npm.cmd --prefix web run build 通过 TypeScript 和 Vite 构建，90 modules；
 
 两个验收账号已登出、临时 GM 已撤回、视口已恢复；既有用户会话未替换，18080/5173/55432 服务保持运行。
 
-## Phase 6：全链路联调与部署（2026-12-11，进行中）
+## Phase 6：全链路联调与部署（2026-12-11）
 
-本节仅记录目前已确认的结果，详细证据见 [Phase 6 验收记录](PHASE6_ACCEPTANCE.md)，Actions 与发布结果仍由主线补齐；尚未宣告 Phase 6 全部完成。Docker 启动、开发模式及运行边界已更新至 [README](../README.md)，构建与标签发布流程见 [RELEASE.md](RELEASE.md)。
+实现、部署和自动发布已完成；完整双浏览器界面验收仍待补，尚未宣告 Phase 6 全部验收通过。详细证据见 [Phase 6 验收记录](PHASE6_ACCEPTANCE.md)。Docker 启动、开发模式及运行边界见 [README](../README.md)，构建与标签发布流程见 [RELEASE.md](RELEASE.md)，备份恢复与版本升级见 [OPERATIONS.md](OPERATIONS.md)。
 
 ### OpenAPI 类型生成检查
 
@@ -200,7 +200,7 @@ Nginx 已配置 `/api` 原路径转发、`/ws` 升级头、Vue Router 刷新及�
 
 ### 后端测试检查
 
-Phase 6 后端 **344 项测试通过，0 失败/跳过**。不将历史各轮计数叠加为本轮结果；最终日志与详细证据由主线补充。
+Phase 6 后端 **234 单元测试 + 110 真实 PostgreSQL 集成测试通过，0 失败/错误/跳过**。不将历史各轮计数叠加为本轮结果；本地完整日志保存在忽略提交的 `.local/phase6-backend-verify.log`，GitHub CI 和 Release 也已实际执行同样验证。
 
 ### Node 双连接玩法检查
 
@@ -214,10 +214,14 @@ Phase 6 后端 **344 项测试通过，0 失败/跳过**。不将历史各轮计
 
 公网 HTTPS 登录页观察成功；完整双浏览器界面验收受到浏览器控制连接超时影响，尚未完成，不标为通过。已完成的 Node 双客户端网络全流程与 Phase 5 本机界面/多尺寸验收仍保留各自证据，不代替本项。
 
-### GitHub Actions 与版本发布检查（进行中）
+### GitHub Actions 与版本发布检查（通过）
 
-公开仓库 `linjianyan0229/wangchen-continent` 已创建。已配置 main / PR 验证与 v* 标签版本发布工作流：后端真实数据库测试、OpenAPI 离线及在线漂移检查、前端构建、Compose 冒烟与重启检查；版本流程配置 JAR、前端静态包、部署源码包、SHA-256 校验及 GHCR 镜像。工作流实际运行、产物上传和镜像发布仍在执行，尚未记录为通过或宣称已有可下载的正式版本。流程说明见 [RELEASE.md](RELEASE.md)。
+公开仓库 `linjianyan0229/wangchen-continent` 的 [main CI 48730304335](https://github.com/linjianyan0229/wangchen-continent/actions/runs/48730304335) 和 [v0.1.0 发布 48731109170](https://github.com/linjianyan0229/wangchen-continent/actions/runs/48731109170) 均成功，关联提交 `3239f97be6cb49e85fade0bb0ce7224277ccdbb3`。验证包含真实数据库测试、OpenAPI 离线及在线漂移检查、前端构建、Compose 双客户端玩法与重启检查。
+
+[v0.1.0 Release](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.0) 已发布 JAR、前端静态包、部署源码包和 `SHA256SUMS`，服务器下载后三份制品校验全部通过。两个 `v0.1.0` GHCR 镜像已匿名拉取并实际替换服务器容器，三个容器均 healthy，切换后角色/聊天持久性及公网 HTTPS/WSS 复查通过。首次镜像构建的 Maven Central 429 经同标签重跑恢复；已发布标签未移动。流程说明见 [RELEASE.md](RELEASE.md)。
+
+临时验收 GM 已撤回，服务器仅保留两个 PLAYER 验收账号，`FIRST_USER_GM=false`；升级前已留存 PostgreSQL 备份。运行数据、密码、会话、SSH 凭据和本地验收日志均未进入公开仓库。
 
 ## 后续工作
 
-Phase 4、Phase 5 已验收，记录见上。Phase 6 重启持久性已通过，完整双浏览器检查仍未完成；待主线补记 Actions 与版本发布实际结果，并维护 [Phase 6 验收记录](PHASE6_ACCEPTANCE.md) 和阶段总验收结论。
+Phase 6 保留的必验项是完整双浏览器界面全流程；恢复浏览器控制连接后，按 [Phase 6 验收记录](PHASE6_ACCEPTANCE.md) 补验。v0.1.0 已部署和发布，后续更新按运维文档先备份再升级；v0.2/v0.3 功能仍依执行计划另行推进。
