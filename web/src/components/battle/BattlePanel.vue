@@ -19,6 +19,9 @@ const panel = ref<HTMLElement | null>(null)
 const resultSurface = ref<HTMLElement | null>(null)
 const journal = ref<HTMLElement | null>(null)
 const isPresenting = ref(false)
+const isConsoleBusy = computed(() => isAwaitingTurn.value || isPresenting.value || isRecovering.value)
+const hoveredSlot = ref('')
+const dismissedHoverSlot = ref('')
 const reducedMotion = ref(false)
 const preferences = usePreferences()
 const activeLog = ref('')
@@ -189,6 +192,7 @@ watch(() => snapshot.value?.recentLogs, async () => {
 watch(() => props.battleId, clearAnimations, { flush: 'sync' })
 watch(isRecovering, value => { if (value) clearAnimations() }, { flush: 'sync' })
 watch(connection, value => { if (value !== 'connected') clearAnimations() })
+watch(isConsoleBusy, value => { if (value) dismissedHoverSlot.value = hoveredSlot.value }, { flush: 'sync' })
 watch(showResult, async value => {
   if (!value) return
   await nextTick(); if (activePanel && !closing) resultSurface.value?.focus({ preventScroll: true })
@@ -217,8 +221,29 @@ function itemTitle(item?: BattleItem) {
   if (!item) return '行囊中暂无此类战斗丹药；获得后自动映射至此快捷位。'
   return [text(item.description), '库存 ' + itemStock(item) + ' 颗 · 本场已用 ' + item.used + '/' + item.combatUseLimit + ' 次', itemReason(item) || '可服用'].filter(Boolean).join(' · ')
 }
-function performSkill(skill?: BattleSkill) { if (actionsReady.value && skill && !skillReason(skill)) castSkill(skill.code) }
-function performItem(item?: BattleItem) { if (actionsReady.value && item && !itemReason(item)) useItem(item.itemId) }
+function enterSlot(slot: string) {
+  hoveredSlot.value = slot
+  dismissedHoverSlot.value = isConsoleBusy.value ? slot : ''
+}
+function leaveSlot(slot: string) {
+  if (hoveredSlot.value === slot) hoveredSlot.value = ''
+  if (dismissedHoverSlot.value === slot) dismissedHoverSlot.value = ''
+}
+function releasePointerFocus(event?: MouseEvent) {
+  if (!event || event.detail === 0 || !(event.currentTarget instanceof HTMLElement)) return
+  dismissedHoverSlot.value = hoveredSlot.value
+  event.currentTarget.blur()
+  // Keep subsequent battle shortcuts inside the dialog after a pointer click.
+  panel.value?.focus({ preventScroll: true })
+}
+function performSkill(skill?: BattleSkill, event?: MouseEvent) {
+  releasePointerFocus(event)
+  if (actionsReady.value && skill && !skillReason(skill)) castSkill(skill.code)
+}
+function performItem(item?: BattleItem, event?: MouseEvent) {
+  releasePointerFocus(event)
+  if (actionsReady.value && item && !itemReason(item)) useItem(item.itemId)
+}
 function performBasic(action: 'attack' | 'flee') { if (actionsReady.value) (action === 'attack' ? attack : flee)() }
 function closePanel() { closing = true; clearAnimations(); emit('close', snapshot.value ?? undefined) }
 function focusScope() { return showResult.value ? resultSurface.value : panel.value }
@@ -311,7 +336,7 @@ defineExpose({ reconnect })
           <p class="battle-command-hint" role="status" aria-atomic="true">{{ commandHint }}</p>
         </div>
 
-        <div class="battle-console" aria-label="古玉指令台">
+        <div class="battle-console" :class="{ 'is-busy': isConsoleBusy }" aria-label="古玉指令台">
           <PixelPanel class="battle-journal">
             <div class="battle-section-title"><h2 id="battle-journal-title">战报卷宗</h2><small>最近 {{ snapshot.recentLogs.length }} 条</small></div>
             <div ref="journal" class="battle-journal-entries" role="log" aria-labelledby="battle-journal-title" aria-live="polite" aria-relevant="additions" tabindex="0">
@@ -323,8 +348,8 @@ defineExpose({ reconnect })
           <PixelPanel class="battle-skills">
             <div class="battle-section-title"><h2>神通</h2><small>四式 · 1 / 2 / 3 / 4</small></div>
             <div class="battle-skill-slots">
-              <div v-for="entry in slots" :key="entry.slot" class="battle-slot-wrap">
-                <button type="button" class="battle-slot" :class="{ 'is-empty': !entry.skill }" :aria-disabled="!actionsReady || !!skillReason(entry.skill)" :aria-label="'神通 ' + entry.slot + '：' + (entry.skill?.name ?? '待装配')" :aria-describedby="'battle-skill-info-' + entry.slot" :aria-keyshortcuts="String(entry.slot)" @click="performSkill(entry.skill)">
+              <div v-for="entry in slots" :key="entry.slot" class="battle-slot-wrap" :class="{ 'is-hover-dismissed': dismissedHoverSlot === 'skill-' + entry.slot }" @pointerenter="enterSlot('skill-' + entry.slot)" @pointerleave="leaveSlot('skill-' + entry.slot)">
+                <button type="button" class="battle-slot" :class="{ 'is-empty': !entry.skill }" :aria-disabled="!actionsReady || !!skillReason(entry.skill)" :aria-label="'神通 ' + entry.slot + '：' + (entry.skill?.name ?? '待装配')" :aria-describedby="'battle-skill-info-' + entry.slot" :aria-keyshortcuts="String(entry.slot)" @click="performSkill(entry.skill, $event)">
                   <span class="battle-slot-art"><kbd>{{ entry.slot }}</kbd><img v-if="entry.skill" :src="battleAsset(entry.skill.icon, 'icons', 'icon_skill_scroll.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="entry.skill" class="battle-mp-cost">{{ entry.skill.mpCost }} MP</small><span v-if="entry.skill && entry.skill.remainingCooldown > 0" class="battle-cooldown"><b>{{ entry.skill.remainingCooldown }}</b><small>回合 CD</small></span></span>
                   <strong>{{ entry.skill?.name ?? '待装配' }}</strong><small class="battle-slot-state">{{ entry.skill ? skillReason(entry.skill) || '可施展' : '空槽 · 可装配' }}</small>
                 </button>
@@ -336,8 +361,8 @@ defineExpose({ reconnect })
           <PixelPanel class="battle-potions">
             <div class="battle-section-title"><h2>丹药</h2><small>三味 · Q / W / E</small></div>
             <div class="battle-potion-slots">
-              <div v-for="(item, index) in pills" :key="potionKeys[index]" class="battle-slot-wrap">
-                <button type="button" class="battle-slot" :class="{ 'is-empty': !item }" :aria-disabled="!actionsReady || !!itemReason(item)" :aria-label="'丹药 ' + potionKeys[index] + '：' + (item?.name ?? potionNames[index])" :aria-describedby="'battle-potion-info-' + index" :aria-keyshortcuts="potionKeys[index]" @click="performItem(item)">
+              <div v-for="(item, index) in pills" :key="potionKeys[index]" class="battle-slot-wrap" :class="{ 'is-hover-dismissed': dismissedHoverSlot === 'potion-' + index }" @pointerenter="enterSlot('potion-' + index)" @pointerleave="leaveSlot('potion-' + index)">
+                <button type="button" class="battle-slot" :class="{ 'is-empty': !item }" :aria-disabled="!actionsReady || !!itemReason(item)" :aria-label="'丹药 ' + potionKeys[index] + '：' + (item?.name ?? potionNames[index])" :aria-describedby="'battle-potion-info-' + index" :aria-keyshortcuts="potionKeys[index]" @click="performItem(item, $event)">
                   <span class="battle-slot-art"><kbd>{{ potionKeys[index] }}</kbd><img v-if="item" :src="battleAsset(item.icon, 'icons', 'icon_talisman.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="item" class="battle-quantity">×{{ itemStock(item) }}</small><span v-if="item && item.remainingCooldown > 0" class="battle-cooldown"><b>{{ item.remainingCooldown }}</b><small>回合 CD</small></span></span>
                   <strong>{{ item?.name ?? potionNames[index] }}</strong><small v-if="item" class="battle-slot-limit">本场余 {{ Math.max(0, item.combatUseLimit - item.used) }}/{{ item.combatUseLimit }} 次</small><small class="battle-slot-state">{{ item ? itemReason(item) || '可服用' : '行囊暂无' }}</small>
                 </button>

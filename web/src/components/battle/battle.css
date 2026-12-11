@@ -17,7 +17,7 @@
 .battle-notice button { background: #32251c; border: 1px solid currentColor; color: inherit; padding: 7px 10px; min-height: 40px; }
 .battle-notice button:disabled { opacity: .6; }
 .battle-hud { display: grid; grid-template-columns: minmax(0, 1fr) 185px minmax(0, 1fr); gap: 22px; flex: none; align-items: start; }
-.battle-round { text-align: center; align-self: center; padding: 12px; border-color: #88a58a; background: linear-gradient(#294a3d, #142e28); box-shadow: 0 0 0 2px #12261c, inset 0 0 0 1px #b8bd90, inset 0 0 0 5px #183a30; }
+.battle-round { text-align: center; align-self: center; padding: 20px; border-color: #88a58a; background: linear-gradient(#294a3d, #142e28); box-shadow: 0 0 0 2px #12261c, inset 0 0 0 1px #b8bd90, inset 0 0 0 5px #183a30; }
 .battle-round > small { display: block; font-size: 10px; line-height: 1.6; color: #c7ccac; }
 .battle-round > strong { display: block; margin: 2px 0 8px; font-size: 22px; color: #f2d190; letter-spacing: 2px; line-height: 1.5; }
 .battle-order { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 8px; color: #dac591; }
@@ -37,7 +37,7 @@
 .battle-command-hint { position: absolute; bottom: 10px; left: 12px; right: 12px; text-align: center; font-size: 11px; letter-spacing: 1px; color: #f0e5c0; text-shadow: 1px 2px #11201a; line-height: 1.7; overflow-wrap: anywhere; }
 .battle-console { position: relative; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1.15fr) 132px; grid-template-areas: 'journal skills potions basic'; gap: 12px; padding-top: 10px; border-top: 3px double #8d9a71; flex: none; }
 .battle-console::before { content: '◇'; position: absolute; top: -11px; left: calc(50% - 14px); width: 28px; text-align: center; font-size: 14px; color: #bfbd86; background: #173228; }
-.battle-console > .pixel-panel { padding: 13px 12px; min-width: 0; border-color: #7b997a; background: linear-gradient(120deg, #284536, #142f27); box-shadow: 0 0 0 2px #13261a, inset 0 0 0 1px #aab58a, inset 0 0 0 5px #1b392d; }
+.battle-console > .pixel-panel { padding: 20px; min-width: 0; border-color: #7b997a; background: linear-gradient(120deg, #284536, #142f27); box-shadow: 0 0 0 2px #13261a, inset 0 0 0 1px #aab58a, inset 0 0 0 5px #1b392d; }
 .battle-section-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid #74916c77; }
 .battle-section-title h2 { font-size: 14px; color: #e5d5a3; letter-spacing: 2px; line-height: 1.5; }
 .battle-section-title small { font-size: 10px; color: #bdcbae; line-height: 1.6; overflow-wrap: anywhere; }
@@ -69,7 +69,10 @@
 .battle-cooldown b { font-size: 27px; line-height: 1.2; }.battle-cooldown small { font-size: 10px; }
 .battle-slot-tooltip { position: absolute; z-index: 12; left: 4px; right: 4px; bottom: calc(100% + 6px); padding: 11px 12px; border: 2px solid #b6b17f; box-shadow: 0 0 0 2px #0b2119, inset 0 0 0 1px #486c4d; background: #0c251ff7; color: #e7e3c3; font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; pointer-events: none; visibility: hidden; }
 .battle-slot-tooltip > b { display: block; color: #f2d28d; margin-bottom: 3px; font-weight: normal; }
-.battle-slot-wrap:hover > .battle-slot-tooltip, .battle-slot-wrap:focus-within > .battle-slot-tooltip { visibility: visible; }
+.battle-console:not(.is-busy) .battle-slot:focus-visible ~ .battle-slot-tooltip { visibility: visible; }
+@media (hover: hover) {
+  .battle-console:not(.is-busy) .battle-slot-wrap:not(.is-hover-dismissed):hover > .battle-slot-tooltip { visibility: visible; }
+}
 .battle-basic-actions { grid-area: basic; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
 .battle-basic-actions :deep(.pixel-button) { padding: 10px 8px; min-height: 48px; font-size: 15px; letter-spacing: 2px; gap: 8px; }
 .battle-basic-actions :deep(.pixel-button[aria-disabled='true']) { cursor: not-allowed; filter: saturate(.3); color: #c9cbb5; background: #294234; opacity: .8; }
@@ -93,7 +96,7 @@
 @keyframes battle-float { 0% { opacity: 0; transform: translateY(10px); } 15%, 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-42px); } }
 @media (max-width: 1240px) {
   .battle-panel { padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right)); }.battle-content { gap: 12px; }
-  .battle-hud { grid-template-columns: minmax(0, 1fr) 155px minmax(0, 1fr); gap: 14px; }.battle-round { padding: 10px; }.battle-round > strong { font-size: 19px; }
+  .battle-hud { grid-template-columns: minmax(0, 1fr) 155px minmax(0, 1fr); gap: 14px; }.battle-round > strong { font-size: 19px; }
   .battle-console { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 128px; grid-template-areas: 'skills potions basic' 'journal journal journal'; gap: 12px; }.battle-journal-entries { flex: auto; height: 78px; }.battle-journal .battle-section-title { margin-bottom: 6px; padding-bottom: 5px; }.battle-slot-art { height: 76px; }
 }
 @media (max-width: 900px) {
@@ -102,19 +105,19 @@
 @media (max-width: 700px) {
   .battle-panel { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); scrollbar-gutter: auto; }.battle-content { gap: 10px; }
   .battle-heading { gap: 7px; flex-wrap: wrap; }.battle-heading h1 { font-size: 18px; letter-spacing: 2px; }.battle-heading .eyebrow { font-size: 9px; letter-spacing: 1px; }.battle-connection { font-size: 10px; gap: 5px; max-width: 42%; }.battle-connection small { display: none; }.battle-close { font-size: 11px; padding: 5px 0 5px 4px; }
-  .battle-notice { font-size: 11px; padding: 8px; }.battle-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }.battle-round { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; padding: 8px 10px; }.battle-round > strong { font-size: 16px; margin: 0; }.battle-round > small:first-child { display: none; }.battle-round > small { font-size: 10px; }.battle-order { margin: 0; gap: 5px; }.battle-order img { width: 25px; height: 25px; }
+  .battle-notice { font-size: 11px; padding: 8px; }.battle-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }.battle-round { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; }.battle-round > strong { font-size: 16px; margin: 0; }.battle-round > small:first-child { display: none; }.battle-round > small { font-size: 10px; }.battle-order { margin: 0; gap: 5px; }.battle-order img { width: 25px; height: 25px; }
   .battle-arena { flex-basis: 220px; min-height: 220px; }.battle-arena-caption { top: 10px; left: 10px; right: 10px; font-size: 10px; letter-spacing: 1px; }.battle-actor { width: 39%; height: 62%; bottom: 66px; }.battle-actor-player { left: 6%; }.battle-actor-enemy { right: 6%; }.battle-actor-name { font-size: 11px; bottom: -27px; letter-spacing: 0; }.battle-turn-marker { font-size: 13px; }.battle-command-hint { font-size: 11px; letter-spacing: 0; bottom: 8px; left: 8px; right: 8px; }
-  .battle-console { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'skills' 'potions' 'basic' 'journal'; gap: 10px; }.battle-console > .pixel-panel { padding: 12px 10px; }.battle-section-title h2 { font-size: 14px; }.battle-section-title small { font-size: 10px; }.battle-slot-art { height: 70px; }.battle-slot > strong { min-height: 30px; font-size: 11px; }.battle-slot > small { font-size: 10px; }.battle-slot-state { min-height: 30px; }.battle-skill-slots, .battle-potion-slots { gap: 7px; }.battle-potion-slots .battle-slot-art { height: 64px; }.battle-potion-slots .battle-slot > strong { min-height: 16px; }.battle-potion-slots .battle-slot-state { min-height: 16px; }
-  .battle-basic-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }.battle-basic-actions :deep(.pixel-button) { min-height: 46px; font-size: 14px; padding: 8px; }.battle-basic-actions > small { grid-column: 1 / -1; }.battle-result { padding: 26px 18px; }.battle-result h2 { font-size: 22px; }.battle-rewards { gap: 10px 18px; font-size: 13px; }
+  .battle-console { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'skills' 'potions' 'basic' 'journal'; gap: 10px; }.battle-section-title h2 { font-size: 14px; }.battle-section-title small { font-size: 10px; }.battle-slot-art { height: 70px; }.battle-slot > strong { min-height: 30px; font-size: 11px; }.battle-slot > small { font-size: 10px; }.battle-slot-state { min-height: 30px; }.battle-skill-slots, .battle-potion-slots { gap: 7px; }.battle-potion-slots .battle-slot-art { height: 64px; }.battle-potion-slots .battle-slot > strong { min-height: 16px; }.battle-potion-slots .battle-slot-state { min-height: 16px; }
+  .battle-basic-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }.battle-basic-actions :deep(.pixel-button) { min-height: 46px; font-size: 14px; padding: 8px; }.battle-basic-actions > small { grid-column: 1 / -1; }.battle-result { padding: 26px 20px; }.battle-result h2 { font-size: 22px; }.battle-rewards { gap: 10px 18px; font-size: 13px; }
 }
 @media (max-width: 360px) {
-  .battle-heading > div:first-child { flex: 1; }.battle-connection { order: 3; margin: 0; max-width: 100%; width: 100%; justify-content: flex-start; }.battle-close { margin-left: auto; }.battle-slot-art { height: 62px; }.battle-skill-slots { gap: 6px; }.battle-slot > strong { font-size: 11px; }.battle-mp-cost { font-size: 9px; padding: 1px 2px; }.battle-slot kbd { font-size: 10px; padding: 1px 3px; }.battle-cooldown b { font-size: 22px; }.battle-cooldown small { font-size: 9px; }.battle-result-shade { padding-inline: 12px; }.battle-result { padding-inline: 14px; }
+  .battle-heading > div:first-child { flex: 1; }.battle-connection { order: 3; margin: 0; max-width: 100%; width: 100%; justify-content: flex-start; }.battle-close { margin-left: auto; }.battle-slot-art { height: 62px; }.battle-skill-slots { gap: 6px; }.battle-slot > strong { font-size: 11px; }.battle-mp-cost { font-size: 9px; padding: 1px 2px; }.battle-slot kbd { font-size: 10px; padding: 1px 3px; }.battle-cooldown b { font-size: 22px; }.battle-cooldown small { font-size: 9px; }.battle-result-shade { padding-inline: 12px; }
 }
 @media (max-height: 820px) and (min-width: 901px) {
-  .battle-content { gap: 10px; }.battle-heading h1 { font-size: 20px; }.battle-arena { min-height: 190px; flex-basis: 190px; }.battle-slot-art { height: 64px; }.battle-journal-entries { height: 90px; }.battle-console > .pixel-panel { padding-block: 11px; }
+  .battle-content { gap: 10px; }.battle-heading h1 { font-size: 20px; }.battle-arena { min-height: 190px; flex-basis: 190px; }.battle-slot-art { height: 64px; }.battle-journal-entries { height: 90px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .battle-panel { padding-top: max(8px, env(safe-area-inset-top)); }.battle-content { gap: 10px; }.battle-arena { flex: none; height: 190px; min-height: 190px; }.battle-actor { height: 60%; }.battle-result-shade { padding-block: 12px; }.battle-result-surface { max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }.battle-result { padding-block: 19px; }.battle-result h2 { margin-top: 10px; }.battle-result :deep(.pixel-button) { margin-top: 14px; }
+  .battle-panel { padding-top: max(8px, env(safe-area-inset-top)); }.battle-content { gap: 10px; }.battle-arena { flex: none; height: 190px; min-height: 190px; }.battle-actor { height: 60%; }.battle-result-shade { padding-block: 12px; }.battle-result-surface { max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }.battle-result { padding-block: 20px; }.battle-result h2 { margin-top: 10px; }.battle-result :deep(.pixel-button) { margin-top: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .battle-panel, .battle-panel :deep(*) { scroll-behavior: auto !important; transition: none !important; }.battle-turn-marker, .battle-actor.attacking, .battle-actor.struck > img, .battle-float { animation: none; }.battle-slot:active:not([aria-disabled='true']), .battle-basic-actions :deep(.pixel-button:active) { transform: none; }

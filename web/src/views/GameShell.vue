@@ -14,6 +14,7 @@ import ChatRoom from '../components/chat/ChatRoom.vue'
 import PixelModal from '../components/pixel/PixelModal.vue'
 import { normalizeBattle, record, text } from '../components/battle/battleSnapshot'
 import { usePreferences } from '../composables/usePreferences'
+import { provideActiveBattle } from '../composables/useActiveBattle'
 const store = usePlayerStore(), auth = useAuthStore(), router = useRouter()
 const chat = useChatStore()
 const chatOpen = ref(false), gmOpen = ref(false)
@@ -24,33 +25,55 @@ const mainStage = ref<HTMLElement>()
 const compact = ref(window.innerWidth < 1024)
 function resize() { compact.value = window.innerWidth < 1024; if (!compact.value) chatOpen.value = false }
 const battle = ref<BattleSnapshot | null>(null), battleOpen = ref(false)
+const inActiveBattle = computed(() => battle.value?.status === 'ACTIVE')
+function reopenBattle() { if (inActiveBattle.value) battleOpen.value = true }
+provideActiveBattle({ inActiveBattle, reopenBattle })
 let battleUpdateSerial = 0
+let battleRestoreSerial = 0
+function acceptBattle(state: BattleSnapshot): boolean {
+  const current = battle.value
+  if (current?.battleId === state.battleId && (state.revision < current.revision
+    || (current.status !== 'ACTIVE' && state.status === 'ACTIVE'))) return false
+  battleUpdateSerial++
+  battle.value = state
+  return true
+}
 function openBattle(event: Event) {
   const payload = (event as CustomEvent<unknown>).detail
   const state = normalizeBattle(payload, text(record(payload).battleId))
   if (!state) return
-  if (battle.value?.battleId === state.battleId && state.revision < battle.value.revision) { battleOpen.value = true; return }
-  battleUpdateSerial++; battle.value = state; battleOpen.value = true
+  if (acceptBattle(state) || battle.value?.battleId === state.battleId) battleOpen.value = true
 }
 async function restoreBattle() {
   const serial = battleUpdateSerial
+  const request = ++battleRestoreSerial
   try {
-    const state = await api<BattleSnapshot | null>('/battle/current')
-    if (!shellActive || serial !== battleUpdateSerial) return
-    battle.value = state
-    if (state && (state.status === 'ACTIVE' || sessionStorage.getItem('wangchen-battle-seen') !== state.battleId)) battleOpen.value = true
+    const result = await api<BattleSnapshot | null>('/battle/current')
+    if (!shellActive || serial !== battleUpdateSerial || request !== battleRestoreSerial) return
+    const wasActive = inActiveBattle.value
+    if (result === null) {
+      battleUpdateSerial++; battle.value = null; battleOpen.value = false
+      if (wasActive) void store.refresh().catch(() => {})
+      return
+    }
+    const state = normalizeBattle(result, text(record(result).battleId))
+    const changed = battle.value?.battleId !== state?.battleId
+    if (!state || !acceptBattle(state)) return
+    if (changed && (state.status === 'ACTIVE' || sessionStorage.getItem('wangchen-battle-seen') !== state.battleId)) battleOpen.value = true
+    if (state.status !== 'ACTIVE' && (changed || wasActive)) void store.refresh().catch(() => {})
   } catch { /* The next gameplay action handles session expiry through the existing login flow. */ }
 }
 async function battleFinished(state?: BattleSnapshot) {
-  if (state) battle.value = state
+  if (state && state.battleId === battle.value?.battleId) acceptBattle(state)
   await store.refresh().catch(() => {})
 }
 function closeBattle(state?: BattleSnapshot) {
-  if (state) battle.value = state
+  if (state && state.battleId === battle.value?.battleId) acceptBattle(state)
   battleOpen.value = false
-  if (state && state.status !== 'ACTIVE') {
-    sessionStorage.setItem('wangchen-battle-seen', state.battleId)
-    void router.push('/explore')
+  const current = battle.value
+  if (current && current.status !== 'ACTIVE') {
+    sessionStorage.setItem('wangchen-battle-seen', current.battleId)
+    void router.push('/explore').catch(() => {})
   }
   void store.refresh().catch(() => {})
 }
@@ -60,10 +83,12 @@ const staminaHint = computed(() => { const p = store.player; return !p || displa
 let timer: ReturnType<typeof setInterval>
 let shellActive = false
 let unsubscribeBattle: (() => void) | undefined
+let unsubscribeBattleStatus: (() => void) | undefined
 function stopConnection() { gameSocket.stop(); chat.stop() }
 function startConnection() { if (auth.token) { chat.start(); gameSocket.start(auth.token) } }
 function pageHide() { gameSocket.stop() }
-function pageShow() { if (shellActive) startConnection() }
+function pageShow() { if (shellActive) { startConnection(); void restoreBattle() } }
+function visibilityChange() { if (document.visibilityState === 'visible') pageShow() }
 function drawerKey(event: KeyboardEvent) {
   if (!chatOpen.value || event.defaultPrevented || document.querySelector('.modal-wrap,.battle-panel')) return
   if (event.key === 'Escape') { event.preventDefault(); chatOpen.value = false; return }
@@ -78,6 +103,7 @@ function drawerKey(event: KeyboardEvent) {
 watch(chatOpen, async open => { if (!open) { await nextTick(); chatTrigger.value?.focus() } })
 watch(() => router.currentRoute.value.path, async () => {
   moreOpen.value = false; chatOpen.value = false
+  if (shellActive && router.currentRoute.value.path === '/explore') void restoreBattle()
   await nextTick()
   if (mainStage.value) mainStage.value.scrollTop = 0
 })
@@ -88,17 +114,20 @@ onMounted(() => {
   window.addEventListener('wangchen-battle', openBattle)
   window.addEventListener('pagehide', pageHide)
   window.addEventListener('pageshow', pageShow)
+  document.addEventListener('visibilitychange', visibilityChange)
   window.addEventListener('keydown', drawerKey)
   window.addEventListener('resize', resize)
   unsubscribeBattle = gameSocket.subscribe(message => {
     if (message.type !== 'BATTLE_UPDATE') return
     const state = normalizeBattle(message.payload, text(record(message.payload).battleId))
-    if (!state || (battle.value?.battleId === state.battleId && state.revision < battle.value.revision)) return
-    battleUpdateSerial++
+    if (!state) return
     const changed = battle.value?.battleId !== state.battleId
-    battle.value = state
+    if (!acceptBattle(state)) return
     if (changed && state.status === 'ACTIVE') battleOpen.value = true
     if (state.status !== 'ACTIVE') void store.refresh().catch(() => {})
+  })
+  unsubscribeBattleStatus = gameSocket.onStatusChange(status => {
+    if (shellActive && status === 'connected') void restoreBattle()
   })
   startConnection()
   void restoreBattle()
@@ -107,10 +136,12 @@ onBeforeUnmount(() => {
   shellActive = false
   stopConnection()
   unsubscribeBattle?.()
+  unsubscribeBattleStatus?.()
   clearInterval(timer)
   window.removeEventListener('wangchen-battle', openBattle)
   window.removeEventListener('pagehide', pageHide)
   window.removeEventListener('pageshow', pageShow)
+  document.removeEventListener('visibilitychange', visibilityChange)
   window.removeEventListener('keydown', drawerKey)
   window.removeEventListener('resize', resize)
 })
@@ -131,13 +162,15 @@ async function logout() { stopConnection(); await auth.logout().catch(() => {});
     </div>
     <div class="top-bars"><PixelBar label="气血" kind="hp" :value="store.player.hp" :max="store.player.maxHp" /><PixelBar label="灵力" kind="mp" :value="store.player.mp" :max="store.player.maxMp" /><PixelBar label="修为" kind="exp" :value="store.player.exp" :max="store.realm?.expRequired ?? 1" /></div>
     <div class="top-resources"><div><img src="/assets/icons/icon_spirit_stone.png" alt="" /><span>灵石 <strong>{{ store.player.spiritStones.toLocaleString() }}</strong></span></div><div :title="staminaHint"><span class="stamina-symbol">◇</span><span>精力 <strong>{{ displayedStamina }}<small> / {{ store.player.maxStamina }}</small></strong></span></div></div>
-    <div class="topbar-actions"><button class="utility-button mail-entry" aria-label="查看山门飞书预告" title="山门飞书" @click="mailOpen = true">✉</button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button></div>
+    <div class="topbar-actions">
+      <button ref="chatTrigger" class="mobile-chat pixel-button" aria-label="打开传音" aria-controls="game-chat" :aria-expanded="chatOpen" :title="'在线道友 ' + chat.online.count" @click="chatOpen = true">传音 {{ chat.online.count > 99 ? '99+' : chat.online.count }}</button>
+      <button class="utility-button mail-entry" aria-label="查看山门飞书预告" title="山门飞书" @click="mailOpen = true">✉</button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
+    </div>
   </header>
   <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>初启之章</span><small>v0.1 · 山门初开</small></div></aside>
-  <section ref="mainStage" class="main-stage"><div v-if="chat.connection === 'unauthenticated'" class="error-banner" role="alert">会话已失效，请重新登录。<button @click="logout">返回山门</button></div><button v-if="battle?.status === 'ACTIVE' && !battleOpen" class="battle-return pixel-button" @click="battleOpen = true">正在激战中 · 点击返回战局</button><RouterView /></section>
+  <section ref="mainStage" class="main-stage"><div v-if="chat.connection === 'unauthenticated'" class="error-banner" role="alert">会话已失效，请重新登录。<button @click="logout">返回山门</button></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><RouterView /></section>
   <div v-if="chatOpen" class="chat-drawer-backdrop" aria-hidden="true" @click="chatOpen = false"></div>
   <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :role="compact && chatOpen ? 'dialog' : undefined" :aria-modal="compact && chatOpen ? true : undefined" aria-label="山海传音"><ChatRoom :open="chatOpen" @close="chatOpen = false" /><PixelPanel class="journey-note"><div class="eyebrow">修行手札</div><h3>道心如水，静待潮生。</h3><p>洞府所得可收功领取；修为积累，仙途渐进。</p></PixelPanel></aside>
-  <button ref="chatTrigger" class="mobile-chat pixel-button" aria-label="打开传音" aria-controls="game-chat" :aria-expanded="chatOpen" @click="chatOpen = true">传音 · {{ chat.online.count }}</button>
   <button class="mobile-more" aria-label="打开山海行囊" @click="moreOpen = true"><span aria-hidden="true">◇</span>山海</button>
   <PixelModal v-if="moreOpen" title="山海行囊" dismissible @close="moreOpen = false"><p class="detail-muted">卷中山海，随心前往。</p><nav class="more-links" aria-label="更多山海入口"><RouterLink v-for="nav in navs.slice(4)" :key="nav.path" :to="'/' + nav.path"><img :src="'/assets/icons/icon_' + nav.icon + '.png'" alt="" /><span>{{ nav.label }}</span><small>{{ nav.path === 'secret' ? 'v0.3 · 组队破阵' : 'v0.2 · 静候新篇' }}</small></RouterLink></nav><button class="pixel-button more-settings" @click="moreOpen = false; settingsOpen = true">修行设置</button></PixelModal>
   <PixelModal v-if="profileOpen" title="修士命簿" dismissible @close="profileOpen = false"><div class="profile-heading"><img :src="'/assets/actors/' + store.player.avatarCode + '.png'" alt="修士形象" /><div><h3>{{ store.player.daoName }}</h3><p>{{ store.realm?.name }} · {{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</p><small>身在 {{ store.player.unlockedRegions.find(region => region.code === store.player!.idleRegionCode)?.name ?? '灵泉洞府' }} 修行</small></div></div><dl class="profile-stats"><div v-for="entry in [{label:'气血',value:store.player.hp + ' / ' + store.player.maxHp},{label:'灵力',value:store.player.mp + ' / ' + store.player.maxMp},{label:'攻击',value:store.player.atk},{label:'防御',value:store.player.def},{label:'身法',value:store.player.spd},{label:'精力',value:displayedStamina + ' / ' + store.player.maxStamina}]" :key="entry.label"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl><p class="detail-muted">{{ staminaHint }}</p></PixelModal>

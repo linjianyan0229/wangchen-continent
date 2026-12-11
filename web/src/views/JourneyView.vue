@@ -10,13 +10,19 @@ import PixelModal from '../components/pixel/PixelModal.vue'
 import InventoryPanel from '../components/InventoryPanel.vue'
 import SkillsPanel from '../components/SkillsPanel.vue'
 import BreakthroughControl from '../components/BreakthroughControl.vue'
+import { useActiveBattle } from '../composables/useActiveBattle'
 const route = useRoute(), router = useRouter(), data = useGameDataStore(), store = usePlayerStore(), journal = useExploreStore()
+const { inActiveBattle, reopenBattle } = useActiveBattle()
 const now = ref(Date.now()), busy = ref(false), error = ref(''), chooseRegion = ref(false), pending = ref<PendingEvent | null>(null), regions = ref<Region[]>([]), logElement = ref<HTMLElement>()
 const page = computed(() => route.path.slice(1)), player = computed(() => store.player!)
 const exploreRegionCode = ref('')
 const rewardNotice = ref(''), rewardKey = ref(0)
 const secretRegion = computed(() => data.bundle?.regions.find(region => region.type === 'SECRET_REALM'))
 let rewardTimer: ReturnType<typeof setTimeout> | undefined
+let disposed = false
+let errorEpoch = 0
+let regionsRequestSerial = 0
+let regionsRefreshPending = false
 function celebrate(message: string) {
   if (!message) return
   clearTimeout(rewardTimer)
@@ -35,17 +41,36 @@ const stamina = computed(() => Math.min(player.value.maxStamina, player.value.st
 const recovery = computed(() => stamina.value >= player.value.maxStamina ? '精力充盈' : `${Math.ceil((300000 - Math.max(0, now.value - Date.parse(player.value.staminaUpdatedAt)) % 300000) / 1000)} 秒后恢复 1 点`)
 interface ExploreResult { type: string; event?: PendingEvent; pendingEvent?: PendingEvent | null; rewards?: { exp: number; spiritStones: number; items: { itemCode: string; quantity: number }[] }; regions?: Region[]; currentRegionCode?: string; battleId?: string; battleState?: unknown }
 async function handle(task: () => Promise<void>) {
-  if (busy.value) return
+  if (disposed || busy.value) return
+  const epoch = errorEpoch
   busy.value = true; error.value = ''
   try { await task() } catch (e) {
-    if (e instanceof ApiError && e.status === 401) { useAuthStore().clear(); store.player = null; await router.push('/login'); return }
-    error.value = e instanceof Error ? e.message : '此番行事未成，请稍后再试。'
-  } finally { busy.value = false }
+    if (disposed) return
+    if (e instanceof ApiError && e.status === 401) { useAuthStore().clear(); store.player = null; await router.push('/login').catch(() => {}); return }
+    if (epoch === errorEpoch) error.value = e instanceof Error ? e.message : '此番行事未成，请稍后再试。'
+  } finally { busy.value = false; flushRegionsRefresh() }
 }
 async function loadRegions() {
-  const result = await api<ExploreResult>('/explore/regions')
-  regions.value = result.regions ?? []; pending.value = result.pendingEvent ?? null
-  exploreRegionCode.value = result.currentRegionCode ?? player.value.idleRegionCode
+  const serial = ++regionsRequestSerial
+  try {
+    const result = await api<ExploreResult>('/explore/regions')
+    if (disposed || serial !== regionsRequestSerial) return
+    regions.value = result.regions ?? []; pending.value = result.pendingEvent ?? null
+    exploreRegionCode.value = result.currentRegionCode ?? store.player?.idleRegionCode ?? ''
+  } catch (cause) {
+    if (!disposed && serial === regionsRequestSerial) throw cause
+  }
+}
+function flushRegionsRefresh() {
+  if (disposed || busy.value || !regionsRefreshPending) return
+  regionsRefreshPending = false
+  void handle(loadRegions).catch(() => {})
+}
+function requestRegionsRefresh() {
+  // Invalidate an older GET, then refresh after any gameplay action has settled.
+  regionsRequestSerial++
+  regionsRefreshPending = true
+  flushRegionsRefresh()
 }
 function realmName(order: number) { return data.bundle?.realms.find(r => r.order === order)?.name ?? '更高境界' }
 function rewardText(result: ExploreResult) {
@@ -58,46 +83,58 @@ async function settle() { await handle(async () => {
   await store.refresh(); journal.log(`收功归元。修为 +${result.rewards.exp}，灵石 +${result.rewards.spiritStones}。`)
   celebrate('修为 +' + result.rewards.exp + ' · 灵石 +' + result.rewards.spiritStones)
 }) }
-async function switchRegion(region: Region) { await handle(async () => {
-  if (page.value === 'explore') {
-    await api('/explore/region', { regionCode: region.code }); await loadRegions()
-    journal.log('前往' + region.name + '历练。'); return
-  }
-  const result = await api<{ rewards: { exp: number; spiritStones: number } }>('/idle/switch-region', { regionCode: region.code })
-  await store.refresh(); chooseRegion.value = false; await loadRegions()
-  journal.log(`移步${region.name}。先前修行已结算：修为 +${result.rewards.exp}，灵石 +${result.rewards.spiritStones}。`)
-}) }
-async function explore() { await handle(async () => {
-  const result = await api<ExploreResult>('/explore/step', { regionCode: exploreRegionCode.value || player.value.idleRegionCode })
-  if (result.event) journal.log(result.event.text + (result.rewards ? `　${rewardText(result)}` : ''))
-  if (result.rewards) celebrate(rewardText(result))
-  pending.value = result.pendingEvent ?? (result.type === 'CHOICE' ? result.event ?? null : null)
-  if (result.type === 'COMBAT' && result.battleId) window.dispatchEvent(new CustomEvent('wangchen-battle', { detail: result.battleState }))
-  await store.refresh()
-}) }
+async function switchRegion(region: Region) {
+  if (inActiveBattle.value) { reopenBattle(); return }
+  await handle(async () => {
+    if (page.value === 'explore') {
+      await api('/explore/region', { regionCode: region.code }); await loadRegions()
+      journal.log('前往' + region.name + '历练。'); return
+    }
+    const result = await api<{ rewards: { exp: number; spiritStones: number } }>('/idle/switch-region', { regionCode: region.code })
+    await store.refresh(); chooseRegion.value = false; await loadRegions()
+    journal.log(`移步${region.name}。先前修行已结算：修为 +${result.rewards.exp}，灵石 +${result.rewards.spiritStones}。`)
+  })
+}
+async function explore() {
+  if (inActiveBattle.value) { reopenBattle(); return }
+  await handle(async () => {
+    const result = await api<ExploreResult>('/explore/step', { regionCode: exploreRegionCode.value || player.value.idleRegionCode })
+    if (result.event) journal.log(result.event.text + (result.rewards ? `　${rewardText(result)}` : ''))
+    if (result.rewards) celebrate(rewardText(result))
+    pending.value = result.pendingEvent ?? (result.type === 'CHOICE' ? result.event ?? null : null)
+    if (result.type === 'COMBAT' && result.battleId) window.dispatchEvent(new CustomEvent('wangchen-battle', { detail: result.battleState }))
+    await store.refresh()
+  })
+}
 async function choice(code: string) { await handle(async () => {
   if (!pending.value) return
   const result = await api<ExploreResult>('/explore/choice', { eventCode: pending.value.eventCode ?? pending.value.code, choiceCode: code })
   pending.value = null; await store.refresh(); journal.log(`机缘已定。${rewardText(result)}`)
   celebrate(rewardText(result))
 }) }
-watch(() => route.path, () => { error.value = ''; if (['idle', 'explore', 'secret'].includes(page.value)) void handle(loadRegions) }, { immediate: true })
+watch(inActiveBattle, (active, previous) => {
+  if (active || !previous) return
+  errorEpoch++; error.value = ''
+  // Also runs while bag/skills/idle is shown, so returning to exploration is fresh.
+  requestRegionsRefresh()
+}, { flush: 'sync' })
+watch(() => route.path, () => { errorEpoch++; error.value = ''; if (['idle', 'explore', 'secret'].includes(page.value)) requestRegionsRefresh() }, { immediate: true })
 watch(() => journal.logs.length, async () => { await nextTick(); if (logElement.value) logElement.value.scrollTop = logElement.value.scrollHeight })
 let timer: ReturnType<typeof setInterval>
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 1000); if (!journal.logs.length) journal.log('初入望尘，山海苍茫。你的仙途自此启程。') })
-onBeforeUnmount(() => { clearInterval(timer); clearTimeout(rewardTimer) })
+onBeforeUnmount(() => { disposed = true; regionsRequestSerial++; clearInterval(timer); clearTimeout(rewardTimer) })
 </script>
 <template><div class="journey-content">
   <div class="stage-title"><div><span class="eyebrow">望尘山海录</span><h1>{{ ({idle: '洞府修行', explore: '外出历练', bag: '储物袋', skills: '功法神通', secret: '太虚剑冢', market: '山下坊市', sect: '仙门故里'} as Record<string,string>)[page] }}</h1></div><span class="chapter">初启之章 <i>◆</i> {{ store.realm?.name }}</span></div>
   <p v-if="error" class="error-banner" role="alert">{{ error }}<button aria-label="关闭提示" @click="error = ''">✕</button></p>
   <template v-if="page === 'idle' || page === 'explore'">
-    <div v-if="page === 'explore'" class="region-strip"><button v-for="region in regions" :key="region.code" :disabled="!region.unlocked || busy || region.type !== 'OPEN_WORLD'" :class="{ selected: region.code === (exploreRegionCode || player.idleRegionCode) }" :title="region.reason ?? region.description" @click="region.code !== (exploreRegionCode || player.idleRegionCode) && switchRegion(region)"><strong><img v-if="region.type === 'SECRET_REALM'" class="region-type-mark" src="/assets/icons/icon_secret_key.png" alt="秘境" />{{ region.name }}</strong><small>{{ region.code === (exploreRegionCode || player.idleRegionCode) ? '当前所在' : region.unlocked ? '移步此地' : region.type === 'SECRET_REALM' ? '需组队破阵' : `需${realmName(region.requiredRealmOrder)}` }}</small></button></div>
+    <div v-if="page === 'explore'" class="region-strip"><button v-for="region in regions" :key="region.code" :disabled="!region.unlocked || busy || inActiveBattle || region.type !== 'OPEN_WORLD'" :class="{ selected: region.code === (exploreRegionCode || player.idleRegionCode) }" :title="region.reason ?? region.description" @click="region.code !== (exploreRegionCode || player.idleRegionCode) && switchRegion(region)"><strong><img v-if="region.type === 'SECRET_REALM'" class="region-type-mark" src="/assets/icons/icon_secret_key.png" alt="秘境" />{{ region.name }}</strong><small>{{ region.code === (exploreRegionCode || player.idleRegionCode) ? '当前所在' : region.unlocked ? '移步此地' : region.type === 'SECRET_REALM' ? '需组队破阵' : `需${realmName(region.requiredRealmOrder)}` }}</small></button></div>
     <PixelPanel class="scene-panel"><div class="scene" :class="{ 'scene-idle': page === 'idle' }" :style="{ backgroundImage: `url('/assets/${page === 'idle' ? 'scenes/scene-cave-idle.webp' : currentRegion?.background ?? 'scenes/scene-explore-wild.webp'}')` }"><div class="scene-vignette"></div><div class="scene-label"><span>{{ page === 'idle' ? '灵泉洞府' : currentRegion?.name }}</span><small>{{ page === 'idle' ? '松风入定 · 静候灵息' : currentRegion?.description }}</small></div><div class="scene-badge">{{ page === 'idle' ? '闭关修行中' : `精力 ${stamina} / ${player.maxStamina}` }}<span class="status-dot"></span></div><img class="scene-actor" :src="`/assets/actors/${player.avatarCode}.png`" :alt="player.daoName" /><div v-if="rewardNotice" :key="rewardKey" class="reward-float" role="status">{{ rewardNotice }}</div><div v-if="page === 'idle'" class="qi-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="scene-caption"><span>{{ page === 'idle' ? '山中无甲子，寒尽不知年。' : '青石古道，云深处自有机缘。' }}</span><small>{{ page === 'idle' ? `每分钟 ${(idleExpRate * 60).toFixed(1)} 修为 · ${(idleStonesRate * 60).toFixed(1)} 灵石` : recovery }}</small></div></div></PixelPanel>
-    <PixelPanel variant="scroll" class="journal-panel"><div class="journal-heading"><h2>历练日志</h2><small>山海有记 · 仙缘留痕</small></div><div ref="logElement" class="journal-entries" aria-live="polite"><p v-for="log in journal.logs" :key="log.id"><time>{{ log.time }}</time><span>{{ log.text }}</span></p></div><div v-if="page === 'idle'" class="idle-summary"><span>已修行 <b>{{ duration }}</b></span><span>待领修为 <b>{{ idleExp }}</b></span><span>待领灵石 <b>{{ idleStones }}</b></span></div><div class="main-actions"><template v-if="page === 'idle'"><PixelButton tone="gold" :disabled="busy || elapsed < 1" @click="settle">{{ busy ? '灵息流转…' : '收功结算' }}</PixelButton><PixelButton :disabled="busy" @click="chooseRegion = true">切换挂机地</PixelButton><BreakthroughControl :disabled="busy" @resolved="handle(loadRegions)" /><PixelButton @click="router.push('/explore')">外出历练 <span>→</span></PixelButton></template><template v-else><PixelButton tone="gold" :disabled="busy || stamina < (currentRegion?.exploreStaminaCost ?? 5)" @click="explore">{{ busy ? '探寻机缘…' : `点击探索 · ${currentRegion?.exploreStaminaCost ?? 5} 精力` }}</PixelButton><PixelButton @click="router.push('/idle')">返回洞府</PixelButton><small>精力每 5 分钟恢复 1 点</small></template></div><p v-if="elapsed >= maxOfflineSeconds && page === 'idle'" class="ink-notice">灵气已满，请及时收功。</p></PixelPanel>
+    <PixelPanel variant="scroll" class="journal-panel"><div class="journal-heading"><h2>历练日志</h2><small>山海有记 · 仙缘留痕</small></div><div ref="logElement" class="journal-entries" aria-live="polite"><p v-for="log in journal.logs" :key="log.id"><time>{{ log.time }}</time><span>{{ log.text }}</span></p></div><div v-if="page === 'idle'" class="idle-summary"><span>已修行 <b>{{ duration }}</b></span><span>待领修为 <b>{{ idleExp }}</b></span><span>待领灵石 <b>{{ idleStones }}</b></span></div><div class="main-actions"><template v-if="page === 'idle'"><PixelButton tone="gold" :disabled="busy || elapsed < 1" @click="settle">{{ busy ? '灵息流转…' : '收功结算' }}</PixelButton><PixelButton :disabled="busy || inActiveBattle" @click="chooseRegion = true">切换挂机地</PixelButton><BreakthroughControl :disabled="busy" @resolved="requestRegionsRefresh" /><PixelButton @click="router.push('/explore')">外出历练 <span>→</span></PixelButton></template><template v-else><PixelButton v-if="inActiveBattle" tone="gold" @click="reopenBattle">返回当前战局</PixelButton><PixelButton v-else tone="gold" :disabled="busy || stamina < (currentRegion?.exploreStaminaCost ?? 5)" @click="explore">{{ busy ? '探寻机缘…' : `点击探索 · ${currentRegion?.exploreStaminaCost ?? 5} 精力` }}</PixelButton><PixelButton @click="router.push('/idle')">返回洞府</PixelButton><small>精力每 5 分钟恢复 1 点</small></template></div><p v-if="elapsed >= maxOfflineSeconds && page === 'idle'" class="ink-notice">灵气已满，请及时收功。</p></PixelPanel>
   </template>
   <InventoryPanel v-else-if="page === 'bag'" />
   <SkillsPanel v-else-if="page === 'skills'" />
   <PixelPanel v-else class="coming-panel"><img :src="`/assets/icons/icon_${page === 'secret' ? 'secret_key' : page === 'market' ? 'spirit_stone' : 'sect_token'}.png`" alt="" /><span class="eyebrow">{{ page === 'secret' ? '秘境篇 · v0.3' : '山海新篇 · v0.2' }}</span><h2>{{ page === 'secret' ? '一人难破万古阵，邀君共叩太虚门。' : page === 'market' ? '山下坊市，静候开张。' : '仙门初建，静候同道。' }}</h2><p>{{ page === 'secret' ? '太虚剑冢封印未解。炼气大圆满后可与道友合力破阵，组队玩法将在 v0.3 开放。' : page === 'market' ? '灵石易珍宝，以物结仙缘。坊市交易将在后续版本开放。' : '修仙路上，与志同道合之人结伴而行。宗门将在后续版本开放。' }}</p><div v-if="page === 'secret' && secretRegion" class="secret-preview"><strong>{{ secretRegion.name }}</strong><br />入境需 {{ realmName(secretRegion.requiredRealmOrder) }} · 至少 2 位道友<br />{{ secretRegion.description }}</div><PixelButton @click="router.push('/idle')">且回洞府，修养道心</PixelButton></PixelPanel>
-  <PixelModal v-if="chooseRegion" title="寻一处灵地" dismissible @close="!busy && (chooseRegion = false)"><p>移步前将自动结算当前修行所得。</p><div class="region-choices"><button v-for="region in regions.filter(r => r.type === 'OPEN_WORLD')" :key="region.code" :disabled="!region.unlocked || busy || region.code === player.idleRegionCode" @click="switchRegion(region)"><strong>{{ region.name }}</strong><small>{{ region.code === player.idleRegionCode ? '正在此地修行' : region.unlocked ? '前往修行' : region.reason }}</small></button></div><p v-if="error" class="error-text" role="alert">{{ error }}</p></PixelModal>
+  <PixelModal v-if="chooseRegion" title="寻一处灵地" dismissible @close="!busy && (chooseRegion = false)"><p>移步前将自动结算当前修行所得。</p><div class="region-choices"><button v-for="region in regions.filter(r => r.type === 'OPEN_WORLD')" :key="region.code" :disabled="!region.unlocked || busy || inActiveBattle || region.code === player.idleRegionCode" @click="switchRegion(region)"><strong>{{ region.name }}</strong><small>{{ region.code === player.idleRegionCode ? '正在此地修行' : region.unlocked ? '前往修行' : region.reason }}</small></button></div><p v-if="error" class="error-text" role="alert">{{ error }}</p></PixelModal>
   <PixelModal v-if="pending" :title="pending.name ?? '山野奇遇'"><div class="encounter-mark">缘</div><p class="encounter-text">{{ pending.text }}</p><div class="choice-options"><PixelButton v-for="option in pending.choices" :key="option.code" :disabled="busy" @click="choice(option.code)">{{ option.text }}</PixelButton></div><p v-if="error" class="error-text" role="alert">{{ error }}</p><small>此番奇遇已记入行囊，重返山海仍可续缘。</small></PixelModal>
 </div></template>

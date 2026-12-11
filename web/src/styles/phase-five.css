@@ -18,9 +18,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 * { scrollbar-width: thin; scrollbar-color: #8f8059 #152a24; }
 .panel-scroll, .modal-wrap { scrollbar-color: #917747 #d5c29b; }
 .pixel-panel { background-image: repeating-linear-gradient(0deg, #ffffff02 0 1px, transparent 1px 4px), linear-gradient(125deg, #213d36, #152a27); border-color: #8c6d49; box-shadow: 0 0 0 2px #241c14, 0 3px 0 2px #080f0d, inset 0 0 0 1px #c7a87b, inset 0 0 0 5px #203d34; }
-.pixel-panel .corner { width: 17px; height: 17px; border-width: 4px; border-color: #c7a87b; opacity: .9; }
-.top-right { top: 5px; right: 5px; transform: rotate(90deg); }
-.bottom-left { bottom: 5px; left: 5px; transform: rotate(-90deg); }
+.pixel-panel .corner { width: 11px; height: 11px; border-width: 2px; border-color: #c7a87b; opacity: .9; }
+.pixel-panel > .top-left { top: 4px; left: 4px; }
+.pixel-panel > .top-right { top: 4px; right: 4px; transform: rotate(90deg); }
+.pixel-panel > .bottom-left { bottom: 4px; left: 4px; transform: rotate(-90deg); }
+.pixel-panel > .bottom-right { bottom: 4px; right: 4px; transform: rotate(180deg); }
 .panel-danger { border-color: #9b5048; background-image: linear-gradient(125deg, #432c2b, #251c20); box-shadow: 0 0 0 2px #241c14, inset 0 0 0 1px #c27c6e, inset 0 0 0 5px #422827; }
 .panel-scroll { background-image: repeating-linear-gradient(4deg, #70542d05 0 1px, transparent 1px 5px), radial-gradient(ellipse at center, #f4e8cc, #dfcba3); box-shadow: 0 0 0 2px #241c14, 0 3px 0 2px #080f0d, inset 0 0 0 1px #fff0cb, inset 0 0 0 5px #c4af86; }
 .panel-scroll > .corner { border-color: #927543; }
@@ -80,19 +82,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .journal-heading { padding-bottom: 8px; margin-bottom: 8px; }
 .journal-heading h2 { font-size: 20px; }
 .journal-heading small { font-size: 11px; letter-spacing: 1px; }
-.journal-entries { min-height: 52px; overscroll-behavior: contain; }
+.journal-entries { min-height: 52px; padding-top: 4px; overscroll-behavior: contain; }
 .journal-entries p { font-size: 13px; line-height: 1.85; overflow-wrap: anywhere; }
 .journal-entries time { font-size: 11px; }
 .idle-summary { font-size: 11px; padding: 8px 0 2px; }
 .idle-summary b { font-size: 13px; }
 .main-actions { gap: 12px; margin-top: 10px; }
 .main-actions .pixel-button { min-height: 44px; font-size: 13px; letter-spacing: 1px; }
+.main-actions > small { max-width: none; white-space: nowrap; flex-shrink: 0; }
 .region-strip button { min-height: 54px; min-width: 110px; }
 .region-strip strong { font-size: 14px; }
 .region-strip small { font-size: 10px; }
 .region-strip button.selected { border-color: #e0bd76; box-shadow: inset 0 0 0 2px #66835d55; }
 .region-type-mark { width: 16px; height: 16px; display: inline-block; vertical-align: text-bottom; margin-right: 4px; }
-.journey-note { padding: 18px; min-height: 118px; }
+.journey-note { padding: 20px; min-height: 118px; }
 .journey-note h3 { font-size: 16px; }
 .journey-note p { font-size: 12px; }
 .chat-sidebar { gap: 16px; }
@@ -178,15 +181,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .journal-panel { min-height: 270px; }
 }
 @media (max-width: 1023px) {
-  .game-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: 86px minmax(0, 1fr); gap: 14px; padding: 12px 14px calc(84px + env(safe-area-inset-bottom)); }
-  .topbar { grid-column: 1; gap: 14px; }
+  .game-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: 126px minmax(0, 1fr); gap: 14px; padding: 12px 14px calc(84px + env(safe-area-inset-bottom)); }
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 1fr) auto; grid-template-rows: minmax(0, 1fr) 40px; grid-column: 1; gap: 8px 14px; }
   .identity { min-width: 174px; }
   .identity > div > strong { max-width: 180px; font-size: 16px; }
   .identity-meta > small { display: none; }
   .topbar .mail-entry, .topbar .sound-entry { display: none; }
   .topbar .top-bars { min-width: 120px; }
   .topbar .top-resources { min-width: 112px; }
-  .topbar-actions { flex-direction: row; }
+  .topbar .topbar-actions { grid-column: 1 / -1; grid-row: 2; flex-direction: row; min-width: 0; gap: 8px; }
+  .topbar .mobile-chat { display: inline-flex; position: static; inset: auto; z-index: auto; margin-right: auto; min-height: 38px; padding: 7px 10px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
   .navigation { position: fixed; inset: auto 0 0; height: calc(70px + env(safe-area-inset-bottom)); padding: 8px 20% calc(8px + env(safe-area-inset-bottom)) 8px; overflow: visible; }
   .navigation nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .navigation nav a { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 50px; padding: 3px 2px; font-size: 12px; letter-spacing: 0; }
@@ -195,7 +199,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .navigation nav a.router-link-active::after { top: 3px; right: 3px; }
   .mobile-more { display: flex; flex-direction: column; align-items: center; justify-content: center; position: fixed; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: calc(20% - 14px); height: 50px; z-index: 31; font-size: 12px; letter-spacing: 1px; border: 2px solid #796142; box-shadow: inset 0 0 0 2px #304739; background: linear-gradient(#244236, #142a22); color: #e2cfaa; }
   .mobile-more > span { font-size: 22px; line-height: 24px; color: #e3c382; }
-  .mobile-chat { right: 18px; bottom: calc(86px + env(safe-area-inset-bottom)); min-height: 42px; font-size: 12px; padding: 9px 14px; }
   .main-stage { grid-column: 1; grid-row: 2; padding: 2px 3px 6px; }
   .journey-content { min-height: 630px; gap: 12px; }
   .scene-panel { min-height: 250px; }
@@ -206,8 +209,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .topbar .utility-button { width: 36px; }
 }
 @media (max-width: 700px) {
-  .game-layout { grid-template-rows: 132px minmax(0, 1fr); gap: 12px; padding: 9px 10px calc(82px + env(safe-area-inset-bottom)); }
-  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) 112px 42px; grid-template-rows: 56px 40px; align-items: center; gap: 9px 7px; padding: 9px 12px; }
+  .game-layout { grid-template-rows: 164px minmax(0, 1fr); gap: 12px; padding: 9px 10px calc(82px + env(safe-area-inset-bottom)); }
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) 112px; grid-template-rows: 48px 32px 40px; align-items: center; gap: 6px 7px; padding: 9px 12px; }
   .topbar .identity { min-width: 0; gap: 8px; }
   .topbar .avatar-frame { width: 44px; height: 44px; flex-shrink: 0; }
   .topbar .identity > div > strong { max-width: 150px; font-size: 14px; letter-spacing: 0; }
@@ -218,9 +221,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .top-resources > div { gap: 5px; }
   .top-resources strong { font-size: 14px; margin-left: 3px; }
   .top-resources small { font-size: 10px; }
-  .topbar .topbar-actions { grid-column: 3; grid-row: 1; flex-direction: column; gap: 0; }
-  .topbar-actions .utility-button { width: 32px; min-width: 32px; min-height: 30px; font-size: 20px; }
-  .topbar .topbar-actions .logout { padding: 3px 1px; min-height: 25px; font-size: 11px; }
+  .topbar .topbar-actions { grid-column: 1 / -1; grid-row: 3; flex-direction: row; gap: 8px; }
+  .topbar-actions .utility-button { width: 36px; min-width: 36px; min-height: 36px; font-size: 20px; }
+  .topbar .topbar-actions .logout { padding: 7px 8px; min-height: 36px; font-size: 11px; }
   .topbar .gm-entry { display: none; }
   .topbar .top-bars { grid-column: 1 / -1; grid-row: 2; display: flex; max-width: none; min-width: 0; gap: 8px; align-items: end; }
   .topbar .bar-row { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 3px; font-size: 10px; min-width: 0; }
@@ -290,7 +293,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width: 359px) {
   .game-layout { padding-left: 7px; padding-right: 7px; }
-  .topbar { grid-template-columns: minmax(0, 1fr) 96px 30px; gap: 8px 5px; padding: 9px; }
+  .topbar { grid-template-columns: minmax(0, 1fr) 96px; gap: 6px 5px; padding: 9px; }
   .topbar .avatar-frame { width: 36px; height: 40px; }
   .topbar .identity > div > strong { font-size: 12px; }
   .realm-badge { font-size: 10px; padding: 2px 7px; }
