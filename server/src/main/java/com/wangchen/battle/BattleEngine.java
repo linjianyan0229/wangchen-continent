@@ -1,0 +1,205 @@
+package com.wangchen.battle;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.wangchen.common.BusinessException;
+import java.util.Iterator;
+
+/** Pure candidate-state transitions. Inventory and rewards are committed by the room manager. */
+public final class BattleEngine {
+    private final BattleRoll roll;
+    public BattleEngine(BattleRoll roll) { this.roll = roll; }
+
+    public void validate(ObjectNode state, JsonNode action) {
+        String type = action.path("actionType").asText();
+        if (!java.util.Set.of("ATTACK", "CAST_SKILL", "USE_ITEM", "FLEE").contains(type))
+            throw new BusinessException(400, "未知战斗指令");
+        ObjectNode player = unit(state, "player");
+        if ("CAST_SKILL".equals(type)) {
+            JsonNode skill = skill(state, action.path("skillCode").asText());
+            if (skill.path("remainingCooldown").asInt() > 0) throw new BusinessException(409, "神通尚在冷却");
+            if (player.path("mp").asInt() < skill.path("mpCost").asInt()) throw new BusinessException(409, "灵力不足");
+            if ("HEAL".equals(skill.path("effect").path("type").asText())
+                    && player.path("hp").asInt() >= player.path("maxHp").asInt())
+                throw new BusinessException(409, "气血已满");
+        }
+        if ("USE_ITEM".equals(type)) {
+            if (!action.path("itemId").isIntegralNumber() || !action.path("itemId").canConvertToLong()
+                    || action.path("itemId").asLong() <= 0) throw new BusinessException(400, "请选择丹药");
+            JsonNode item = item(state, action.path("itemId").asLong());
+            if (item.path("quantity").asInt() <= 0) throw new BusinessException(409, "丹药已用尽");
+            if (item.path("remainingCooldown").asInt() > 0) throw new BusinessException(409, "丹药尚在冷却");
+            if (item.path("used").asInt() >= item.path("combatUseLimit").asInt())
+                throw new BusinessException(409, "该丹药已达单场使用上限");
+            String effect = item.path("useEffect").path("type").asText();
+            if (("HEAL".equals(effect) && player.path("hp").asInt() >= player.path("maxHp").asInt())
+                    || ("RESTORE_MP".equals(effect) && player.path("mp").asInt() >= player.path("maxMp").asInt()))
+                throw new BusinessException(409, "气血或灵力已满，无需服药");
+        }
+        String target = action.path("targetUnitId").asText();
+        if (!target.isBlank()) {
+            boolean self = "USE_ITEM".equals(type) || ("CAST_SKILL".equals(type)
+                    && "SELF".equals(skill(state, action.path("skillCode").asText()).path("targetType").asText()));
+            if (!unit(state, self ? "player" : "enemy").path("unitId").asText().equals(target))
+                throw new BusinessException(400, "无效的战斗目标");
+        }
+    }
+
+    public void advance(ObjectNode state, JsonNode action, JsonNode monster, double fleeChance) {
+        ObjectNode player = unit(state, "player"), enemy = unit(state, "enemy");
+        int round = state.path("round").asInt();
+        // A cooldown of N blocks the next N actions, including CD 1.
+        tickCooldowns(state.withArray("skills")); tickCooldowns(state.withArray("items"));
+        if ("USE_ITEM".equals(action.path("actionType").asText())) {
+            // Inventory was consumed successfully; apply the potion immediately before the response attack.
+            playerTurn(state, action); enemyTurn(state, monster);
+            finishRound(state, player, enemy, round); return;
+        }
+        if ("FLEE".equals(action.path("actionType").asText()) && roll.random() < fleeChance) {
+            state.put("status", "FLED"); log(state, "你掠出战圈，成功脱身。"); return;
+        }
+        boolean first = player.path("spd").asInt() >= enemy.path("spd").asInt();
+        if (!first) enemyTurn(state, monster);
+        if (alive(player) && alive(enemy)) playerTurn(state, action);
+        if (first && alive(player) && alive(enemy)) enemyTurn(state, monster);
+        finishRound(state, player, enemy, round);
+    }
+
+    private static void finishRound(ObjectNode state, ObjectNode player, ObjectNode enemy, int round) {
+        tickBuffs(player, round); tickBuffs(enemy, round);
+        if (!alive(enemy)) { state.put("status", "VICTORY"); log(state, "妖兽伏诛，此战告捷。"); }
+        else if (!alive(player)) { state.put("status", "DEFEAT"); log(state, "你负伤撤离，保住一线生机。"); }
+        else state.put("round", Math.incrementExact(round));
+    }
+
+    private void playerTurn(ObjectNode state, JsonNode action) {
+        ObjectNode player = unit(state, "player"), enemy = unit(state, "enemy");
+        switch (action.path("actionType").asText()) {
+            case "ATTACK" -> hit(state, player, enemy, 1, "普攻");
+            case "FLEE" -> log(state, "脱身未成，妖兽封住了退路！");
+            case "CAST_SKILL" -> {
+                ObjectNode skill = (ObjectNode) skill(state, action.path("skillCode").asText());
+                player.put("mp", player.path("mp").asInt() - skill.path("mpCost").asInt());
+                skill.put("remainingCooldown", skill.path("cooldown").asInt());
+                skill.put("casts", Math.incrementExact(skill.path("casts").asInt()));
+                JsonNode effect = skill.path("effect");
+                if ("DAMAGE".equals(effect.path("type").asText()))
+                    hit(state, player, enemy, skill.path("damageMultiplier").asDouble(), skill.path("name").asText());
+                else apply(state, player, effect, skill.path("code").asText(), skill.path("name").asText());
+            }
+            case "USE_ITEM" -> {
+                ObjectNode item = (ObjectNode) item(state, action.path("itemId").asLong());
+                item.put("quantity", item.path("quantity").asInt() - 1);
+                int used = Math.incrementExact(item.path("used").asInt());
+                for (JsonNode row : state.withArray("items")) if (item.path("itemCode").equals(row.path("itemCode"))) {
+                    ((ObjectNode) row).put("used", used).put("remainingCooldown", item.path("combatCooldown").asInt());
+                }
+                apply(state, player, item.path("useEffect"), item.path("itemCode").asText(), item.path("name").asText());
+            }
+            default -> throw new IllegalStateException("Unvalidated battle action");
+        }
+    }
+
+    private void enemyTurn(ObjectNode state, JsonNode monster) {
+        ObjectNode enemy = unit(state, "enemy");
+        JsonNode skills = monster.path("skills");
+        // Special move every third round, otherwise a normal attack.
+        JsonNode special = skills.isEmpty() ? null : skills.get(Math.max(0, state.path("round").asInt() / 3 - 1) % skills.size());
+        if (state.path("round").asInt() % 3 != 0 || special == null) {
+            hit(state, enemy, unit(state, "player"), 1, "扑击"); return;
+        }
+        if ("DAMAGE".equals(special.path("type").asText()))
+            hit(state, enemy, unit(state, "player"), special.path("damageMultiplier").asDouble(1), special.path("name").asText());
+        else apply(state, enemy, special, special.path("code").asText(), special.path("name").asText());
+    }
+
+    private void apply(ObjectNode state, ObjectNode target, JsonNode effect, String code, String name) {
+        String type = effect.path("type").asText();
+        switch (type) {
+            case "HEAL", "HEAL_AND_SHIELD" -> {
+                int previous = target.path("hp").asInt();
+                int amount = recovery(effect, target.path("maxHp").asInt(),
+                        "HEAL_AND_SHIELD".equals(type) ? "healMaxHpRatio" : "maxHpRatio");
+                target.put("hp", (int) Math.min(target.path("maxHp").asLong(), (long) previous + amount));
+                log(state, target.path("name").asText() + "施展/服用【" + name + "】，恢复气血 +" + (target.path("hp").asInt() - previous));
+                if ("HEAL_AND_SHIELD".equals(type)) buff(state, target, effect, code, name);
+            }
+            case "RESTORE_MP" -> {
+                int previous = target.path("mp").asInt();
+                target.put("mp", (int) Math.min(target.path("maxMp").asLong(), (long) previous
+                        + recovery(effect, target.path("maxMp").asInt(), "maxMpRatio")));
+                log(state, "服用【" + name + "】，恢复灵力 +" + (target.path("mp").asInt() - previous));
+            }
+            case "ATTACK_BUFF", "DEFENSE_BUFF", "SHIELD_AND_DAMAGE_REDUCTION" -> {
+                buff(state, target, effect, code, name); log(state, target.path("name").asText() + "获得【" + name + "】加持。");
+            }
+            default -> throw new IllegalStateException("未支持的战斗效果 " + type);
+        }
+    }
+
+    private static void buff(ObjectNode state, ObjectNode target, JsonNode effect, String code, String name) {
+        ArrayNode buffs = target.withArray("buffs");
+        for (int i = buffs.size() - 1; i >= 0; i--) if (code.equals(buffs.get(i).path("code").asText())) buffs.remove(i);
+        ObjectNode buff = buffs.addObject();
+        buff.put("code", code).put("name", name).put("remainingRounds", effect.path("durationRounds").asInt(2))
+                .put("appliedRound", state.path("round").asInt());
+        buff.put("damageReduction", effect.path("damageReduction").asDouble());
+        buff.put("attackBonus", "ATTACK_BUFF".equals(effect.path("type").asText()) ? effect.path("value").asDouble() : 0);
+        buff.put("shield", (int) Math.min(Integer.MAX_VALUE, Math.floor(target.path("maxHp").asDouble() * effect.path("shieldMaxHpRatio").asDouble())));
+        refreshShield(target);
+    }
+
+    private void hit(ObjectNode state, ObjectNode actor, ObjectNode target, double multiplier, String name) {
+        double attack = 1, reduction = 0;
+        for (JsonNode buff : actor.withArray("buffs")) attack += buff.path("attackBonus").asDouble();
+        for (JsonNode buff : target.withArray("buffs")) reduction = Math.max(reduction, buff.path("damageReduction").asDouble());
+        long value = Math.max(1, Math.round((actor.path("atk").asDouble() * multiplier * attack
+                - target.path("def").asDouble() * .5) * (.92 + roll.random() * .16) * (1 - reduction)));
+        int damage = (int) Math.min(Integer.MAX_VALUE, value), absorbed = 0;
+        for (JsonNode row : target.withArray("buffs")) {
+            ObjectNode buff = (ObjectNode) row;
+            int used = Math.min(damage, buff.path("shield").asInt());
+            buff.put("shield", buff.path("shield").asInt() - used); damage -= used; absorbed += used;
+        }
+        target.put("hp", Math.max(0, target.path("hp").asInt() - damage));
+        refreshShield(target);
+        log(state, actor.path("name").asText() + "使出【" + name + "】，" + target.path("name").asText()
+                + "气血 -" + damage + (absorbed > 0 ? "（护盾吸收 " + absorbed + "）" : ""));
+    }
+
+    private static void tickCooldowns(ArrayNode rows) {
+        for (JsonNode row : rows) ((ObjectNode) row).put("remainingCooldown", Math.max(0, row.path("remainingCooldown").asInt() - 1));
+    }
+    private static void tickBuffs(ObjectNode unit, int round) {
+        Iterator<JsonNode> rows = unit.withArray("buffs").iterator();
+        while (rows.hasNext()) {
+            ObjectNode buff = (ObjectNode) rows.next();
+            int left = buff.path("remainingRounds").asInt() - 1;
+            if (left <= 0) rows.remove(); else buff.put("remainingRounds", left);
+        }
+        refreshShield(unit);
+    }
+    private static void refreshShield(ObjectNode unit) {
+        long sum = 0; for (JsonNode b : unit.withArray("buffs")) sum += b.path("shield").asInt();
+        unit.put("shield", Math.min(Integer.MAX_VALUE, sum));
+    }
+    private static int recovery(JsonNode effect, int maximum, String field) {
+        return (int) Math.min(Integer.MAX_VALUE, Math.floor(effect.path("flatAmount").asDouble() + maximum * effect.path(field).asDouble()));
+    }
+    static ObjectNode unit(ObjectNode state, String name) { return (ObjectNode) state.path(name); }
+    static JsonNode skill(ObjectNode state, String code) {
+        for (JsonNode s : state.withArray("skills")) if (code.equals(s.path("code").asText())) return s;
+        throw new BusinessException(400, "该神通未装配");
+    }
+    static JsonNode item(ObjectNode state, long id) {
+        for (JsonNode i : state.withArray("items")) if (id == i.path("itemId").asLong()) return i;
+        throw new BusinessException(404, "丹药不存在或不属于当前角色");
+    }
+    static boolean alive(JsonNode unit) { return unit.path("hp").asInt() > 0; }
+    static void log(ObjectNode state, String text) {
+        ArrayNode logs = state.withArray("recentLogs");
+        logs.addObject().put("round", state.path("round").asInt()).put("text", text);
+        while (logs.size() > 50) logs.remove(0);
+    }
+}

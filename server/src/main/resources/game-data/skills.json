@@ -1,0 +1,103 @@
+[
+  {
+    "code": "cult_basic_breath",
+    "name": "引气诀",
+    "type": "CULTIVATION",
+    "description": "平稳吐纳，引天地灵气入体。",
+    "icon": "icon_skill_scroll.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 1,
+    "passiveBonus": {
+      "idleExpMultiplier": 0.05,
+      "maxMpFlat": 0
+    },
+    "effect": {
+      "type": "PASSIVE"
+    }
+  },
+  {
+    "code": "cult_azure_cloud",
+    "name": "青云吐纳功",
+    "type": "CULTIVATION",
+    "description": "借青云灵息周天运转，兼益修为与灵力。",
+    "icon": "icon_skill_scroll.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 3,
+    "passiveBonus": {
+      "idleExpMultiplier": 0.12,
+      "maxMpFlat": 20
+    },
+    "effect": {
+      "type": "PASSIVE"
+    }
+  },
+  {
+    "code": "skill_sword_qi",
+    "name": "青锋剑气",
+    "type": "COMBAT",
+    "description": "凝气为锋，斩出迅疾剑芒。",
+    "icon": "icon_skill_sword_qi.png",
+    "mpCost": 15,
+    "cooldown": 1,
+    "damageMultiplier": 1.6,
+    "unlockRealmOrder": 1,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE"
+    }
+  },
+  {
+    "code": "skill_thunder",
+    "name": "九霄引雷诀",
+    "type": "COMBAT",
+    "description": "引落九霄雷霆，对敌造成强力爆发伤害。",
+    "icon": "icon_skill_thunder.png",
+    "mpCost": 30,
+    "cooldown": 3,
+    "damageMultiplier": 2.4,
+    "unlockRealmOrder": 2,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE",
+      "element": "THUNDER"
+    }
+  },
+  {
+    "code": "skill_qi_shield",
+    "name": "八卦护体金光",
+    "type": "COMBAT",
+    "description": "金光护体，吸收伤害并减轻后续攻势。",
+    "icon": "icon_skill_qi_shield.png",
+    "mpCost": 20,
+    "cooldown": 3,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 1,
+    "targetType": "SELF",
+    "effect": {
+      "type": "SHIELD_AND_DAMAGE_REDUCTION",
+      "shieldMaxHpRatio": 0.12,
+      "damageReduction": 0.4,
+      "durationRounds": 2
+    }
+  },
+  {
+    "code": "skill_talisman_heal",
+    "name": "回春灵符",
+    "type": "COMBAT",
+    "description": "催动灵符，为自身恢复气血。",
+    "icon": "icon_talisman.png",
+    "mpCost": 18,
+    "cooldown": 2,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 1,
+    "targetType": "SELF",
+    "effect": {
+      "type": "HEAL",
+      "maxHpRatio": 0.3
+    }
+  }
+]

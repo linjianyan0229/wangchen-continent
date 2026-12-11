@@ -1,0 +1,355 @@
+package com.wangchen.gamedata;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.ResourceLoader;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class GameDataRegistryTest {
+    private final ObjectMapper mapper = new ObjectMapper();
+    private Map<String, byte[]> files;
+    private GameDataRegistry registry;
+
+    @BeforeEach
+    void loadRealConfiguration() throws IOException {
+        files = new LinkedHashMap<>();
+        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events")) {
+            try (var input = new ClassPathResource("game-data/" + collection + ".json").getInputStream()) {
+                files.put("classpath:game-data/" + collection + ".json", input.readAllBytes());
+            }
+        }
+        ResourceLoader loader = mock(ResourceLoader.class);
+        when(loader.getResource(anyString())).thenAnswer(invocation ->
+                new ByteArrayResource(files.get(invocation.getArgument(0, String.class))));
+        registry = new GameDataRegistry(mapper, loader);
+        registry.initialize();
+    }
+
+    @Test
+    void realConfigurationIsCompleteAndVersionIsStable() {
+        Map<String, Object> bundle = registry.bundle();
+        assertThat((JsonNode) bundle.get("realms")).hasSize(7);
+        assertThat((JsonNode) bundle.get("regions")).hasSize(4);
+        assertThat((JsonNode) bundle.get("events")).hasSize(20);
+        assertThat(bundle.get("versionHash").toString()).matches("[a-f0-9]{64}");
+        assertThat(registry.reload()).isEqualTo(bundle.get("versionHash"));
+    }
+
+    @Test
+    void invalidReloadKeepsPreviouslyPublishedVersion() throws IOException {
+        Object previousVersion = registry.bundle().get("versionHash");
+        ArrayNode events = read("events");
+        ((ObjectNode) events.get(0)).put("regionCode", "missing_region");
+        replace("events", events);
+
+        assertThatThrownBy(registry::reload).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("missing_region");
+        assertThat(registry.bundle().get("versionHash")).isEqualTo(previousVersion);
+        assertThat(registry.require("events", "wild_herb_patch").path("regionCode").asText())
+                .isEqualTo("wild_bluestone");
+    }
+
+    @Test
+    void duplicateCodesAreRejectedBeforePublication() throws IOException {
+        ArrayNode items = read("items");
+        items.add(items.get(0).deepCopy());
+        replace("items", items);
+
+        assertThatThrownBy(registry::reload).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("重复 code");
+    }
+
+    @Test
+    void callSitesCannotMutatePublishedConfiguration() {
+        ((ObjectNode) registry.require("realms", "LIANQI_1")).put("order", 999);
+        ((ArrayNode) registry.bundle().get("regions")).removeAll();
+
+        assertThat(registry.require("realms", "LIANQI_1").path("order").asInt()).isEqualTo(1);
+        assertThat((JsonNode) registry.bundle().get("regions")).hasSize(4);
+    }
+
+    @Test
+    void invalidEquipmentRangesAndFractionalStatsCannotBePublished() throws IOException {
+        Object version = registry.bundle().get("versionHash");
+        ArrayNode items = read("items");
+        ObjectNode sword = (ObjectNode) items.get(3);
+        ((ObjectNode) sword.path("affixPool").get(0)).put("min", 99);
+        replace("items", items);
+        assertThatThrownBy(registry::reload).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("词条上下限倒置");
+        assertThat(registry.bundle().get("versionHash")).isEqualTo(version);
+        ((ObjectNode) sword.path("affixPool").get(0)).put("min", 2);
+        ((ObjectNode) sword.path("baseStats")).put("atk", 1.5);
+        replace("items", items);
+        assertThatThrownBy(registry::reload).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("无效非负整数");
+    }
+
+    @Test
+    void passiveAndBreakthroughProbabilitiesAreValidated() throws IOException {
+        ArrayNode skills = read("skills");
+        ((ObjectNode) skills.get(0).path("passiveBonus")).put("idleExpMultiplier", -0.1);
+        replace("skills", skills);
+        assertThatThrownBy(registry::reload).isInstanceOf(IllegalStateException.class);
+        ((ObjectNode) skills.get(0).path("passiveBonus")).put("idleExpMultiplier", 0.05);
+        replace("skills", skills);
+        ArrayNode items = read("items");
+        ((ObjectNode) items.get(2)).put("breakthroughBonus", 1.1);
+        replace("items", items);
+        assertThatThrownBy(registry::reload).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("概率超出范围");
+    }
+
+    @ParameterizedTest
+    @MethodSource("nonnegativeBattleIntegerFields")
+    void battleCostsAndCooldownsRequireNonnegativeInts(String collection, String code, String path, String field)
+            throws IOException {
+        for (String invalid : new String[] {null, "null", "-1", "0.5", "1.0", "2147483648", "\"1\"", "true", "[]", "{}"}) {
+            assertFieldRejected(collection, code, path, field, invalid);
+        }
+    }
+
+    static Stream<Arguments> nonnegativeBattleIntegerFields() {
+        return Stream.of(
+                Arguments.of("skills", "skill_sword_qi", "", "mpCost"),
+                Arguments.of("skills", "skill_sword_qi", "", "cooldown"),
+                Arguments.of("items", "elixir_hp_small", "", "combatCooldown"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("positiveBattleIntegerFields")
+    void battleUseLimitsAndBuffDurationsRequirePositiveInts(String collection, String code, String path, String field)
+            throws IOException {
+        for (String invalid : new String[] {null, "null", "0", "-1", "0.5", "1.0", "2147483648", "\"2\"", "true"}) {
+            assertFieldRejected(collection, code, path, field, invalid);
+        }
+    }
+
+    static Stream<Arguments> positiveBattleIntegerFields() {
+        return Stream.of(
+                Arguments.of("items", "elixir_hp_small", "", "combatUseLimit"),
+                Arguments.of("skills", "skill_qi_shield", "/effect", "durationRounds"),
+                Arguments.of("monsters", "monster_stone_golem", "/skills/0", "durationRounds"),
+                Arguments.of("items", "elixir_minor_tonic", "/useEffect", "durationRounds"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("battleRatioFields")
+    void battleRatiosAndDropChancesRequireNumbersInUnitInterval(String collection, String code, String path, String field)
+            throws IOException {
+        for (String invalid : new String[] {null, "null", "-0.01", "1.01", "1e400", "\"0.5\"", "true", "[]", "{}"}) {
+            assertFieldRejected(collection, code, path, field, invalid);
+        }
+    }
+
+    static Stream<Arguments> battleRatioFields() {
+        return Stream.of(
+                Arguments.of("skills", "skill_talisman_heal", "/effect", "maxHpRatio"),
+                Arguments.of("skills", "skill_qi_shield", "/effect", "shieldMaxHpRatio"),
+                Arguments.of("skills", "skill_qi_shield", "/effect", "damageReduction"),
+                Arguments.of("monsters", "monster_stone_golem", "/skills/0", "damageReduction"),
+                Arguments.of("monsters", "monster_spirit_deer", "/skills/0", "healMaxHpRatio"),
+                Arguments.of("monsters", "monster_spirit_deer", "/skills/0", "shieldMaxHpRatio"),
+                Arguments.of("items", "elixir_hp_small", "/useEffect", "maxHpRatio"),
+                Arguments.of("items", "elixir_mp_small", "/useEffect", "maxMpRatio"),
+                Arguments.of("items", "elixir_minor_tonic", "/useEffect", "value"),
+                Arguments.of("monsters", "monster_demon_wolf", "/drops/0", "chance"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("battleEffectTypes")
+    void unsupportedBattleEffectsAreRejectedInEachContext(String collection, String code, String path, Set<String> supported)
+            throws IOException {
+        for (String invalid : new String[] {null, "null", "1", "true", "\"\"", "\"UNKNOWN\""}) {
+            assertFieldRejected(collection, code, path, "type", invalid);
+        }
+        for (String type : List.of("PASSIVE", "DAMAGE", "SHIELD_AND_DAMAGE_REDUCTION", "HEAL",
+                "RESTORE_MP", "ATTACK_BUFF", "DEFENSE_BUFF", "HEAL_AND_SHIELD", "BREAKTHROUGH_RATE_BONUS")) {
+            if (!supported.contains(type)) {
+                assertFieldRejected(collection, code, path, "type", mapper.writeValueAsString(type));
+            }
+        }
+    }
+
+    static Stream<Arguments> battleEffectTypes() {
+        return Stream.of(
+                Arguments.of("skills", "skill_sword_qi", "/effect", Set.of("DAMAGE", "SHIELD_AND_DAMAGE_REDUCTION", "HEAL")),
+                Arguments.of("monsters", "monster_demon_wolf", "/skills/0", Set.of("DAMAGE", "DEFENSE_BUFF", "HEAL_AND_SHIELD")),
+                Arguments.of("items", "elixir_hp_small", "/useEffect", Set.of("HEAL", "RESTORE_MP", "ATTACK_BUFF")));
+    }
+
+    @Test
+    void malformedBattleEffectObjectsAndMonsterArraysCannotBypassValidation() throws IOException {
+        for (String invalid : new String[] {null, "null", "[]", "1", "\"DAMAGE\""}) {
+            assertFieldRejected("skills", "skill_sword_qi", "", "effect", invalid);
+            assertFieldRejected("items", "elixir_hp_small", "", "useEffect", invalid);
+        }
+        for (String field : List.of("skills", "drops")) {
+            for (String invalid : new String[] {null, "null", "{}", "1"}) {
+                assertFieldRejected("monsters", "monster_demon_wolf", "", field, invalid);
+            }
+        }
+        for (String invalid : List.of("[null]", "[[]]", "[1]")) {
+            assertFieldRejected("monsters", "monster_demon_wolf", "", "skills", invalid);
+        }
+    }
+
+    @Test
+    void recoveryAmountsAndDamageMultipliersRejectInvalidNumbers() throws IOException {
+        for (String invalid : new String[] {null, "null", "-1", "0.5", "2147483648", "\"60\"", "true"}) {
+            assertFieldRejected("items", "elixir_hp_small", "/useEffect", "flatAmount", invalid);
+            assertFieldRejected("items", "elixir_mp_small", "/useEffect", "flatAmount", invalid);
+        }
+        for (String invalid : new String[] {null, "null", "-0.1", "1e400", "\"1.2\"", "true"}) {
+            assertFieldRejected("skills", "skill_sword_qi", "", "damageMultiplier", invalid);
+            assertFieldRejected("monsters", "monster_demon_wolf", "/skills/0", "damageMultiplier", invalid);
+        }
+        for (String invalid : List.of("null", "0", "-1", "1.5", "2147483648", "\"2\"")) {
+            assertFieldRejected("monsters", "monster_spirit_deer", "/skills/0", "durationRounds", invalid);
+        }
+    }
+
+    @Test
+    void monsterRewardsRequireOrderedNonnegativeLongPairs() throws IOException {
+        for (String field : List.of("expRange", "spiritStonesRange")) {
+            for (String invalid : new String[] {null, "null", "{}", "1", "[]", "[1]", "[1,2,3]", "[-1,2]",
+                    "[0,1.5]", "[0.0,1]", "[0,\"1\"]", "[0,true]", "[0,null]", "[0,9223372036854775808]", "[2,1]"}) {
+                assertFieldRejected("monsters", "monster_demon_wolf", "/rewards", field, invalid);
+            }
+        }
+    }
+
+    @Test
+    void dropQuantitiesRequireOrderedPositiveIntPairs() throws IOException {
+        for (String invalid : new String[] {null, "null", "{}", "1", "[]", "[1]", "[1,2,3]", "[0,1]", "[-1,1]",
+                "[1,1.5]", "[1.0,2]", "[1,\"2\"]", "[1,true]", "[1,null]", "[1,2147483648]", "[2,1]"}) {
+            assertFieldRejected("monsters", "monster_demon_wolf", "/drops/0", "quantityRange", invalid);
+        }
+    }
+
+    @Test
+    void validBattleBoundariesAndDefaultMonsterShieldDurationCanBePublished() throws IOException {
+        ArrayNode skills = read("skills");
+        row(skills, "skill_sword_qi").put("mpCost", Integer.MAX_VALUE).put("cooldown", 0);
+        ((ObjectNode) row(skills, "skill_qi_shield").path("effect"))
+                .put("shieldMaxHpRatio", 0).put("damageReduction", 1).put("durationRounds", Integer.MAX_VALUE);
+        ((ObjectNode) row(skills, "skill_talisman_heal").path("effect")).put("maxHpRatio", 1);
+        replace("skills", skills);
+        ArrayNode items = read("items");
+        row(items, "elixir_hp_small").put("combatUseLimit", Integer.MAX_VALUE).put("combatCooldown", 0);
+        ((ObjectNode) row(items, "elixir_hp_small").path("useEffect")).put("flatAmount", 0).put("maxHpRatio", 0);
+        ((ObjectNode) row(items, "elixir_mp_small").path("useEffect"))
+                .put("flatAmount", Integer.MAX_VALUE).put("maxMpRatio", 1);
+        ((ObjectNode) row(items, "elixir_minor_tonic").path("useEffect")).put("value", 1).put("durationRounds", 1);
+        replace("items", items);
+        ArrayNode monsters = read("monsters");
+        ObjectNode wolf = row(monsters, "monster_demon_wolf");
+        ((ObjectNode) wolf.path("rewards")).set("expRange", mapper.createArrayNode().add(0).add(Long.MAX_VALUE));
+        ((ObjectNode) wolf.path("rewards")).set("spiritStonesRange", mapper.createArrayNode().add(Long.MAX_VALUE).add(Long.MAX_VALUE));
+        ObjectNode drop = (ObjectNode) wolf.path("drops").get(0);
+        drop.put("chance", 0).set("quantityRange", mapper.createArrayNode().add(1).add(Integer.MAX_VALUE));
+        ((ObjectNode) wolf.path("drops").get(1)).put("chance", 1);
+        ((ObjectNode) row(monsters, "monster_spirit_deer").path("skills").get(0)).remove("durationRounds");
+        replace("monsters", monsters);
+
+        Object previousVersion = registry.bundle().get("versionHash");
+        assertThat(registry.reload()).isNotEqualTo(previousVersion);
+        assertThat(registry.require("monsters", "monster_demon_wolf").at("/rewards/expRange/1").longValue())
+                .isEqualTo(Long.MAX_VALUE);
+        assertThat(registry.reload()).isEqualTo(registry.bundle().get("versionHash"));
+    }
+
+    @Test
+    void nonBattleCultivationAndBreakthroughEffectsDoNotRequireBattleFields() throws IOException {
+        ArrayNode skills = read("skills");
+        row(skills, "cult_azure_cloud").remove("effect");
+        replace("skills", skills);
+        ArrayNode items = read("items");
+        row(items, "elixir_breakthrough").remove(List.of("combatUseLimit", "combatCooldown"));
+        replace("items", items);
+
+        registry.reload();
+        assertThat(registry.require("skills", "cult_basic_breath").at("/effect/type").asText()).isEqualTo("PASSIVE");
+        assertThat(registry.require("skills", "cult_azure_cloud").has("effect")).isFalse();
+        assertThat(registry.require("items", "elixir_breakthrough").at("/useEffect/type").asText())
+                .isEqualTo("BREAKTHROUGH_RATE_BONUS");
+    }
+
+    @Test
+    void battleValidationFailurePublishesNothingAndCorrectedReloadPublishesAllChanges() throws IOException {
+        Map<String, Object> previous = registry.bundle();
+        GameDataRegistry.ReadView pinned = registry.readView();
+        ArrayNode skills = read("skills");
+        row(skills, "skill_sword_qi").put("mpCost", 0);
+        replace("skills", skills);
+        ArrayNode monsters = read("monsters");
+        ObjectNode drop = (ObjectNode) row(monsters, "monster_spirit_deer").path("drops").get(0);
+        drop.putArray("quantityRange").add(2).add(1);
+        replace("monsters", monsters);
+
+        assertThatThrownBy(registry::reload).isInstanceOf(IllegalStateException.class).hasMessageContaining("quantityRange");
+        assertThat(registry.bundle()).isEqualTo(previous);
+        assertThat(pinned.bundle()).isEqualTo(previous);
+
+        drop.putArray("quantityRange").add(2).add(2);
+        replace("monsters", monsters);
+        assertThat(registry.reload()).isNotEqualTo(previous.get("versionHash"));
+        assertThat(registry.require("skills", "skill_sword_qi").path("mpCost").intValue()).isZero();
+        assertThat(registry.require("monsters", "monster_spirit_deer").at("/drops/0/quantityRange/0").intValue()).isEqualTo(2);
+        assertThat(pinned.bundle()).isEqualTo(previous);
+    }
+
+    private void assertFieldRejected(String collection, String code, String path, String field, String invalidJson)
+            throws IOException {
+        String location = "classpath:game-data/" + collection + ".json";
+        byte[] original = files.get(location);
+        Map<String, Object> previous = registry.bundle();
+        ArrayNode rows = read(collection);
+        ObjectNode target = (ObjectNode) row(rows, code).at(path);
+        if (invalidJson == null) target.remove(field);
+        else target.set(field, mapper.readTree(invalidJson));
+        replace(collection, rows);
+        try {
+            assertThatThrownBy(registry::reload).as("%s/%s%s/%s = %s", collection, code, path, field, invalidJson)
+                    .isInstanceOf(IllegalStateException.class).hasMessageStartingWith("游戏配置校验失败：");
+            assertThat(registry.bundle()).isEqualTo(previous);
+        } finally {
+            files.put(location, original);
+        }
+    }
+
+    private ObjectNode row(ArrayNode rows, String code) {
+        for (JsonNode row : rows) {
+            if (code.equals(row.path("code").asText())) return (ObjectNode) row;
+        }
+        throw new AssertionError("Missing fixture " + code);
+    }
+
+    private ArrayNode read(String collection) throws IOException {
+        return (ArrayNode) mapper.readTree(files.get("classpath:game-data/" + collection + ".json"));
+    }
+
+    private void replace(String collection, JsonNode data) throws IOException {
+        files.put("classpath:game-data/" + collection + ".json", mapper.writeValueAsBytes(data));
+    }
+}

@@ -1,0 +1,53 @@
+{
+  "project": "Fusion Pixel Font",
+  "upstream": "https://github.com/TakWolf/fusion-pixel-font",
+  "release": "2026.11.10",
+  "commit": "a38a5de9cc099ce28da3cab9f9411aa83cc7a3e9",
+  "release_url": "https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10",
+  "archive_url": "https://github.com/TakWolf/fusion-pixel-font/releases/download/2026.11.10/fusion-pixel-font-12px-monospaced-otf.woff2-v2026.11.10.zip",
+  "archive_sha256": "a7ac098e3515a8e0766a2e740000b9a10711252ca64c8e300983a3fbbaebd471",
+  "license": "SIL Open Font License 1.1",
+  "upstream_license_url": "https://github.com/TakWolf/fusion-pixel-font/blob/a38a5de9cc099ce28da3cab9f9411aa83cc7a3e9/LICENSE-OFL",
+  "upstream_coverage_url": "https://github.com/TakWolf/fusion-pixel-font/blob/a38a5de9cc099ce28da3cab9f9411aa83cc7a3e9/docs/info-12px-monospaced.md",
+  "modified": false,
+  "subsetted": false,
+  "css_family": "Fusion Pixel",
+  "files": {
+    "fusion-pixel-12px-monospaced-zh_hans.otf.woff2": {
+      "bytes": 689044,
+      "sha256": "0e49529cca455fb1a2c3d7095a3e4f0478a9d43a52591d7d43c91658ae3ae5fd"
+    },
+    "OFL.txt": {
+      "bytes": 4418,
+      "sha256": "bc518cf64b8032c07690f33cc270c35c179255a6ac8efa7c165ebae7e8f76a63"
+    },
+    "LICENSES/ark-pixel/OFL.txt": {
+      "bytes": 4412,
+      "sha256": "3ab41567e68e3988ba1ef16dd2644eca95ca5648ea12e7d46e6287fc0bbe5aee"
+    },
+    "LICENSES/cubic-11/OFL.txt": {
+      "bytes": 5364,
+      "sha256": "2b6e5938e5cffa0b9e183bd05f8c363e174e7ebed1a0556e2855fd1707fa2188"
+    },
+    "LICENSES/galmuri/LICENSE.txt": {
+      "bytes": 4360,
+      "sha256": "86a3ee9495f942f0243f18c103da9faca27adb88142613edb8bb852e56c892c1"
+    }
+  },
+  "verified_coverage_at_install": {
+    "family": "Fusion Pixel 12px Mono zh-Hans",
+    "subfamily": "Regular",
+    "version": "2026.11.10",
+    "mapped_characters": 37939,
+    "game_files_scanned": 105,
+    "game_hanzi_unique": 857,
+    "game_hanzi_covered": 857,
+    "game_cjk_punctuation_unique": 17,
+    "game_missing": [],
+    "digits_equal_advance": 600,
+    "gb2312_hanzi_total": 6763,
+    "gb2312_hanzi_covered": 6727,
+    "gb2312_hanzi_missing": "墚墼媵嫠彘悫桊棼橼炱瘛磙秭絷繇芪茚莜莸蓥蕹蘧衮褰襻觳躞郄銎饔髹麇黧鼗鼢鼷",
+    "coverage_scope": "All Hanzi and CJK punctuation in current frontend sources, game-data JSON and Java sources; future player names may need the system fallback."
+  }
+}

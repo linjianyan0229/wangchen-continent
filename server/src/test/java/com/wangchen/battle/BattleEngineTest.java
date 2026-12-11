@@ -1,0 +1,450 @@
+package com.wangchen.battle;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.wangchen.common.BusinessException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.stream.StreamSupport;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/** Pure engine tests: validate before advancing, with no room manager, Spring context or database. */
+class BattleEngineTest {
+    private final ObjectMapper json = new ObjectMapper();
+    private BattleEngine engine;
+    private ObjectNode state;
+    private ObjectNode monster;
+    private JsonNode skills;
+    private JsonNode items;
+    private JsonNode monsters;
+
+    @BeforeEach
+    void setup() throws IOException {
+        BattleRoll roll = mock(BattleRoll.class);
+        when(roll.random()).thenReturn(.5);
+        engine = new BattleEngine(roll);
+        skills = configuration("skills");
+        items = configuration("items");
+        monsters = configuration("monsters");
+        state = json.createObjectNode().put("round", 1).put("status", "ACTIVE");
+        state.set("player", unit("player-1", "修士", 200, 40, 10, 20));
+        state.set("enemy", unit("enemy-1", "妖兽", 10_000, 30, 10, 10));
+        state.putArray("skills");
+        state.putArray("items");
+        state.putArray("recentLogs");
+        monster = json.createObjectNode();
+        monster.putArray("skills");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"21, 修士, 妖兽", "10, 修士, 妖兽", "9, 妖兽, 修士"})
+    void speedDeterminesAttackOrderAndTiesFavorPlayer(int speed, String first, String second) {
+        player().put("spd", speed);
+
+        step(action("ATTACK"));
+
+        assertThat(logs()).hasSize(2);
+        assertThat(logs().get(0)).startsWith(first);
+        assertThat(logs().get(1)).startsWith(second);
+        assertThat(player().path("hp").asInt()).isEqualTo(175);
+        assertThat(enemy().path("hp").asInt()).isEqualTo(9_965);
+        assertThat(state.path("round").asInt()).isEqualTo(2);
+        assertThat(state.path("status").asText()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void lethalFasterEnemyPreventsPlayerCastingAndSpendingMp() {
+        ObjectNode sword = equipSkill("skill_sword_qi");
+        player().put("hp", 20).put("spd", 1);
+
+        step(cast("skill_sword_qi"));
+
+        assertThat(player().path("hp").asInt()).isZero();
+        assertThat(player().path("mp").asInt()).isEqualTo(200);
+        assertThat(sword.path("casts").asInt()).isZero();
+        assertThat(sword.path("remainingCooldown").asInt()).isZero();
+        assertThat(enemy().path("hp").asInt()).isEqualTo(10_000);
+        assertThat(state.path("status").asText()).isEqualTo("DEFEAT");
+        assertThat(logs()).hasSize(2).noneMatch(text -> text.startsWith("修士使出"));
+        assertThat(logs().getFirst()).startsWith("妖兽使出【扑击】");
+    }
+
+    @Test
+    void lethalPlayerAttackPreventsEnemyCounterattack() {
+        enemy().put("hp", 35);
+
+        step(action("ATTACK"));
+
+        assertThat(enemy().path("hp").asInt()).isZero();
+        assertThat(player().path("hp").asInt()).isEqualTo(200);
+        assertThat(state.path("status").asText()).isEqualTo("VICTORY");
+        assertThat(logs()).hasSize(2).noneMatch(text -> text.startsWith("妖兽使出"));
+    }
+
+    @Test
+    void potionHealsImmediatelyBeforeAFasterOtherwiseLethalEnemyResponds() {
+        ObjectNode potion = addItem("elixir_hp_small", 1, 5);
+        player().put("hp", 1).put("spd", 1);
+        enemy().put("atk", 50);
+
+        step(use(1));
+
+        // Actual potion: 60 + 20% of 200 = 100; enemy damage: 50 - 10/2 = 45.
+        assertThat(player().path("hp").asInt()).isEqualTo(56);
+        assertThat(potion.path("quantity").asInt()).isEqualTo(4);
+        assertThat(potion.path("used").asInt()).isEqualTo(1);
+        assertThat(potion.path("remainingCooldown").asInt()).isEqualTo(1);
+        assertThat(enemy().path("hp").asInt()).isEqualTo(10_000);
+        assertThat(logs()).hasSize(2);
+        assertThat(logs().get(0)).contains("回春丹", "恢复气血 +100");
+        assertThat(logs().get(1)).contains("妖兽使出", "气血 -45");
+        assertThat(state.path("status").asText()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void manaPotionCapsRecoveryAtMaximumAndStillAllowsEnemyResponse() {
+        ObjectNode potion = addItem("elixir_mp_small", 1, 2);
+        player().put("mp", 195);
+
+        step(use(1));
+
+        assertThat(player().path("mp").asInt()).isEqualTo(200);
+        assertThat(player().path("hp").asInt()).isEqualTo(175);
+        assertThat(potion.path("quantity").asInt()).isEqualTo(1);
+        assertThat(logs().getFirst()).contains("恢复灵力 +5");
+    }
+
+    @Test
+    void cooldownOneRejectsTheNextCastAndOrdinaryActionMakesItReady() {
+        ObjectNode sword = equipSkill("skill_sword_qi");
+        ObjectNode cast = cast("skill_sword_qi");
+
+        step(cast);
+
+        assertThat(player().path("mp").asInt()).isEqualTo(185);
+        assertThat(enemy().path("hp").asInt()).isEqualTo(9_941);
+        assertThat(sword.path("remainingCooldown").asInt()).isEqualTo(1);
+        assertThat(sword.path("casts").asInt()).isEqualTo(1);
+        assertRejectedWithoutMutation(cast, 409, "冷却");
+
+        step(action("ATTACK"));
+
+        assertThat(sword.path("remainingCooldown").asInt()).isZero();
+        assertThatCode(() -> engine.validate(state, cast)).doesNotThrowAnyException();
+        step(cast);
+        assertThat(sword.path("casts").asInt()).isEqualTo(2);
+        assertThat(player().path("mp").asInt()).isEqualTo(170);
+        assertThat(sword.path("remainingCooldown").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void twoStacksOfTheSamePotionShareCooldownAndBattleLimitButKeepSeparateQuantities() {
+        ObjectNode first = addItem("elixir_hp_small", 1, 2);
+        ObjectNode second = addItem("elixir_hp_small", 2, 3);
+        ObjectNode otherCode = addItem("elixir_mp_small", 3, 2);
+        player().put("hp", 40);
+
+        step(use(1));
+
+        assertThat(first.path("quantity").asInt()).isEqualTo(1);
+        assertThat(second.path("quantity").asInt()).isEqualTo(3);
+        for (ObjectNode stack : List.of(first, second)) {
+            assertThat(stack.path("used").asInt()).isEqualTo(1);
+            assertThat(stack.path("remainingCooldown").asInt()).isEqualTo(1);
+        }
+        assertRejectedWithoutMutation(use(2), 409, "冷却");
+        step(action("ATTACK"));
+        assertThat(first.path("remainingCooldown").asInt()).isZero();
+        assertThat(second.path("remainingCooldown").asInt()).isZero();
+        step(use(2));
+        step(action("ATTACK"));
+        step(use(1));
+        step(action("ATTACK"));
+
+        assertThat(first.path("quantity").asInt()).isZero();
+        assertThat(second.path("quantity").asInt()).isEqualTo(2);
+        assertThat(first.path("used").asInt()).isEqualTo(3);
+        assertThat(second.path("used").asInt()).isEqualTo(3);
+        assertThat(second.path("remainingCooldown").asInt()).isZero();
+        assertRejectedWithoutMutation(use(2), 409, "上限");
+        assertThat(otherCode.path("used").asInt()).isZero();
+        assertThat(otherCode.path("remainingCooldown").asInt()).isZero();
+        assertThat(otherCode.path("quantity").asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void shieldAbsorbsDamageBeforeHpAndDamageReductionExpiresWithItsBuff() {
+        equipSkill("skill_qi_shield");
+
+        step(cast("skill_qi_shield"));
+
+        // Shield 24, reduced response damage round(25 * .6) = 15.
+        assertThat(player().path("hp").asInt()).isEqualTo(200);
+        assertThat(player().path("shield").asInt()).isEqualTo(9);
+        assertThat(player().withArray("buffs").get(0).path("remainingRounds").asInt()).isEqualTo(1);
+        assertThat(logs().getLast()).contains("气血 -0", "护盾吸收 15");
+
+        step(action("ATTACK"));
+
+        assertThat(player().path("hp").asInt()).isEqualTo(194);
+        assertThat(player().path("shield").asInt()).isZero();
+        assertThat(player().withArray("buffs")).isEmpty();
+        assertThat(logs().getLast()).contains("气血 -6", "护盾吸收 9");
+        step(action("ATTACK"));
+        assertThat(player().path("hp").asInt()).isEqualTo(169);
+    }
+
+    @Test
+    void durationExpiryRemovesAnUnspentShield() {
+        equipSkill("skill_qi_shield");
+        enemy().put("atk", 10);
+
+        step(cast("skill_qi_shield"));
+
+        assertThat(player().path("shield").asInt()).isEqualTo(21);
+        step(action("ATTACK"));
+        assertThat(player().path("hp").asInt()).isEqualTo(200);
+        assertThat(player().withArray("buffs")).isEmpty();
+        assertThat(player().path("shield").asInt()).isZero();
+        step(action("ATTACK"));
+        assertThat(player().path("hp").asInt()).isEqualTo(195);
+    }
+
+    @Test
+    void minorTonicRaisesTheFollowingAttackThenExpiresWithoutChangingBaseAttack() {
+        ObjectNode tonic = addItem("elixir_minor_tonic", 1, 2);
+
+        step(use(1));
+
+        assertThat(player().withArray("buffs").get(0).path("attackBonus").asDouble()).isEqualTo(.15);
+        assertThat(tonic.path("quantity").asInt()).isEqualTo(1);
+        assertThat(enemy().path("hp").asInt()).isEqualTo(10_000);
+        step(action("ATTACK"));
+        assertThat(enemy().path("hp").asInt()).isEqualTo(9_959); // round(40 * 1.15 - 5) = 41
+        assertThat(player().withArray("buffs")).isEmpty();
+        assertThat(player().path("atk").asInt()).isEqualTo(40);
+        step(action("ATTACK"));
+        assertThat(enemy().path("hp").asInt()).isEqualTo(9_924);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"20, 55, 60", "190, 175, 10"})
+    void healingTalismanHealsSelfCapsAtMaximumSpendsMpAndReceivesCounterattack(
+            int initialHp, int finalHp, int recovery) {
+        ObjectNode talisman = equipSkill("skill_talisman_heal");
+        player().put("hp", initialHp);
+
+        step(cast("skill_talisman_heal").put("targetUnitId", "player-1"));
+
+        assertThat(player().path("hp").asInt()).isEqualTo(finalHp);
+        assertThat(player().path("mp").asInt()).isEqualTo(182);
+        assertThat(talisman.path("remainingCooldown").asInt()).isEqualTo(2);
+        assertThat(talisman.path("casts").asInt()).isEqualTo(1);
+        assertThat(logs().getFirst()).contains("回春灵符", "恢复气血 +" + recovery);
+        assertThat(logs().getLast()).startsWith("妖兽使出");
+        assertThat(enemy().path("hp").asInt()).isEqualTo(10_000);
+    }
+
+    @Test
+    void fullHpAndInsufficientMpRejectHealingWithoutSpendingATurn() {
+        equipSkill("skill_talisman_heal");
+        assertRejectedWithoutMutation(cast("skill_talisman_heal"), 409, "气血已满");
+        player().put("hp", 20).put("mp", 17);
+        assertRejectedWithoutMutation(cast("skill_talisman_heal"), 409, "灵力不足");
+    }
+
+    @Test
+    void stoneGolemUsesGuardOnThirdRoundAndReductionLastsThroughTheFollowingRound() {
+        selectMonster("monster_stone_golem");
+        state.put("round", 3);
+
+        step(action("ATTACK"));
+
+        assertThat(enemy().path("hp").asInt()).isEqualTo(216); // 245 - (40 - 22/2)
+        assertThat(player().path("hp").asInt()).isEqualTo(200);
+        assertThat(enemy().withArray("buffs").get(0).path("damageReduction").asDouble()).isEqualTo(.35);
+        assertThat(enemy().withArray("buffs").get(0).path("remainingRounds").asInt()).isEqualTo(1);
+        assertThat(logs().getLast()).contains("磐石护体");
+        step(action("ATTACK"));
+        assertThat(enemy().path("hp").asInt()).isEqualTo(197); // round(29 * .65) = 19
+        assertThat(player().path("hp").asInt()).isEqualTo(179);
+        assertThat(enemy().withArray("buffs")).isEmpty();
+    }
+
+    @Test
+    void stoneGolemRotatesToHeavyFistOnSixthRound() {
+        selectMonster("monster_stone_golem");
+        state.put("round", 6);
+
+        step(action("ATTACK"));
+
+        assertThat(player().path("hp").asInt()).isEqualTo(170); // round(26 * 1.35 - 5) = 30
+        assertThat(logs().getLast()).contains("山岩重拳", "气血 -30");
+        assertThat(enemy().withArray("buffs")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"3, 200, 273, 73", "3, 600, 610, 10", "9, 200, 273, 73"})
+    void spiritDeerHealsAndShieldsBeforeSlowerPlayerActsAndCyclesItsSpecials(
+            int round, int initialHp, int finalHp, int recovery) {
+        selectMonster("monster_spirit_deer");
+        state.put("round", round);
+        enemy().put("hp", initialHp);
+
+        step(action("ATTACK"));
+
+        assertThat(enemy().path("hp").asInt()).isEqualTo(finalHp);
+        assertThat(enemy().path("shield").asInt()).isEqualTo(25); // floor(610 * .08) - (40 - 34/2)
+        assertThat(player().path("hp").asInt()).isEqualTo(200);
+        assertThat(enemy().withArray("buffs").get(0).path("remainingRounds").asInt()).isEqualTo(1);
+        assertThat(logs().getFirst()).contains("青冥灵光", "恢复气血 +" + recovery);
+        assertThat(logs().getLast()).contains("修士使出", "气血 -0", "护盾吸收 23");
+    }
+
+    @Test
+    void spiritDeerUsesAntlerSwordWaveOnSixthRoundBeforePlayerAttack() {
+        selectMonster("monster_spirit_deer");
+        state.put("round", 6);
+
+        step(action("ATTACK"));
+
+        assertThat(player().path("hp").asInt()).isEqualTo(117); // round(52 * 1.7 - 5) = 83
+        assertThat(enemy().path("hp").asInt()).isEqualTo(587);
+        assertThat(logs().getFirst()).contains("鹿角剑波", "气血 -83");
+        assertThat(logs().getLast()).startsWith("修士使出");
+    }
+
+    @Test
+    void successfulFleeSkipsBothAttacksAndDoesNotAdvanceRound() {
+        player().put("spd", 1);
+        ObjectNode flee = action("FLEE");
+        engine.validate(state, flee);
+
+        engine.advance(state, flee, monster, .65);
+
+        assertThat(state.path("status").asText()).isEqualTo("FLED");
+        assertThat(state.path("round").asInt()).isEqualTo(1);
+        assertThat(player().path("hp").asInt()).isEqualTo(200);
+        assertThat(enemy().path("hp").asInt()).isEqualTo(10_000);
+        assertThat(logs()).hasSize(1);
+        assertThat(logs().getFirst()).contains("成功脱身");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {20, 1})
+    void fleeFailsWhenRollEqualsChanceAndEnemyStillAttacksInSpeedOrder(int speed) {
+        player().put("spd", speed);
+        ObjectNode flee = action("FLEE");
+        engine.validate(state, flee);
+
+        engine.advance(state, flee, monster, .5);
+
+        assertThat(state.path("status").asText()).isEqualTo("ACTIVE");
+        assertThat(state.path("round").asInt()).isEqualTo(2);
+        assertThat(player().path("hp").asInt()).isEqualTo(175);
+        assertThat(enemy().path("hp").asInt()).isEqualTo(10_000);
+        assertThat(logs()).hasSize(2);
+        assertThat(logs().get(speed >= 10 ? 0 : 1)).contains("脱身未成");
+        assertThat(logs().get(speed >= 10 ? 1 : 0)).startsWith("妖兽使出");
+    }
+
+    @Test
+    void recentLogsRetainOnlyTheNewestFiftyEntriesAcrossRounds() {
+        player().put("hp", 100_000).put("maxHp", 100_000);
+        enemy().put("hp", 100_000).put("maxHp", 100_000);
+        for (int i = 0; i < 50; i++) {
+            state.withArray("recentLogs").addObject().put("round", 0).put("text", "seed-" + i);
+        }
+
+        for (int i = 0; i < 30; i++) step(action("ATTACK"));
+
+        ArrayNode recent = state.withArray("recentLogs");
+        assertThat(recent).hasSize(50);
+        assertThat(logs()).noneMatch(text -> text.startsWith("seed-"));
+        assertThat(state.path("round").asInt()).isEqualTo(31);
+        for (int i = 0; i < 50; i++) {
+            assertThat(recent.get(i).path("round").asInt()).isEqualTo(6 + i / 2);
+        }
+        assertThat(logs().getFirst()).startsWith("修士使出");
+        assertThat(logs().getLast()).startsWith("妖兽使出");
+    }
+
+    private void step(ObjectNode action) {
+        engine.validate(state, action);
+        engine.advance(state, action, monster, .65);
+    }
+
+    private void assertRejectedWithoutMutation(ObjectNode action, int code, String message) {
+        ObjectNode before = state.deepCopy();
+        assertThatThrownBy(() -> engine.validate(state, action))
+                .isInstanceOfSatisfying(BusinessException.class, exception -> {
+                    assertThat(exception.getCode()).isEqualTo(code);
+                    assertThat(exception.getMessage()).contains(message);
+                });
+        assertThat(state).isEqualTo(before);
+    }
+
+    private ObjectNode unit(String id, String name, int hp, int attack, int defense, int speed) {
+        ObjectNode unit = json.createObjectNode().put("unitId", id).put("name", name)
+                .put("hp", hp).put("maxHp", hp).put("mp", 200).put("maxMp", 200)
+                .put("atk", attack).put("def", defense).put("spd", speed).put("shield", 0);
+        unit.putArray("buffs");
+        return unit;
+    }
+
+    private ObjectNode equipSkill(String code) {
+        ObjectNode skill = configured(skills, code).put("remainingCooldown", 0).put("casts", 0);
+        state.withArray("skills").add(skill);
+        return skill;
+    }
+
+    private ObjectNode addItem(String code, long id, int quantity) {
+        ObjectNode item = configured(items, code).put("itemCode", code).put("itemId", id)
+                .put("quantity", quantity).put("used", 0).put("remainingCooldown", 0);
+        state.withArray("items").add(item);
+        return item;
+    }
+
+    private void selectMonster(String code) {
+        monster = configured(monsters, code);
+        JsonNode stats = monster.path("baseStats");
+        enemy().put("name", monster.path("name").asText()).put("hp", stats.path("maxHp").asInt())
+                .put("maxHp", stats.path("maxHp").asInt()).put("atk", stats.path("atk").asInt())
+                .put("def", stats.path("def").asInt()).put("spd", stats.path("spd").asInt());
+    }
+
+    private JsonNode configuration(String file) throws IOException {
+        try (InputStream input = getClass().getResourceAsStream("/game-data/" + file + ".json")) {
+            assertThat(input).as("game-data/%s.json is on the test classpath", file).isNotNull();
+            return json.readTree(input);
+        }
+    }
+
+    private ObjectNode configured(JsonNode rows, String code) {
+        for (JsonNode row : rows) if (code.equals(row.path("code").asText())) return row.deepCopy();
+        throw new AssertionError("Missing actual game configuration: " + code);
+    }
+
+    private ObjectNode player() { return (ObjectNode) state.get("player"); }
+    private ObjectNode enemy() { return (ObjectNode) state.get("enemy"); }
+    private ObjectNode action(String type) { return json.createObjectNode().put("actionType", type); }
+    private ObjectNode cast(String code) { return action("CAST_SKILL").put("skillCode", code); }
+    private ObjectNode use(long id) { return action("USE_ITEM").put("itemId", id); }
+    private List<String> logs() {
+        return StreamSupport.stream(state.withArray("recentLogs").spliterator(), false)
+                .map(log -> log.path("text").asText()).toList();
+    }
+}

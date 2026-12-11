@@ -1,0 +1,220 @@
+[
+  {
+    "code": "monster_demon_wolf",
+    "name": "赤眼妖狼",
+    "title": "荒野掠食者",
+    "portrait": "actors/monster_demon_wolf.png",
+    "regionCodes": [
+      "wild_bluestone",
+      "mist_bamboo"
+    ],
+    "minRealmOrder": 1,
+    "baseStats": {
+      "maxHp": 95,
+      "atk": 15,
+      "def": 5,
+      "spd": 14
+    },
+    "skills": [
+      {
+        "code": "blood_howl_pounce",
+        "name": "血啸扑咬",
+        "type": "DAMAGE",
+        "damageMultiplier": 1.2,
+        "description": "低吼后猛扑撕咬。"
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        28,
+        42
+      ],
+      "spiritStonesRange": [
+        4,
+        9
+      ]
+    },
+    "drops": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "chance": 0.28,
+        "quantityRange": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemCode": "elixir_hp_small",
+        "chance": 0.08,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_jade_sword",
+        "broadcast": true,
+        "chance": 0.018,
+        "quantityRange": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "code": "monster_stone_golem",
+    "name": "青苔石傀",
+    "title": "古碑守卫",
+    "portrait": "actors/monster_stone_golem.png",
+    "regionCodes": [
+      "wild_bluestone",
+      "mist_bamboo",
+      "crimson_ridge"
+    ],
+    "minRealmOrder": 3,
+    "baseStats": {
+      "maxHp": 245,
+      "atk": 26,
+      "def": 22,
+      "spd": 6
+    },
+    "skills": [
+      {
+        "code": "mossy_stone_guard",
+        "name": "磐石护体",
+        "type": "DEFENSE_BUFF",
+        "damageReduction": 0.35,
+        "durationRounds": 2,
+        "description": "凝聚岩壳，大幅减轻受到的伤害。"
+      },
+      {
+        "code": "stone_fist",
+        "name": "山岩重拳",
+        "type": "DAMAGE",
+        "damageMultiplier": 1.35,
+        "description": "挥起沉重石拳猛击对手。"
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        95,
+        140
+      ],
+      "spiritStonesRange": [
+        16,
+        30
+      ]
+    },
+    "drops": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "chance": 0.42,
+        "quantityRange": [
+          1,
+          3
+        ]
+      },
+      {
+        "itemCode": "equip_bronze_mirror",
+        "broadcast": true,
+        "chance": 0.035,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "elixir_breakthrough",
+        "chance": 0.025,
+        "quantityRange": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "code": "monster_spirit_deer",
+    "name": "幽林灵鹿",
+    "title": "剑冢守关灵兽",
+    "portrait": "actors/monster_spirit_deer.png",
+    "regionCodes": [
+      "mist_bamboo",
+      "crimson_ridge",
+      "secret_sword_tomb"
+    ],
+    "minRealmOrder": 4,
+    "isElite": true,
+    "baseStats": {
+      "maxHp": 610,
+      "atk": 52,
+      "def": 34,
+      "spd": 32
+    },
+    "skills": [
+      {
+        "code": "azure_spirit_glow",
+        "name": "青冥灵光",
+        "type": "HEAL_AND_SHIELD",
+        "healMaxHpRatio": 0.12,
+        "shieldMaxHpRatio": 0.08,
+        "description": "青光环绕自身，恢复气血并形成灵盾。"
+      },
+      {
+        "code": "antler_sword_wave",
+        "name": "鹿角剑波",
+        "type": "DAMAGE",
+        "damageMultiplier": 1.7,
+        "description": "灵力沿双角化作凌厉剑波。"
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        320,
+        460
+      ],
+      "spiritStonesRange": [
+        65,
+        110
+      ]
+    },
+    "drops": [
+      {
+        "itemCode": "book_thunder_skill",
+        "broadcast": true,
+        "chance": 0.16,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "elixir_breakthrough",
+        "chance": 0.12,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_bronze_mirror",
+        "chance": 0.075,
+        "broadcast": true,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "token_secret_key",
+        "broadcast": true,
+        "chance": 0.2,
+        "quantityRange": [
+          1,
+          1
+        ]
+      }
+    ]
+  }
+]

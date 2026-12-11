@@ -1,0 +1,374 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useBattle } from '../../composables/useBattle'
+import { usePreferences } from '../../composables/usePreferences'
+import type { BattleItem, BattleLog, BattleSkill, BattleSnapshot } from '../../types/battle'
+import PixelPanel from '../pixel/PixelPanel.vue'
+import PixelButton from '../pixel/PixelButton.vue'
+import BattleUnitCard from './BattleUnitCard.vue'
+import { battleAsset, number, record, text } from './battleSnapshot'
+
+const props = defineProps<{ battleId: string; initialSnapshot?: unknown }>()
+const emit = defineEmits<{ close: [snapshot?: BattleSnapshot]; finished: [snapshot?: BattleSnapshot] }>()
+const { snapshot, connection, error, isAwaitingTurn, isRecovering, sessionMissing, isFinished, canAct,
+  attack, flee, castSkill, useItem, skillDisabledReason, itemDisabledReason, reconnect,
+} = useBattle({ battleId: () => props.battleId, initialSnapshot: () => props.initialSnapshot,
+  onFinished: state => emit('finished', state) })
+
+const panel = ref<HTMLElement | null>(null)
+const resultSurface = ref<HTMLElement | null>(null)
+const journal = ref<HTMLElement | null>(null)
+const isPresenting = ref(false)
+const reducedMotion = ref(false)
+const preferences = usePreferences()
+const activeLog = ref('')
+const actionsReady = computed(() => canAct.value && !isPresenting.value)
+const showResult = computed(() => isFinished.value && !isPresenting.value)
+const slots = computed(() => [1, 2, 3, 4].map(slot => ({ slot, skill: snapshot.value?.skills.find(skill => skill.slot === slot) })))
+const potionKeys = ['Q', 'W', 'E'] as const
+const potionNames = ['回春丹位', '回灵丹位', '增益丹位'] as const
+function potionKind(item: BattleItem) {
+  const effect = text(record(item.useEffect).type)
+  if (effect === 'HEAL' || effect === 'HEAL_AND_SHIELD' || /elixir_hp|heal|回春/.test(item.itemCode + item.name)) return 0
+  if (effect === 'RESTORE_MP' || /elixir_mp|restore_mp|回灵/.test(item.itemCode + item.name)) return 1
+  return 2
+}
+// A missing category never moves another potion onto its shortcut.
+const pills = computed(() => [0, 1, 2].map(kind => {
+  const candidates = (snapshot.value?.items ?? []).filter(item => item.usableInBattle !== false && potionKind(item) === kind)
+  return candidates.find(item => item.quantity > 0) ?? candidates[0]
+}))
+function itemStock(item: BattleItem) {
+  return (snapshot.value?.items ?? []).filter(entry => entry.itemCode === item.itemCode).reduce((sum, entry) => sum + entry.quantity, 0)
+}
+const orderedUnits = computed(() => snapshot.value ? [snapshot.value.player, snapshot.value.enemy].sort((a, b) => b.spd - a.spd) : [])
+const connectionLabel = computed(() => ({ idle: '待连接', connecting: '正在传音', connected: '战局已连接', reconnecting: '断线重连中', offline: '网络已断开', unauthenticated: '会话已失效', closed: '战局已结束' })[connection.value])
+const actionBlockReason = computed(() => {
+  if (isFinished.value) return '战斗已结束'
+  if (sessionMissing.value) return '当前已无战局'
+  if (isRecovering.value) return '正在恢复战况'
+  if (connection.value !== 'connected') return '等待战局连接'
+  if (isAwaitingTurn.value) return '等待战况回传'
+  if (isPresenting.value) return '本回合反馈中'
+  if (!canAct.value) return '等待战况同步'
+  return ''
+})
+const commandHint = computed(() => isPresenting.value ? '正在呈现本回合战况 · 请稍候'
+  : actionBlockReason.value || '轮到你了 · 1–4 神通 · Q W E 丹药 · A 普攻 · R 逃跑')
+const resultTitle = computed(() => ({ ACTIVE: '激战正酣', VICTORY: '剑定乾坤', DEFEAT: '胜败乃修行常事', FLED: '留得青山在', EXPIRED: '战局已散' })[snapshot.value?.status ?? 'ACTIVE'])
+const resultDescription = computed(() => ({ ACTIVE: '', VICTORY: '妖兽已伏，机缘入囊。', DEFEAT: '暂退一步，养息再战。', FLED: '已脱离战斗，且待来日。', EXPIRED: '此番战局已结束，请返回历练。' })[snapshot.value?.status ?? 'ACTIVE'])
+function signed(value: unknown) { const amount = number(value); return (amount >= 0 ? '+' : '') + amount.toLocaleString('zh-CN') }
+const proficiency = computed(() => {
+  const rewards = snapshot.value?.rewards
+  const entries = rewards?.skillProficiency ?? rewards?.proficiencyChanges
+  if (Array.isArray(entries)) return entries.map(value => {
+    const row = record(value)
+    return text(row.name, text(row.skillCode, '神通')) + ' ' + signed(row.gained ?? row.amount ?? row.proficiency)
+  })
+  return Object.entries(record(entries)).map(([code, amount]) => code + ' ' + signed(amount))
+})
+
+type Side = 'player' | 'enemy'
+type FeedbackKind = 'damage' | 'heal' | 'mp' | 'shield' | 'buff'
+type FloatCue = { side: Side; label: string; kind: FeedbackKind }
+type Feedback = FloatCue & { key: number; line: number }
+type FeedbackStep = { log: string; actor?: Side; target?: Side; cues: FloatCue[] }
+const sides: Side[] = ['player', 'enemy']
+const feedback = ref<Feedback[]>([])
+const attacking = ref<Side | ''>('')
+const struck = ref<Side | ''>('')
+let feedbackSequence = 0
+let playbackEndsAt = 0
+let activePanel = false
+let closing = false
+let previousFocus: HTMLElement | null = null
+let motionQuery: MediaQueryList | undefined
+const timers = new Set<ReturnType<typeof setTimeout>>()
+function later(callback: () => void, delay: number) {
+  const timer = setTimeout(() => { timers.delete(timer); callback() }, delay)
+  timers.add(timer)
+}
+function clearAnimations() {
+  timers.forEach(clearTimeout); timers.clear(); playbackEndsAt = 0
+  feedback.value = []; attacking.value = struck.value = ''; activeLog.value = ''; isPresenting.value = false
+}
+function float(cue: FloatCue) {
+  const occupied = new Set(feedback.value.filter(entry => entry.side === cue.side).map(entry => entry.line))
+  let line = 0
+  while (occupied.has(line)) line++
+  const entry = { ...cue, key: ++feedbackSequence, line }
+  feedback.value.push(entry)
+  later(() => { feedback.value = feedback.value.filter(value => value.key !== entry.key) }, reducedMotion.value ? 650 : 950)
+}
+function newLogs(state: BattleSnapshot, previous: BattleSnapshot): BattleLog[] {
+  const before = previous.recentLogs, after = state.recentLogs
+  // Match suffix/prefix, including the server's rolling 50-entry window.
+  for (let count = Math.min(before.length, after.length); count > 0; count--) {
+    if (before.slice(-count).every((log, index) => log.round === after[index]?.round && log.text === after[index]?.text)) return after.slice(count)
+  }
+  // A recovery/gap has no reliable boundary. Present only authoritative net deltas.
+  return before.length ? [] : after.filter(log => log.round >= previous.round)
+}
+function namedSide(state: BattleSnapshot, log: string, action: string) {
+  const matches = sides.filter(side => log.startsWith(state[side].name + action))
+  return matches.length === 1 ? matches[0] : undefined
+}
+function feedbackSteps(state: BattleSnapshot, previous: BattleSnapshot): FeedbackStep[] {
+  const steps: FeedbackStep[] = []
+  const covered = { player: { hp: false, mp: false, shield: false }, enemy: { hp: false, mp: false, shield: false } }
+  for (const log of newLogs(state, previous)) {
+    const step: FeedbackStep = { log: log.round + ':' + log.text, cues: [] }
+    const actor = namedSide(state, log.text, '使出【')
+    const hit = log.text.match(/气血 -([0-9]+)(?:（护盾吸收 ([0-9]+)）)?$/)
+    if (actor && hit) {
+      const target = actor === 'player' ? 'enemy' : 'player'
+      if (log.text.includes('】，' + state[target].name + '气血 -')) {
+        step.actor = actor; step.target = target; covered[target].hp = true
+        if (number(hit[1]) > 0) step.cues.push({ side: target, label: '-' + hit[1], kind: 'damage' })
+        if (number(hit[2]) > 0) {
+          covered[target].shield = true
+          step.cues.push({ side: target, label: '护盾吸收 ' + hit[2], kind: 'shield' })
+        }
+      }
+    }
+    const heal = log.text.match(/恢复气血 [+]([0-9]+)$/)
+    const healed = namedSide(state, log.text, '施展/服用【')
+    if (heal && healed) {
+      covered[healed].hp = true
+      step.cues.push({ side: healed, label: '+' + heal[1] + ' 气血', kind: 'heal' })
+    }
+    const mana = log.text.match(/^服用【.+】，恢复灵力 [+]([0-9]+)$/)
+    if (mana) {
+      covered.player.mp = true
+      step.cues.push({ side: 'player', label: '+' + mana[1] + ' 灵力', kind: 'mp' })
+    }
+    const blessed = log.text.endsWith('】加持。') ? namedSide(state, log.text, '获得【') : undefined
+    if (blessed) step.cues.push({ side: blessed, label: '获得加持', kind: 'buff' })
+    steps.push(step)
+  }
+  const net: FeedbackStep = { log: '', cues: [] }
+  for (const side of sides) {
+    const current = state[side], before = previous[side]
+    const hp = current.hp - before.hp, mp = current.mp - before.mp, shield = current.shield - before.shield
+    if (hp && !covered[side].hp) net.cues.push({ side, label: '气血净 ' + signed(hp), kind: hp < 0 ? 'damage' : 'heal' })
+    if (mp && !covered[side].mp) net.cues.push({ side, label: '灵力净 ' + signed(mp), kind: 'mp' })
+    // A shield may expire or be replaced. Absorption requires an explicit server hit log.
+    if (shield > 0 || (shield < 0 && !covered[side].shield)) net.cues.push({ side, label: '护盾净 ' + signed(shield), kind: 'shield' })
+  }
+  if (net.cues.length) steps.push(net)
+  return steps
+}
+function present(steps: FeedbackStep[]) {
+  if (!steps.length) return
+  isPresenting.value = true
+  let cursor = Math.max(0, playbackEndsAt - Date.now()), end = cursor
+  for (const step of steps) {
+    const impactDelay = step.actor && !reducedMotion.value ? 120 : 0
+    later(() => {
+      activeLog.value = step.log
+      if (step.actor && !reducedMotion.value) attacking.value = step.actor
+      later(() => {
+        attacking.value = ''
+        if (step.target && !reducedMotion.value) { struck.value = step.target; later(() => { struck.value = '' }, 180) }
+        step.cues.forEach(float)
+      }, impactDelay)
+    }, cursor)
+    end = Math.max(end, cursor + impactDelay + (step.cues.length ? (reducedMotion.value ? 650 : 950) : 260))
+    cursor += reducedMotion.value ? 300 : step.actor ? 480 : 380
+  }
+  playbackEndsAt = Date.now() + end + 30
+  later(() => { if (Date.now() < playbackEndsAt) return; activeLog.value = ''; isPresenting.value = false }, end + 40)
+}
+watch(snapshot, (state, previous) => {
+  if (!state || !previous || state.battleId !== previous.battleId || state.revision <= previous.revision || isRecovering.value) return
+  present(feedbackSteps(state, previous))
+}, { flush: 'sync' })
+watch(() => snapshot.value?.recentLogs, async () => {
+  await nextTick(); if (journal.value) journal.value.scrollTop = journal.value.scrollHeight
+}, { immediate: true })
+watch(() => props.battleId, clearAnimations, { flush: 'sync' })
+watch(isRecovering, value => { if (value) clearAnimations() }, { flush: 'sync' })
+watch(connection, value => { if (value !== 'connected') clearAnimations() })
+watch(showResult, async value => {
+  if (!value) return
+  await nextTick(); if (activePanel && !closing) resultSurface.value?.focus({ preventScroll: true })
+}, { flush: 'post' })
+
+function skillReason(skill?: BattleSkill) {
+  const intrinsic = skillDisabledReason(skill)
+  if (intrinsic) return intrinsic
+  const player = snapshot.value?.player
+  if (skill && text(record(skill.effect).type) === 'HEAL' && player && player.hp >= player.maxHp) return '气血已满'
+  return actionBlockReason.value
+}
+function itemReason(item?: BattleItem) {
+  const intrinsic = itemDisabledReason(item)
+  if (intrinsic) return intrinsic
+  const player = snapshot.value?.player, effect = text(record(item?.useEffect).type)
+  if (player && effect === 'HEAL' && player.hp >= player.maxHp) return '气血已满'
+  if (player && effect === 'RESTORE_MP' && player.mp >= player.maxMp) return '灵力已满'
+  return actionBlockReason.value
+}
+function skillTitle(skill?: BattleSkill) {
+  if (!skill) return '此槽尚未装配神通，可在功法神通页装配后用于下一场战斗。'
+  return [skill.description, skill.mpCost + ' MP · 冷却 ' + skill.cooldown + ' 回合', skillReason(skill) || '可施展'].filter(Boolean).join(' · ')
+}
+function itemTitle(item?: BattleItem) {
+  if (!item) return '行囊中暂无此类战斗丹药；获得后自动映射至此快捷位。'
+  return [text(item.description), '库存 ' + itemStock(item) + ' 颗 · 本场已用 ' + item.used + '/' + item.combatUseLimit + ' 次', itemReason(item) || '可服用'].filter(Boolean).join(' · ')
+}
+function performSkill(skill?: BattleSkill) { if (actionsReady.value && skill && !skillReason(skill)) castSkill(skill.code) }
+function performItem(item?: BattleItem) { if (actionsReady.value && item && !itemReason(item)) useItem(item.itemId) }
+function performBasic(action: 'attack' | 'flee') { if (actionsReady.value) (action === 'attack' ? attack : flee)() }
+function closePanel() { closing = true; clearAnimations(); emit('close', snapshot.value ?? undefined) }
+function focusScope() { return showResult.value ? resultSurface.value : panel.value }
+function foreignDialog(target: HTMLElement) { return !!target.closest('[role="dialog"], [aria-modal="true"]') && !panel.value?.contains(target) }
+function trapFocus(event: KeyboardEvent) {
+  const scope = focusScope()
+  const entries = Array.from(scope?.querySelectorAll<HTMLElement>('button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])') ?? [])
+    .filter(entry => entry.tabIndex >= 0 && !entry.closest('[inert], [hidden]') && entry.getClientRects().length > 0)
+  const first = entries[0], last = entries[entries.length - 1]
+  if (!first || !last) { event.preventDefault(); scope?.focus(); return }
+  const current = document.activeElement
+  if (!scope?.contains(current) || current === scope || (event.shiftKey ? current === first : current === last)) {
+    event.preventDefault(); (event.shiftKey ? last : first).focus()
+  }
+}
+function keydown(event: KeyboardEvent) {
+  if (!activePanel || closing || event.defaultPrevented || event.isComposing) return
+  const target = event.target
+  if (!(target instanceof HTMLElement) || foreignDialog(target)) return
+  if (event.ctrlKey || event.altKey || event.metaKey) return
+  const key = event.key.toLowerCase()
+  if (key === 'tab') { trapFocus(event); return }
+  if (event.repeat) return
+  if (key === 'escape') { event.preventDefault(); event.stopPropagation(); closePanel(); return }
+  if (!panel.value?.contains(target) || target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]') || showResult.value) return
+  if (/^[1-4]$/.test(key)) { event.preventDefault(); performSkill(slots.value[Number(key) - 1]?.skill) }
+  else if (['q', 'w', 'e'].includes(key)) { event.preventDefault(); performItem(pills.value[['q', 'w', 'e'].indexOf(key)]) }
+  else if (key === 'a') { event.preventDefault(); performBasic('attack') }
+  else if (key === 'r') { event.preventDefault(); performBasic('flee') }
+}
+function containFocus(event: FocusEvent) {
+  const target = event.target
+  if (!activePanel || closing || !(target instanceof HTMLElement) || foreignDialog(target)) return
+  const scope = focusScope(); if (scope && !scope.contains(target)) scope.focus({ preventScroll: true })
+}
+function updateMotionPreference() { reducedMotion.value = preferences.reduceMotion || !!motionQuery?.matches; if (reducedMotion.value) clearAnimations() }
+watch(() => preferences.reduceMotion, updateMotionPreference)
+function restoreFocus() {
+  const candidates = [previousFocus, ...document.querySelectorAll<HTMLElement>('.main-stage button:not(:disabled), .main-stage a[href], .navigation a[aria-current="page"]')]
+  const target = candidates.find(entry => entry?.isConnected && (entry.tabIndex >= 0 || entry.isContentEditable)
+    && !entry.closest('[inert], [disabled]') && entry.getClientRects().length > 0)
+  target?.focus({ preventScroll: true })
+}
+onMounted(() => {
+  activePanel = true
+  previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)'); updateMotionPreference()
+  motionQuery.addEventListener('change', updateMotionPreference)
+  focusScope()?.focus({ preventScroll: true })
+  window.addEventListener('keydown', keydown); document.addEventListener('focusin', containFocus)
+})
+onBeforeUnmount(() => {
+  activePanel = false; clearAnimations(); motionQuery?.removeEventListener('change', updateMotionPreference)
+  window.removeEventListener('keydown', keydown); document.removeEventListener('focusin', containFocus)
+  void nextTick(restoreFocus)
+})
+
+defineExpose({ reconnect })
+</script>
+<template>
+  <section ref="panel" class="battle-panel" role="dialog" aria-modal="true" :aria-labelledby="showResult ? 'battle-result-title' : 'battle-title'" tabindex="-1" :aria-busy="isRecovering">
+    <div class="battle-content" :inert="showResult">
+      <header class="battle-heading">
+        <div><span class="eyebrow">望尘大陆 · 剑试山海</span><h1 id="battle-title">临阵斗法</h1></div>
+        <div class="battle-connection" role="status"><i :class="{ online: connection === 'connected' }" aria-hidden="true"></i>{{ isFinished ? '战局已结束' : connectionLabel }}<small v-if="snapshot">第 {{ snapshot.round }} 回合</small></div>
+        <button type="button" class="text-button battle-close" title="收起战场（Esc），未结束的战斗可再次恢复" aria-label="收起战场（Esc）" @click="closePanel">收起 <span aria-hidden="true">×</span></button>
+      </header>
+
+      <div v-if="error" class="battle-notice" role="alert"><span>{{ error }}</span><button v-if="!isFinished && !sessionMissing" type="button" :disabled="isRecovering" @click="reconnect">重新连接</button><button v-else-if="sessionMissing" type="button" @click="closePanel">收剑离开</button></div>
+
+      <template v-if="snapshot">
+        <div class="battle-hud">
+          <BattleUnitCard :unit="snapshot.player" />
+          <PixelPanel class="battle-round">
+            <small>斗法回合</small><strong>第 {{ snapshot.round }} 回合</strong>
+            <div class="battle-order" aria-label="按身法排列；服药优先，实际动作顺序以战报为准"><template v-for="(unit, index) in orderedUnits" :key="unit.unitId"><span v-if="index" aria-hidden="true">›</span><img :src="battleAsset(unit.portrait, 'actors', unit.unitId === snapshot.player.unitId ? 'actor_cultivator_cyan.png' : 'monster_demon_wolf.png')" :alt="unit.name" :title="unit.name + ' · 身法 ' + unit.spd" /></template></div>
+            <small>{{ isPresenting ? '战况反馈' : isFinished ? '战局已定' : '身法次序 · 服药优先' }}</small>
+          </PixelPanel>
+          <BattleUnitCard :unit="snapshot.enemy" enemy />
+        </div>
+
+        <div class="battle-arena" :style="{ backgroundImage: 'url(' + JSON.stringify(battleAsset(snapshot.background, 'scenes', 'scene-explore-wild.webp')) + ')' }">
+          <span class="battle-arena-caption">{{ isFinished && !isPresenting ? resultTitle : '青锋出鞘 · 生死一瞬' }}</span>
+          <div v-for="side in sides" :key="side" class="battle-actor" :class="['battle-actor-' + side, { attacking: attacking === side, struck: struck === side }]">
+            <span v-if="side === 'player' && actionsReady" class="battle-turn-marker" aria-hidden="true">▼</span>
+            <img :src="battleAsset(snapshot[side].portrait, 'actors', side === 'player' ? 'actor_cultivator_cyan.png' : 'monster_demon_wolf.png')" :alt="snapshot[side].name" />
+            <span class="battle-actor-name">{{ snapshot[side].name }}</span>
+            <span v-for="entry in feedback.filter(value => value.side === side)" :key="entry.key" class="battle-float" :class="'float-' + entry.kind" :style="{ '--float-line': entry.line }" aria-hidden="true">{{ entry.label }}</span>
+          </div>
+          <p class="battle-command-hint" role="status" aria-atomic="true">{{ commandHint }}</p>
+        </div>
+
+        <div class="battle-console" aria-label="古玉指令台">
+          <PixelPanel class="battle-journal">
+            <div class="battle-section-title"><h2 id="battle-journal-title">战报卷宗</h2><small>最近 {{ snapshot.recentLogs.length }} 条</small></div>
+            <div ref="journal" class="battle-journal-entries" role="log" aria-labelledby="battle-journal-title" aria-live="polite" aria-relevant="additions" tabindex="0">
+              <p v-if="!snapshot.recentLogs.length" class="muted">风过竹林，静候第一招。</p>
+              <p v-for="(log, index) in snapshot.recentLogs" :key="log.round + '-' + index + '-' + log.text" :class="{ latest: log.round === snapshot.recentLogs[snapshot.recentLogs.length - 1]?.round, 'is-playing': log.round + ':' + log.text === activeLog }"><span>[{{ log.round }}]</span>{{ log.text }}</p>
+            </div>
+          </PixelPanel>
+
+          <PixelPanel class="battle-skills">
+            <div class="battle-section-title"><h2>神通</h2><small>四式 · 1 / 2 / 3 / 4</small></div>
+            <div class="battle-skill-slots">
+              <div v-for="entry in slots" :key="entry.slot" class="battle-slot-wrap">
+                <button type="button" class="battle-slot" :class="{ 'is-empty': !entry.skill }" :aria-disabled="!actionsReady || !!skillReason(entry.skill)" :aria-label="'神通 ' + entry.slot + '：' + (entry.skill?.name ?? '待装配')" :aria-describedby="'battle-skill-info-' + entry.slot" :aria-keyshortcuts="String(entry.slot)" @click="performSkill(entry.skill)">
+                  <span class="battle-slot-art"><kbd>{{ entry.slot }}</kbd><img v-if="entry.skill" :src="battleAsset(entry.skill.icon, 'icons', 'icon_skill_scroll.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="entry.skill" class="battle-mp-cost">{{ entry.skill.mpCost }} MP</small><span v-if="entry.skill && entry.skill.remainingCooldown > 0" class="battle-cooldown"><b>{{ entry.skill.remainingCooldown }}</b><small>回合 CD</small></span></span>
+                  <strong>{{ entry.skill?.name ?? '待装配' }}</strong><small class="battle-slot-state">{{ entry.skill ? skillReason(entry.skill) || '可施展' : '空槽 · 可装配' }}</small>
+                </button>
+                <span :id="'battle-skill-info-' + entry.slot" class="battle-slot-tooltip" role="tooltip"><b>{{ entry.skill?.name ?? '神通 ' + entry.slot }}</b>{{ skillTitle(entry.skill) }}</span>
+              </div>
+            </div>
+          </PixelPanel>
+
+          <PixelPanel class="battle-potions">
+            <div class="battle-section-title"><h2>丹药</h2><small>三味 · Q / W / E</small></div>
+            <div class="battle-potion-slots">
+              <div v-for="(item, index) in pills" :key="potionKeys[index]" class="battle-slot-wrap">
+                <button type="button" class="battle-slot" :class="{ 'is-empty': !item }" :aria-disabled="!actionsReady || !!itemReason(item)" :aria-label="'丹药 ' + potionKeys[index] + '：' + (item?.name ?? potionNames[index])" :aria-describedby="'battle-potion-info-' + index" :aria-keyshortcuts="potionKeys[index]" @click="performItem(item)">
+                  <span class="battle-slot-art"><kbd>{{ potionKeys[index] }}</kbd><img v-if="item" :src="battleAsset(item.icon, 'icons', 'icon_talisman.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="item" class="battle-quantity">×{{ itemStock(item) }}</small><span v-if="item && item.remainingCooldown > 0" class="battle-cooldown"><b>{{ item.remainingCooldown }}</b><small>回合 CD</small></span></span>
+                  <strong>{{ item?.name ?? potionNames[index] }}</strong><small v-if="item" class="battle-slot-limit">本场余 {{ Math.max(0, item.combatUseLimit - item.used) }}/{{ item.combatUseLimit }} 次</small><small class="battle-slot-state">{{ item ? itemReason(item) || '可服用' : '行囊暂无' }}</small>
+                </button>
+                <span :id="'battle-potion-info-' + index" class="battle-slot-tooltip" role="tooltip"><b>{{ item?.name ?? potionNames[index] }}</b>{{ itemTitle(item) }}</span>
+              </div>
+            </div>
+          </PixelPanel>
+
+          <PixelPanel class="battle-basic-actions">
+            <PixelButton type="button" tone="gold" :aria-disabled="!actionsReady" :title="actionBlockReason || '普攻不耗灵力'" aria-keyshortcuts="A" @click="performBasic('attack')"><span>普攻</span><kbd>A</kbd></PixelButton>
+            <PixelButton type="button" :aria-disabled="!actionsReady" :title="actionBlockReason || '尝试脱离战斗，是否成功由战况决定'" aria-keyshortcuts="R" @click="performBasic('flee')"><span>逃跑</span><kbd>R</kbd></PixelButton>
+            <small>{{ actionBlockReason || '普攻 · 零灵耗' }}</small>
+          </PixelPanel>
+        </div>
+      </template>
+
+      <PixelPanel v-else class="battle-loading"><span class="eyebrow">山海传音</span><h2>{{ sessionMissing ? '当前已无战局' : '正在寻回战况' }}</h2><p>{{ error || '正在连接战场并恢复气血、灵力与最近战报。' }}</p><PixelButton v-if="!isRecovering && !sessionMissing" type="button" @click="reconnect">重新连接</PixelButton><button type="button" class="text-button" @click="closePanel">收剑离开</button></PixelPanel>
+    </div>
+
+    <div v-if="showResult && snapshot" class="battle-result-shade">
+      <div ref="resultSurface" class="battle-result-surface" role="region" aria-labelledby="battle-result-title" aria-describedby="battle-result-description" tabindex="-1">
+        <PixelPanel class="battle-result" variant="scroll">
+          <span class="eyebrow">{{ snapshot.status === 'VICTORY' ? '凯旋 · 机缘已结算' : '归途 · 斗法终了' }}</span><h2 id="battle-result-title">{{ resultTitle }}</h2><p id="battle-result-description">{{ resultDescription }}</p>
+          <div v-if="snapshot.rewards" class="battle-rewards"><span>修为 <b>{{ signed(snapshot.rewards.exp) }}</b></span><span>灵石 <b>{{ signed(snapshot.rewards.spiritStones) }}</b></span></div>
+          <ul v-if="snapshot.rewards?.items.length" class="battle-loot"><li v-for="(item, index) in snapshot.rewards.items" :key="index"><img :src="battleAsset(item.icon, 'icons', 'icon_storage_bag.png')" alt="" /><span>{{ item.name ?? item.itemCode ?? '机缘所得' }}<template v-if="item.quantity != null"> ×{{ item.quantity }}</template></span></li></ul>
+          <p v-for="entry in proficiency" :key="entry" class="battle-proficiency">熟练度 · {{ entry }}</p>
+          <PixelButton type="button" tone="gold" @click="closePanel">收剑离开</PixelButton>
+        </PixelPanel>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped src="./battle.css"></style>

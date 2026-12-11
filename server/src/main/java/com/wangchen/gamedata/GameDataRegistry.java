@@ -1,0 +1,352 @@
+package com.wangchen.gamedata;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wangchen.common.BusinessException;
+import jakarta.annotation.PostConstruct;
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.ResourceLoader;
+import org.springframework.stereotype.Component;
+
+/** Validates the complete configuration before atomically publishing a new version. */
+@Component
+public class GameDataRegistry {
+    private static final Logger log = LoggerFactory.getLogger(GameDataRegistry.class);
+    private static final List<String> COLLECTIONS = List.of("realms", "regions", "skills", "items", "monsters", "events");
+    private final ObjectMapper mapper;
+    private final ResourceLoader resources;
+    private volatile Snapshot snapshot;
+
+    public GameDataRegistry(ObjectMapper mapper, ResourceLoader resources) {
+        this.mapper = mapper;
+        this.resources = resources;
+    }
+
+    @PostConstruct
+    public void initialize() {
+        reload();
+    }
+
+    public synchronized String reload() {
+        Map<String, JsonNode> tables = new LinkedHashMap<>();
+        Map<String, Map<String, JsonNode>> indexes = new LinkedHashMap<>();
+        try {
+            for (String collection : COLLECTIONS) {
+                JsonNode rows;
+                try (InputStream input = resources.getResource("classpath:game-data/" + collection + ".json").getInputStream()) {
+                    rows = mapper.readTree(input);
+                }
+                check(rows != null && rows.isArray() && !rows.isEmpty(), collection + " 必须是非空数组");
+                Map<String, JsonNode> index = new LinkedHashMap<>();
+                for (JsonNode row : rows) {
+                    String code = text(row, "code");
+                    text(row, "name");
+                    check(index.putIfAbsent(code, row) == null, collection + " 存在重复 code: " + code);
+                }
+                tables.put(collection, rows);
+                indexes.put(collection, Map.copyOf(index));
+            }
+            validate(tables, indexes);
+            String version = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(mapper.writeValueAsBytes(tables)));
+            snapshot = new Snapshot(Map.copyOf(tables), Map.copyOf(indexes), version);
+            log.info("静态配置已加载，版本 {}，境界 {} / 地区 {} / 事件 {}", version.substring(0, 12),
+                    tables.get("realms").size(), tables.get("regions").size(), tables.get("events").size());
+            return version;
+        } catch (IOException | NoSuchAlgorithmException error) {
+            throw new IllegalStateException("无法加载游戏配置", error);
+        }
+    }
+
+    public JsonNode require(String collection, String code) {
+        return readView().require(collection, code);
+    }
+
+    /** One operation can pin a complete immutable version across a concurrent reload. */
+    public ReadView readView() { return new ReadView(current()); }
+
+    public Map<String, Object> bundle() { return readView().bundle(); }
+
+    public static final class ReadView {
+        private final Snapshot snapshot;
+        private ReadView(Snapshot snapshot) { this.snapshot = snapshot; }
+
+        public JsonNode require(String collection, String code) {
+            Map<String, JsonNode> index = snapshot.indexes().get(collection);
+            JsonNode row = index == null ? null : index.get(code);
+            if (row == null) {
+                throw new BusinessException(40000, "未知游戏配置：" + collection + "/" + code);
+            }
+            return row.deepCopy();
+        }
+
+        public Map<String, Object> bundle() {
+            Map<String, Object> bundle = new LinkedHashMap<>();
+            bundle.put("versionHash", snapshot.version());
+            for (String collection : COLLECTIONS) {
+                bundle.put(collection, snapshot.tables().get(collection).deepCopy());
+            }
+            return bundle;
+        }
+    }
+
+    private Snapshot current() {
+        Snapshot current = snapshot;
+        if (current == null) throw new IllegalStateException("静态配置尚未初始化");
+        return current;
+    }
+
+    private static void validate(Map<String, JsonNode> tables, Map<String, Map<String, JsonNode>> indexes) {
+        Set<Integer> orders = new HashSet<>();
+        for (JsonNode realm : tables.get("realms")) {
+            positiveInt(realm, "order");
+            check(orders.add(realm.path("order").intValue()), "境界顺序不能重复");
+            positiveLong(realm, "expRequired");
+            ratio(realm, "breakthroughRate");
+            JsonNode stats = realm.path("baseStats");
+            positiveInt(stats, "maxHp");
+            positiveInt(stats, "spd");
+            for (String stat : List.of("maxMp", "atk", "def")) nonnegativeInt(stats, stat);
+        }
+        for (int order = 1; order <= orders.size(); order++) {
+            check(orders.contains(order), "境界顺序必须从 1 连续递增");
+        }
+        for (JsonNode region : tables.get("regions")) {
+            allowed(region, "type", Set.of("OPEN_WORLD", "SECRET_REALM"));
+            check(orders.contains(region.path("requiredRealmOrder").asInt()), "地区解锁境界不存在");
+            text(region, "background");
+            nonnegative(region, "idleExpPerSec");
+            nonnegative(region, "idleStonesPerSec");
+            positiveInt(region, "exploreStaminaCost");
+            if ("SECRET_REALM".equals(region.path("type").asText())) {
+                positiveInt(region.path("teamUnlockRule"), "minTeamSize");
+                check(region.path("teamUnlockRule").path("minTeamSize").asInt() >= 2, "秘境需至少两人组队");
+            }
+        }
+        for (JsonNode skill : tables.get("skills")) {
+            allowed(skill, "type", Set.of("CULTIVATION", "COMBAT"));
+            nonnegativeInt(skill, "mpCost");
+            nonnegativeInt(skill, "cooldown");
+            nonnegative(skill, "damageMultiplier");
+            if ("COMBAT".equals(skill.path("type").asText())) {
+                battleEffect(skill.path("effect"), Set.of("DAMAGE", "SHIELD_AND_DAMAGE_REDUCTION", "HEAL"));
+            }
+            text(skill, "icon");
+            positiveInt(skill, "unlockRealmOrder");
+            check(orders.contains(skill.path("unlockRealmOrder").asInt()), "功法解锁境界不存在");
+            if (skill.has("passiveBonus")) {
+                JsonNode bonus = skill.path("passiveBonus");
+                check(bonus.isObject(), "被动加成必须为对象");
+                for (String field : List.of("maxHpFlat", "maxMpFlat", "atkFlat", "defFlat", "spdFlat"))
+                    if (bonus.has(field)) nonnegativeInt(bonus, field);
+                if (bonus.has("idleExpMultiplier")) ratio(bonus, "idleExpMultiplier");
+            }
+        }
+        for (JsonNode item : tables.get("items")) {
+            allowed(item, "category", Set.of("ELIXIR", "EQUIP", "MATERIAL", "TOKEN"));
+            text(item, "icon");
+            check(item.path("usableInBattle").isBoolean(), "物品需声明 usableInBattle");
+            if (item.has("learnsSkillCode")) reference(indexes, "skills", item.path("learnsSkillCode").asText());
+            if ("EQUIP".equals(item.path("category").asText())) {
+                allowed(item, "equipSlot", Set.of("WEAPON", "ARMOR", "ACCESSORY", "ARTIFACT"));
+                JsonNode stats = item.path("baseStats");
+                check(stats.isObject(), "装备基础属性必须为对象");
+                stats.fieldNames().forEachRemaining(field -> {
+                    check(Set.of("maxHp", "maxMp", "atk", "def", "spd").contains(field), "无效装备属性 " + field);
+                    nonnegativeInt(stats, field);
+                });
+                nonnegativeInt(item, "affixRollCount");
+                JsonNode pool = item.path("affixPool");
+                check(pool.isArray(), "装备词条池必须为数组");
+                check(item.path("affixRollCount").asInt() <= pool.size(), "词条数不能超过词条池");
+                Set<String> affixCodes = new HashSet<>();
+                for (JsonNode affix : pool) {
+                    check(affixCodes.add(text(affix, "code")), "装备词条 code 不能重复");
+                    text(affix, "name");
+                    allowed(affix, "stat", Set.of("maxHp", "maxMp", "atk", "def", "spd"));
+                    nonnegativeInt(affix, "min"); nonnegativeInt(affix, "max");
+                    check(affix.path("max").asInt() >= affix.path("min").asInt(), "词条上下限倒置");
+                    positiveInt(affix, "weight");
+                }
+            }
+            if (item.has("breakthroughBonus")) ratio(item, "breakthroughBonus");
+            JsonNode effect = item.path("useEffect");
+            if (item.path("usableInBattle").booleanValue()) {
+                positiveInt(item, "combatUseLimit");
+                nonnegativeInt(item, "combatCooldown");
+                battleEffect(effect, Set.of("HEAL", "RESTORE_MP", "ATTACK_BUFF"));
+            }
+            if (effect.isObject() && Set.of("HEAL", "RESTORE_MP").contains(effect.path("type").asText())) {
+                nonnegativeInt(effect, "flatAmount");
+                ratio(effect, "HEAL".equals(effect.path("type").asText()) ? "maxHpRatio" : "maxMpRatio");
+            }
+        }
+        for (JsonNode monster : tables.get("monsters")) {
+            positiveInt(monster.path("baseStats"), "maxHp");
+            positiveInt(monster.path("baseStats"), "spd");
+            nonnegative(monster.path("baseStats"), "atk");
+            nonnegative(monster.path("baseStats"), "def");
+            for (JsonNode region : monster.path("regionCodes")) reference(indexes, "regions", region.asText());
+            JsonNode skills = monster.path("skills");
+            check(skills.isArray(), "怪物 skills 必须为数组");
+            for (JsonNode skill : skills) {
+                battleEffect(skill, Set.of("DAMAGE", "DEFENSE_BUFF", "HEAL_AND_SHIELD"));
+                if ("DAMAGE".equals(skill.path("type").asText())) nonnegative(skill, "damageMultiplier");
+            }
+            JsonNode rewards = monster.path("rewards");
+            nonnegativeLongRange(rewards, "expRange");
+            nonnegativeLongRange(rewards, "spiritStonesRange");
+            check(monster.path("drops").isArray(), "怪物 drops 必须为数组");
+            for (JsonNode drop : monster.path("drops")) {
+                if (drop.has("broadcast")) check(drop.path("broadcast").isBoolean(), "掉落 broadcast 必须为布尔值");
+                reference(indexes, "items", text(drop, "itemCode"));
+                ratio(drop, "chance");
+                positiveIntRange(drop, "quantityRange");
+            }
+        }
+        for (JsonNode event : tables.get("events")) {
+            reference(indexes, "regions", text(event, "regionCode"));
+            allowed(event, "type", Set.of("GATHER", "LORE", "CHOICE", "COMBAT"));
+            positiveInt(event, "weight");
+            text(event, "text");
+            if (event.has("monsterCode")) reference(indexes, "monsters", text(event, "monsterCode"));
+            if ("COMBAT".equals(event.path("type").asText())) text(event, "monsterCode");
+            if ("CHOICE".equals(event.path("type").asText())) {
+                JsonNode choices = event.path("choices");
+                check(choices.isArray() && choices.size() >= 2 && choices.size() <= 3, "奇遇必须有 2 至 3 个选项");
+                Set<String> choicesSeen = new HashSet<>();
+                for (JsonNode choice : choices) {
+                    check(choicesSeen.add(text(choice, "code")), "奇遇选项 code 不能重复");
+                    text(choice, "text");
+                    rewards(indexes, choice.path("rewards"));
+                    if (choice.has("monsterCode")) reference(indexes, "monsters", text(choice, "monsterCode"));
+                }
+            }
+            rewards(indexes, event.path("rewards"));
+        }
+        reference(indexes, "realms", "LIANQI_1");
+        reference(indexes, "regions", "wild_bluestone");
+    }
+
+    private static void battleEffect(JsonNode effect, Set<String> supported) {
+        check(effect.isObject(), "战斗效果必须为对象");
+        String type = text(effect, "type");
+        check(supported.contains(type), "未支持的战斗效果 " + type);
+        switch (type) {
+            case "HEAL" -> ratio(effect, "maxHpRatio");
+            case "RESTORE_MP" -> ratio(effect, "maxMpRatio");
+            case "SHIELD_AND_DAMAGE_REDUCTION" -> {
+                ratio(effect, "shieldMaxHpRatio");
+                ratio(effect, "damageReduction");
+                positiveInt(effect, "durationRounds");
+            }
+            case "DEFENSE_BUFF" -> {
+                ratio(effect, "damageReduction");
+                positiveInt(effect, "durationRounds");
+            }
+            case "HEAL_AND_SHIELD" -> {
+                ratio(effect, "healMaxHpRatio");
+                ratio(effect, "shieldMaxHpRatio");
+            }
+            case "ATTACK_BUFF" -> {
+                ratio(effect, "value");
+                positiveInt(effect, "durationRounds");
+            }
+            default -> { /* DAMAGE uses the enclosing skill damageMultiplier. */ }
+        }
+        if (effect.has("flatAmount")) nonnegativeInt(effect, "flatAmount");
+        // HEAL_AND_SHIELD may omit durationRounds and use the engine default.
+        if (effect.has("durationRounds")) positiveInt(effect, "durationRounds");
+    }
+
+    private static JsonNode rangePair(JsonNode row, String field) {
+        JsonNode range = row.path(field);
+        check(range.isArray() && range.size() == 2, field + " 必须为有序二元区间");
+        return range;
+    }
+
+    private static void nonnegativeLongRange(JsonNode row, String field) {
+        JsonNode range = rangePair(row, field);
+        for (JsonNode value : range) {
+            check(value.isIntegralNumber() && value.canConvertToLong() && value.longValue() >= 0,
+                    "无效非负 long 区间 " + field);
+        }
+        check(range.get(0).longValue() <= range.get(1).longValue(), field + " 区间上下限倒置");
+    }
+
+    private static void positiveIntRange(JsonNode row, String field) {
+        JsonNode range = rangePair(row, field);
+        for (JsonNode value : range) {
+            check(value.isIntegralNumber() && value.canConvertToInt() && value.intValue() > 0,
+                    "无效正 int 区间 " + field);
+        }
+        check(range.get(0).intValue() <= range.get(1).intValue(), field + " 区间上下限倒置");
+    }
+
+    private static void rewards(Map<String, Map<String, JsonNode>> indexes, JsonNode rewards) {
+        if (rewards.isMissingNode() || rewards.isNull()) return;
+        check(rewards.isObject(), "奖励必须为对象");
+        for (String field : List.of("exp", "spiritStones")) if (rewards.has(field)) nonnegative(rewards, field);
+        for (JsonNode item : rewards.path("items")) {
+            reference(indexes, "items", text(item, "itemCode"));
+            positiveInt(item, "quantity");
+        }
+    }
+
+    private static void reference(Map<String, Map<String, JsonNode>> indexes, String collection, String code) {
+        check(indexes.get(collection).containsKey(code), "配置引用不存在：" + collection + "/" + code);
+    }
+
+    private static String text(JsonNode row, String field) {
+        JsonNode value = row.path(field);
+        check(value.isTextual() && !value.textValue().isBlank(), "缺少文本字段 " + field);
+        return value.textValue();
+    }
+
+    private static void allowed(JsonNode row, String field, Set<String> values) {
+        check(values.contains(text(row, field)), "不支持的 " + field + "：" + row.path(field));
+    }
+
+    private static void nonnegative(JsonNode row, String field) {
+        JsonNode value = row.path(field);
+        check(value.isNumber() && Double.isFinite(value.doubleValue()) && value.doubleValue() >= 0, "无效非负数 " + field);
+    }
+
+    private static void positiveInt(JsonNode row, String field) {
+        JsonNode value = row.path(field);
+        check(value.isIntegralNumber() && value.canConvertToInt() && value.intValue() > 0, "无效正整数 " + field);
+    }
+
+    private static void nonnegativeInt(JsonNode row, String field) {
+        JsonNode value = row.path(field);
+        check(value.isIntegralNumber() && value.canConvertToInt() && value.intValue() >= 0, "无效非负整数 " + field);
+    }
+
+    private static void positiveLong(JsonNode row, String field) {
+        JsonNode value = row.path(field);
+        check(value.isIntegralNumber() && value.canConvertToLong() && value.longValue() > 0, "无效正整数 " + field);
+    }
+
+    private static void ratio(JsonNode row, String field) {
+        nonnegative(row, field);
+        check(row.path(field).doubleValue() <= 1, "概率超出范围：" + field);
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new IllegalStateException("游戏配置校验失败：" + message);
+    }
+
+    private record Snapshot(Map<String, JsonNode> tables, Map<String, Map<String, JsonNode>> indexes, String version) { }
+}
+

@@ -1,0 +1,16 @@
+.local/
+server/target/
+web/node_modules/
+web/dist/
+.env
+.env.*
+!.env.example
+*.dump
+*.sql.gz
+coverage/
+*.log
+__pycache__/
+.idea/
+.vscode/
+*.iml
+

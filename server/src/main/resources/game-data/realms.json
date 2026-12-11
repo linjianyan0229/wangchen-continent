@@ -1,0 +1,100 @@
+[
+  {
+    "code": "LIANQI_1",
+    "name": "炼气初期",
+    "order": 1,
+    "expRequired": 120,
+    "breakthroughRate": 0.95,
+    "baseStats": {
+      "maxHp": 120,
+      "maxMp": 80,
+      "atk": 14,
+      "def": 8,
+      "spd": 12
+    }
+  },
+  {
+    "code": "LIANQI_2",
+    "name": "炼气中期",
+    "order": 2,
+    "expRequired": 300,
+    "breakthroughRate": 0.88,
+    "baseStats": {
+      "maxHp": 155,
+      "maxMp": 105,
+      "atk": 19,
+      "def": 11,
+      "spd": 14
+    }
+  },
+  {
+    "code": "LIANQI_3",
+    "name": "炼气后期",
+    "order": 3,
+    "expRequired": 700,
+    "breakthroughRate": 0.8,
+    "baseStats": {
+      "maxHp": 205,
+      "maxMp": 140,
+      "atk": 26,
+      "def": 16,
+      "spd": 17
+    }
+  },
+  {
+    "code": "LIANQI_4",
+    "name": "炼气大圆满",
+    "order": 4,
+    "expRequired": 1500,
+    "breakthroughRate": 0.72,
+    "baseStats": {
+      "maxHp": 275,
+      "maxMp": 190,
+      "atk": 36,
+      "def": 23,
+      "spd": 20
+    }
+  },
+  {
+    "code": "ZHUJI_1",
+    "name": "筑基初期",
+    "order": 5,
+    "expRequired": 3600,
+    "breakthroughRate": 0.65,
+    "baseStats": {
+      "maxHp": 390,
+      "maxMp": 270,
+      "atk": 51,
+      "def": 34,
+      "spd": 24
+    }
+  },
+  {
+    "code": "ZHUJI_2",
+    "name": "筑基中期",
+    "order": 6,
+    "expRequired": 8000,
+    "breakthroughRate": 0.58,
+    "baseStats": {
+      "maxHp": 540,
+      "maxMp": 380,
+      "atk": 70,
+      "def": 48,
+      "spd": 29
+    }
+  },
+  {
+    "code": "JINDAN_1",
+    "name": "金丹初期",
+    "order": 7,
+    "expRequired": 16000,
+    "breakthroughRate": 0.52,
+    "baseStats": {
+      "maxHp": 780,
+      "maxMp": 560,
+      "atk": 98,
+      "def": 68,
+      "spd": 35
+    }
+  }
+]

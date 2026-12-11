@@ -1,0 +1,31 @@
+{
+  "name": "wangchen-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "api:generate": "node scripts/openapi.mjs generate",
+    "api:update": "node scripts/openapi.mjs update",
+    "api:check": "node scripts/openapi.mjs check",
+    "api:check:live": "node scripts/openapi.mjs check --live",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@tanstack/vue-virtual": "^3.13.60",
+    "pinia": "3.0.4",
+    "vue": "3.5.47",
+    "vue-router": "4.6.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.2",
+    "autoprefixer": "10.4.22",
+    "openapi-typescript": "7.13.0",
+    "postcss": "8.5.34",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vue-tsc": "3.1.8"
+  }
+}

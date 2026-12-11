@@ -1,0 +1,261 @@
+package com.wangchen.item;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.wangchen.common.BusinessException;
+import com.wangchen.common.TimeProvider;
+import com.wangchen.gamedata.GameDataRegistry;
+import com.wangchen.player.PlayerAccess;
+import com.wangchen.player.PlayerEntity;
+import com.wangchen.player.PlayerStatCalculator;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ItemService {
+    private final JdbcTemplate jdbc;
+    private final GameDataRegistry data;
+    private final ObjectMapper mapper;
+    private final PlayerAccess access;
+    private final PlayerStatCalculator stats;
+    private final TimeProvider time;
+    private final EquipmentAffixGenerator affixes;
+
+    public ItemService(JdbcTemplate jdbc, GameDataRegistry data, ObjectMapper mapper,
+                       PlayerAccess access, PlayerStatCalculator stats, TimeProvider time) {
+        this.jdbc = jdbc;
+        this.data = data;
+        this.mapper = mapper;
+        this.access = access;
+        this.stats = stats;
+        this.time = time;
+        this.affixes = new EquipmentAffixGenerator(mapper);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Map<String, Object> use(Long itemId) {
+        PlayerEntity player = lockPlayer();
+        Item item = lockItem(player.getId(), itemId, "BAG");
+        JsonNode config = config(item);
+        requireRealm(player, config.path("requiredRealmOrder").asInt(1));
+        Instant now = time.now();
+        String message;
+        String skillCode = config.path("learnsSkillCode").asText();
+        if (!skillCode.isBlank()) {
+            JsonNode skill = data.require("skills", skillCode);
+            requireRealm(player, skill.path("unlockRealmOrder").asInt(1));
+            Integer known = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM player_skills WHERE player_id = ? AND skill_code = ?
+                    """, Integer.class, player.getId(), skillCode);
+            if (known != null && known > 0) throw new BusinessException(409, "已学会该功法，无需重复使用书卷");
+            jdbc.update("""
+                    INSERT INTO player_skills (player_id, skill_code, level, proficiency, is_main_cultivation)
+                    VALUES (?, ?, 1, 0, false)
+                    """, player.getId(), skillCode);
+            consume(item, now);
+            stats.recalculate(player, false);
+            message = "领悟了【" + skill.path("name").asText(skillCode) + "】";
+        } else {
+            if (!"ELIXIR".equals(item.category())) throw new BusinessException(400, "该物品不能直接使用");
+            JsonNode effect = config.path("useEffect");
+            String type = effect.path("type").asText();
+            int hp = player.getHp();
+            int mp = player.getMp();
+            if ("HEAL".equals(type)) {
+                if (hp >= player.getMaxHp()) throw new BusinessException(409, "气血已满，无需服用丹药");
+                hp = recover(hp, player.getMaxHp(), effect, "maxHpRatio");
+            } else if ("RESTORE_MP".equals(type)) {
+                if (mp >= player.getMaxMp()) throw new BusinessException(409, "灵力已满，无需服用丹药");
+                mp = recover(mp, player.getMaxMp(), effect, "maxMpRatio");
+            } else if ("BREAKTHROUGH_RATE_BONUS".equals(type)) {
+                throw new BusinessException(400, "破境丹请在突破境界时使用");
+            } else {
+                throw new BusinessException(400, "该丹药只能在战斗中使用");
+            }
+            consume(item, now);
+            jdbc.update("UPDATE players SET hp = ?, mp = ?, version = version + 1 WHERE id = ?",
+                    hp, mp, player.getId());
+            message = "服用了【" + config.path("name").asText(item.code()) + "】";
+        }
+        audit(player.getId(), "ITEM_USE", List.of(Map.of(
+                "itemId", item.id(), "itemCode", item.code(), "quantity", -1)), now);
+        return Map.of("message", message);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Map<String, Object> equip(Long itemId) {
+        PlayerEntity player = lockPlayer();
+        Item item = lockItem(player.getId(), itemId, "BAG");
+        JsonNode config = config(item);
+        String slot = config.path("equipSlot").asText();
+        if (!"EQUIP".equals(item.category()) || item.quantity() != 1 || !ItemGrantService.SLOTS.contains(slot)) {
+            throw new BusinessException(400, "该物品不是有效的单件装备");
+        }
+        requireRealm(player, config.path("requiredRealmOrder").asInt(1));
+        ObjectNode extra = affixes.initialize(config, item.extra());
+        Instant now = time.now();
+        // The player lock serializes all slot changes, including when the slot was empty.
+        List<Item> previous = jdbc.query("""
+                SELECT * FROM player_items WHERE player_id = ? AND status = 'EQUIPPED'
+                    AND equip_slot = ? ORDER BY id FOR UPDATE
+                """, (rs, row) -> readItem(rs), player.getId(), slot);
+        jdbc.update("""
+                UPDATE player_items SET status = 'BAG', version = version + 1, updated_at = ?
+                WHERE player_id = ? AND status = 'EQUIPPED' AND equip_slot = ?
+                """, Timestamp.from(now), player.getId(), slot);
+        int changed = jdbc.update("""
+                UPDATE player_items SET status = 'EQUIPPED', equip_slot = ?, extra_data = CAST(? AS jsonb),
+                    version = version + 1, updated_at = ? WHERE id = ? AND player_id = ? AND status = 'BAG'
+                """, slot, json(extra), Timestamp.from(now), item.id(), player.getId());
+        requireChanged(changed);
+        stats.recalculate(player, false);
+        var changes = mapper.createArrayNode();
+        for (Item old : previous) changes.addObject().put("itemId", old.id()).put("itemCode", old.code())
+                .put("quantity", 0).put("fromStatus", "EQUIPPED").put("toStatus", "BAG").put("slot", slot);
+        changes.addObject().put("itemId", item.id()).put("itemCode", item.code()).put("quantity", 0)
+                .put("fromStatus", "BAG").put("toStatus", "EQUIPPED").put("slot", slot);
+        audit(player.getId(), "ITEM_EQUIP", changes, now);
+        return Map.of("message", "穿戴了【" + config.path("name").asText(item.code()) + "】");
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Map<String, Object> unequip(Long itemId) {
+        PlayerEntity player = lockPlayer();
+        return unequipLocked(player, lockItem(player.getId(), itemId, "EQUIPPED"));
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Map<String, Object> unequipSlot(String slot) {
+        PlayerEntity player = lockPlayer();
+        if (slot == null || !ItemGrantService.SLOTS.contains(slot)) throw new BusinessException(400, "无效装备槽位");
+        List<Long> ids = jdbc.query("""
+                SELECT id FROM player_items WHERE player_id = ? AND equip_slot = ? AND status = 'EQUIPPED'
+                ORDER BY id FOR UPDATE
+                """, (rs, row) -> rs.getLong("id"), player.getId(), slot);
+        if (ids.isEmpty()) throw new BusinessException(409, "该槽位没有已穿戴的装备");
+        return unequipLocked(player, lockItem(player.getId(), ids.getFirst(), "EQUIPPED"));
+    }
+
+    private Map<String, Object> unequipLocked(PlayerEntity player, Item item) {
+        JsonNode config = config(item);
+        if (!"EQUIP".equals(item.category())) throw new BusinessException(400, "该物品不是装备");
+        Instant now = time.now();
+        requireChanged(jdbc.update("""
+                UPDATE player_items SET status = 'BAG', version = version + 1, updated_at = ?
+                WHERE id = ? AND player_id = ? AND status = 'EQUIPPED'
+                """, Timestamp.from(now), item.id(), player.getId()));
+        stats.recalculate(player, false);
+        audit(player.getId(), "ITEM_UNEQUIP", List.of(Map.of("itemId", item.id(), "itemCode", item.code(),
+                "quantity", 0, "fromStatus", "EQUIPPED", "toStatus", "BAG")), now);
+        return Map.of("message", "卸下了【" + config.path("name").asText(item.code()) + "】");
+    }
+
+    private PlayerEntity lockPlayer() {
+        PlayerEntity player = access.lockCurrent();
+        access.requireNoBattle(player);
+        return player;
+    }
+
+    /** Internal battle operation; joins the room action transaction and never heals by itself. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public String consumeItem(long playerId, long itemId, int quantity, String source) {
+        if (quantity != 1 || !"BATTLE_POTION".equals(source)) throw new IllegalArgumentException("Invalid battle consumption");
+        PlayerEntity player = access.lockPlayer(playerId);
+        if (player.getFlags() == null || !player.getFlags().containsKey("activeBattleId"))
+            throw new BusinessException(409, "当前没有进行中的战斗");
+        Item item = lockItem(playerId, itemId, "BAG");
+        if (!"ELIXIR".equals(item.category())) throw new BusinessException(400, "只能服用战斗丹药");
+        int version = jdbc.queryForObject("SELECT version FROM player_items WHERE id=? AND player_id=?", Integer.class, itemId, playerId);
+        int changed = item.quantity() == 1
+                ? jdbc.update("DELETE FROM player_items WHERE id=? AND player_id=? AND status='BAG' AND quantity=1 AND version=?", itemId, playerId, version)
+                : jdbc.update("UPDATE player_items SET quantity=quantity-1,version=version+1,updated_at=? WHERE id=? AND player_id=? AND status='BAG' AND quantity=? AND version=?",
+                    Timestamp.from(time.now()), itemId, playerId, item.quantity(), version);
+        requireChanged(changed);
+        audit(playerId, source, List.of(Map.of("itemId", itemId, "itemCode", item.code(), "quantity", -1)), time.now());
+        return item.code();
+    }
+
+    private Item lockItem(long playerId, Long itemId, String status) {
+        if (itemId == null || itemId <= 0) throw new BusinessException(400, "请提供有效的 itemId");
+        List<Item> items = jdbc.query("SELECT * FROM player_items WHERE id = ? AND player_id = ? FOR UPDATE",
+                (rs, row) -> readItem(rs), itemId, playerId);
+        if (items.isEmpty()) throw new BusinessException(404, "物品不存在或不属于当前角色");
+        Item item = items.getFirst();
+        if (!status.equals(item.status())) throw new BusinessException(409, "物品状态已变化，请刷新储物袋");
+        return item;
+    }
+
+    private Item readItem(java.sql.ResultSet rs) throws java.sql.SQLException {
+        try {
+            return new Item(rs.getLong("id"), rs.getLong("player_id"), rs.getString("item_code"),
+                    rs.getString("category"), rs.getInt("quantity"), rs.getString("status"),
+                    mapper.readTree(rs.getString("extra_data")));
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("物品附加数据无效", error);
+        }
+    }
+
+    private JsonNode config(Item item) {
+        JsonNode config = data.require("items", item.code());
+        if (!item.category().equals(config.path("category").asText())) {
+            throw new IllegalStateException("物品分类与配置不符");
+        }
+        return config;
+    }
+
+    private void consume(Item item, Instant now) {
+        int changed = item.quantity() == 1
+                ? jdbc.update("DELETE FROM player_items WHERE id = ? AND player_id = ? AND status = 'BAG' AND quantity = 1",
+                    item.id(), item.playerId())
+                : jdbc.update("""
+                    UPDATE player_items SET quantity = quantity - 1, version = version + 1, updated_at = ?
+                    WHERE id = ? AND player_id = ? AND status = 'BAG' AND quantity > 1
+                    """, Timestamp.from(now), item.id(), item.playerId());
+        requireChanged(changed);
+    }
+
+    private void audit(long playerId, String source, Object changes, Instant now) {
+        jdbc.update("""
+                INSERT INTO economy_logs (player_id, source_type, item_changes, created_at)
+                VALUES (?, ?, CAST(? AS jsonb), ?)
+                """, playerId, source, json(changes), Timestamp.from(now));
+    }
+
+    private String json(Object value) {
+        try { return mapper.writeValueAsString(value); }
+        catch (JsonProcessingException error) { throw new IllegalStateException("无法序列化物品数据", error); }
+    }
+
+    private static int recover(int current, int maximum, JsonNode effect, String ratioField) {
+        JsonNode flat = effect.path("flatAmount");
+        JsonNode ratio = effect.path(ratioField);
+        if ((!flat.isMissingNode() && (!flat.isIntegralNumber() || !flat.canConvertToInt() || flat.intValue() < 0))
+                || (!ratio.isMissingNode() && (!ratio.isNumber() || !Double.isFinite(ratio.doubleValue())
+                    || ratio.doubleValue() < 0))) throw new IllegalStateException("丹药恢复配置无效");
+        BigDecimal amount = BigDecimal.valueOf(flat.asInt(0)).add(BigDecimal.valueOf(maximum)
+                .multiply(ratio.isMissingNode() ? BigDecimal.ZERO : ratio.decimalValue())).setScale(0, RoundingMode.DOWN);
+        if (amount.signum() <= 0) throw new IllegalStateException("丹药恢复量必须大于零");
+        return amount.add(BigDecimal.valueOf(current)).min(BigDecimal.valueOf(maximum)).intValueExact();
+    }
+
+    private static void requireRealm(PlayerEntity player, int required) {
+        if (player.getRealmOrder() < required) throw new BusinessException(403, "境界不足，暂时无法使用该物品或学习功法");
+    }
+
+    private static void requireChanged(int changed) {
+        if (changed != 1) throw new BusinessException(409, "物品已变化，请刷新后重试");
+    }
+
+    private record Item(long id, long playerId, String code, String category, int quantity,
+                        String status, JsonNode extra) { }
+}

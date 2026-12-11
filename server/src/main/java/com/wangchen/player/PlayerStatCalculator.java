@@ -1,0 +1,87 @@
+package com.wangchen.player;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wangchen.common.BusinessException;
+import com.wangchen.gamedata.GameDataRegistry;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+/** Rebuilds stats from their sources, so repeated equip/unequip cannot compound bonuses. */
+@Component
+public class PlayerStatCalculator {
+    private static final List<String> FIELDS = List.of("maxHp", "maxMp", "atk", "def", "spd");
+    private final JdbcTemplate jdbc;
+    private final GameDataRegistry data;
+    private final ObjectMapper json;
+
+    public PlayerStatCalculator(JdbcTemplate jdbc, GameDataRegistry data, ObjectMapper json) {
+        this.jdbc = jdbc; this.data = data; this.json = json;
+    }
+
+    public Stats calculate(long playerId, String realmCode) {
+        return calculate(playerId, realmCode, data.readView());
+    }
+
+    public Stats calculate(long playerId, String realmCode, GameDataRegistry.ReadView configuration) {
+        JsonNode base = configuration.require("realms", realmCode).path("baseStats");
+        Map<String, Long> values = new LinkedHashMap<>();
+        for (String field : FIELDS) values.put(field, base.path(field).longValue());
+        var equipment = jdbc.query("SELECT item_code, extra_data FROM player_items WHERE player_id = ? AND status = 'EQUIPPED'",
+                (rs, row) -> Map.of("code", rs.getString("item_code"), "extra", rs.getString("extra_data")), playerId);
+        for (var item : equipment) {
+            JsonNode config = configuration.require("items", item.get("code"));
+            if (!"EQUIP".equals(config.path("category").asText()))
+                throw new IllegalStateException("Invalid equipped item category");
+            for (String field : FIELDS) add(values, field, config.path("baseStats").path(field).asLong(0));
+            JsonNode extra;
+            try { extra = json.readTree(item.get("extra")); }
+            catch (java.io.IOException e) { throw new IllegalStateException("Invalid equipment metadata", e); }
+            for (JsonNode affix : extra.path("affixes")) {
+                String field = affix.path("stat").asText();
+                if (!FIELDS.contains(field) || !affix.path("value").isIntegralNumber()
+                        || affix.path("value").asLong() < 0)
+                    throw new IllegalStateException("Invalid persisted equipment affix");
+                add(values, field, affix.path("value").longValue());
+            }
+        }
+        List<String> main = jdbc.query("SELECT skill_code FROM player_skills WHERE player_id = ? AND is_main_cultivation",
+                (rs, row) -> rs.getString("skill_code"), playerId);
+        if (!main.isEmpty()) {
+            JsonNode bonus = configuration.require("skills", main.getFirst()).path("passiveBonus");
+            for (String field : FIELDS) add(values, field, bonus.path(field + "Flat").asLong(0));
+        }
+        try {
+            return new Stats(Math.toIntExact(values.get("maxHp")), Math.toIntExact(values.get("maxMp")),
+                    Math.toIntExact(values.get("atk")), Math.toIntExact(values.get("def")), Math.toIntExact(values.get("spd")));
+        } catch (ArithmeticException e) { throw new BusinessException(409, "角色属性超出上限"); }
+    }
+
+    /** Caller holds player lock within a transaction; only breakthrough restores vitals. */
+    public Stats recalculate(PlayerEntity player, boolean restoreVitals) {
+        return recalculate(player, restoreVitals, data.readView());
+    }
+
+    public Stats recalculate(PlayerEntity player, boolean restoreVitals, GameDataRegistry.ReadView configuration) {
+        Stats stats = calculate(player.getId(), player.getRealmCode(), configuration);
+        int hp = restoreVitals ? stats.maxHp() : Math.min(player.getHp(), stats.maxHp());
+        int mp = restoreVitals ? stats.maxMp() : Math.min(player.getMp(), stats.maxMp());
+        jdbc.update("""
+                UPDATE players SET hp = ?, max_hp = ?, mp = ?, max_mp = ?, atk = ?, def = ?,
+                    spd = ?, version = version + 1 WHERE id = ?
+                """, hp, stats.maxHp(), mp, stats.maxMp(), stats.atk(), stats.def(), stats.spd(), player.getId());
+        player.setHp(hp); player.setMaxHp(stats.maxHp()); player.setMp(mp); player.setMaxMp(stats.maxMp());
+        player.setAtk(stats.atk()); player.setDef(stats.def()); player.setSpd(stats.spd());
+        return stats;
+    }
+
+    private static void add(Map<String, Long> values, String field, long value) {
+        try { values.put(field, Math.addExact(values.get(field), value)); }
+        catch (ArithmeticException e) { throw new BusinessException(409, "角色属性超出上限"); }
+    }
+
+    public record Stats(int maxHp, int maxMp, int atk, int def, int spd) { }
+}

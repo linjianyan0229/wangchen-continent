@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""Slice the checked-in pixel assets according to EXECUTION_PLAN.md section 2.
+
+Run from the repository root on Windows (no activation or global install needed)::
+
+    python -m venv .local/pixel-venv
+    .local/pixel-venv/Scripts/python.exe -m pip install Pillow==12.0.0
+    .local/pixel-venv/Scripts/python.exe scripts/slice_pixel_assets.py
+
+Paths default to this script's repository, independent of the working directory.
+Repeated runs overwrite only the 27 named outputs; unrelated files are untouched.
+NEAREST preserves sprite pixels and binary alpha. Scenes may optionally use
+--scene-resample lanczos. Actor tolerance is Euclidean RGB distance, capped at 28,
+and is always measured against the four original corner colors, never neighbors.
+Per-sprite caps preserve background-adjacent hair, boots, robes and wolf fur.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections import deque
+from pathlib import Path
+import sys
+
+try:
+    from PIL import Image, features
+except ImportError:
+    raise SystemExit(
+        "Pillow is required. Create .local/pixel-venv, then run its Python with "
+        "-m pip install Pillow==12.0.0 (see this script's docstring)."
+    ) from None
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SCENE_SIZE = (1280, 720)
+ICON_SIZE = (128, 128)
+ACTOR_SIZE = (256, 256)
+AVATAR_SIZE = (96, 96)
+SCENE_NAMES = (
+    "scene-cave-idle",
+    "scene-explore-wild",
+)
+# Row-major order is the exact (row, column) mapping in the execution plan.
+ICON_NAMES = (
+    "icon_spirit_stone",
+    "icon_elixir_hp",
+    "icon_elixir_mp",
+    "icon_elixir_breakthrough",
+    "icon_equip_jade_sword",
+    "icon_equip_bronze_mirror",
+    "icon_skill_scroll",
+    "icon_talisman",
+    "icon_mat_spirit_herb",
+    "icon_storage_bag",
+    "icon_sect_token",
+    "icon_secret_key",
+    "icon_alchemy_furnace",
+    "icon_skill_sword_qi",
+    "icon_skill_thunder",
+    "icon_skill_qi_shield",
+)
+ACTOR_NAMES = (
+    "actor_cultivator_cyan",
+    "actor_cultivator_white",
+    "actor_cultivator_elder",
+    "monster_demon_wolf",
+    "monster_stone_golem",
+    "monster_spirit_deer",
+)
+ACTOR_TOLERANCE_CAPS = (12, 12, 10, 10, 12, 28)
+# The source is logically 2x3, but the wolf's tail extends beyond x=682.
+# Shift only the shared lower-row boundary to x=720, in the empty gap before
+# the golem. This keeps the complete tail without importing it into the golem.
+ACTOR_CELL_OVERRIDES = {
+    3: (0, 1024, 720, 2048),
+    4: (720, 1024, 1365, 2048),
+}
+# Head positions within each tightly cropped cultivator, excluding the weapons
+# and flowing sleeves that make the whole-sprite midpoint a poor portrait anchor.
+PORTRAIT_FOCUS_X = (0.51, 0.56, 0.60)
+
+
+def load_rgb(path: Path, expected_size: tuple[int, int]) -> Image.Image:
+    with Image.open(path) as source:
+        if source.size != expected_size:
+            raise ValueError(
+                f"{path}: expected {expected_size}, got {source.size}; "
+                "refusing to cut a misaligned atlas"
+            )
+        return source.convert("RGB")
+
+
+def grid_cell(
+    atlas: Image.Image, rows: int, columns: int, index: int
+) -> Image.Image:
+    row, column = divmod(index, columns)
+    if not 0 <= row < rows:
+        raise ValueError("Grid index is outside the atlas")
+    # Integer boundaries cover every source pixel exactly once, even though
+    # 2048 / 3 is fractional (actor columns are 682, 683 and 683 pixels wide).
+    return atlas.crop(
+        (
+            column * atlas.width // columns,
+            row * atlas.height // rows,
+            (column + 1) * atlas.width // columns,
+            (row + 1) * atlas.height // rows,
+        )
+    )
+
+
+def trim_icon_margin(icon: Image.Image) -> Image.Image:
+    """Trim only surrounding dark-gray rows/columns; keep the ornamental frame.
+
+    JPEG makes a nominally solid #1B1D1E margin slightly noisy. A dark neutral
+    pixel has no channel above 64 and a channel spread of at most 24. Pixels
+    within the resulting bounding box are preserved, including the dark frame
+    recesses and icon background. There is no global recoloring or alpha key.
+    """
+    foreground = bytes(
+        0 if max(pixel) <= 64 and max(pixel) - min(pixel) <= 24 else 255
+        for pixel in icon.getdata()
+    )
+    bounds = Image.frombytes("L", icon.size, foreground).getbbox()
+    if bounds is None:
+        raise ValueError("Icon cell contains only dark-gray background")
+    return icon.crop(bounds)
+
+
+def actor_cell(atlas: Image.Image, index: int) -> Image.Image:
+    if index in ACTOR_CELL_OVERRIDES:
+        return atlas.crop(ACTOR_CELL_OVERRIDES[index])
+    return grid_cell(atlas, 2, 3, index)
+
+
+def remove_external_background(
+    cell: Image.Image, tolerance: int = 28, *, clear_edge_fragments: bool = False,
+    trim: bool = True,
+) -> Image.Image:
+    """Make only edge-connected background transparent using four-way BFS.
+
+    All four edges seed the queue when their pixels are close to one of the
+    four corner colors. Dark enclosed details are never visited from inside
+    the subject, and fixed seeds prevent gradual drift into foreground colors.
+    """
+    if not 0 <= tolerance <= 28:
+        raise ValueError("Actor background tolerance must be between 0 and 28")
+    rgb = cell.convert("RGB")
+    width, height = rgb.size
+    pixels = rgb.tobytes()
+    seeds = tuple(
+        dict.fromkeys(
+            rgb.getpixel(point)
+            for point in (
+                (0, 0),
+                (width - 1, 0),
+                (0, height - 1),
+                (width - 1, height - 1),
+            )
+        )
+    )
+    limit = tolerance * tolerance
+    visited = bytearray(width * height)
+    alpha = bytearray(b"\xff") * (width * height)
+    queue: deque[int] = deque()
+    color_matches: dict[tuple[int, int, int], bool] = {}
+
+    def enqueue(index: int) -> None:
+        if visited[index]:
+            return
+        visited[index] = 1
+        offset = index * 3
+        color = (pixels[offset], pixels[offset + 1], pixels[offset + 2])
+        if color not in color_matches:
+            red, green, blue = color
+            color_matches[color] = any(
+                (red - r) ** 2 + (green - g) ** 2 + (blue - b) ** 2 <= limit
+                for r, g, b in seeds
+            )
+        if color_matches[color]:
+            alpha[index] = 0
+            queue.append(index)
+
+    for x in range(width):
+        enqueue(x)
+        enqueue((height - 1) * width + x)
+    for y in range(height):
+        enqueue(y * width)
+        enqueue(y * width + width - 1)
+    while queue:
+        index = queue.popleft()
+        x = index % width
+        if x:
+            enqueue(index - 1)
+        if x + 1 < width:
+            enqueue(index + 1)
+        if index >= width:
+            enqueue(index - width)
+        if index + width < len(alpha):
+            enqueue(index + width)
+
+    if clear_edge_fragments:
+        clear_small_edge_fragments(alpha, width, height)
+    result = rgb.convert("RGBA")
+    result.putalpha(Image.frombytes("L", rgb.size, bytes(alpha)))
+    bounds = result.getchannel("A").getbbox()
+    if bounds is None:
+        raise ValueError("Flood-fill removed the entire actor cell")
+    return result.crop(bounds) if trim else result
+
+
+def clear_small_edge_fragments(alpha: bytearray, width: int, height: int) -> None:
+    """Discard tiny cut-off neighbors at a source grid boundary.
+
+    Only components connected to a cell edge and smaller than 0.5% of the cell
+    are removed. Main silhouettes and detached particles away from cell edges
+    remain intact. This is spatial cleanup, not a global color replacement.
+    """
+    visited = bytearray(len(alpha))
+    limit = len(alpha) // 200
+    edges = list(range(width)) + list(range((height - 1) * width, height * width))
+    for y in range(1, height - 1):
+        edges.extend((y * width, y * width + width - 1))
+    for seed in edges:
+        if not alpha[seed] or visited[seed]:
+            continue
+        visited[seed] = 1
+        queue = deque([seed])
+        component = []
+        count = 0
+        while queue:
+            index = queue.popleft()
+            count += 1
+            if count <= limit:
+                component.append(index)
+            x, y = index % width, index // width
+            # Eight-way connectivity preserves diagonally attached pixel art.
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if (dx or dy) and 0 <= x + dx < width and 0 <= y + dy < height:
+                        neighbor = (y + dy) * width + x + dx
+                        if alpha[neighbor] and not visited[neighbor]:
+                            visited[neighbor] = 1
+                            queue.append(neighbor)
+        if count <= limit:
+            for index in component:
+                alpha[index] = 0
+
+
+def fit_canvas(
+    image: Image.Image, size: tuple[int, int], *, bottom: bool = False
+) -> Image.Image:
+    """Keep the aspect ratio and hard pixel/alpha edges on a fixed canvas."""
+    scale = min(size[0] / image.width, size[1] / image.height)
+    scaled_size = (
+        min(size[0], max(1, round(image.width * scale))),
+        min(size[1], max(1, round(image.height * scale))),
+    )
+    scaled = image.resize(scaled_size, Image.Resampling.NEAREST)
+    # Nearest downsampling can miss the last narrow toe/hoof at the source
+    # boundary. Re-trim sampled alpha before placing the visible pixels.
+    sampled_bounds = scaled.getchannel("A").getbbox()
+    if sampled_bounds is None:
+        raise ValueError("Resizing removed all visible sprite pixels")
+    scaled = scaled.crop(sampled_bounds)
+    canvas = Image.new("RGBA", size, (0, 0, 0, 0))
+    left = (size[0] - scaled.width) // 2
+    top = size[1] - scaled.height if bottom else (size[1] - scaled.height) // 2
+    # Composite also clears the JPEG RGB hidden beneath fully transparent
+    # pixels, so consumers cannot expose a dark rectangle when filtering.
+    canvas.alpha_composite(scaled, (left, top))
+    return canvas
+
+
+def make_avatar(actor: Image.Image, focus_x: float) -> Image.Image:
+    # Crop from the original full-resolution transparent sprite, not the small
+    # 256px output. The upper 48% includes hair, face, neck and shoulders.
+    side = max(1, round(actor.height * 0.48))
+    center = round(actor.width * focus_x)
+    portrait = actor.crop((center - side // 2, 0, center - side // 2 + side, side))
+    return fit_canvas(portrait, AVATAR_SIZE)
+
+
+def verify_output(path: Path, size: tuple[int, int], transparent: bool) -> str:
+    """Reopen each saved file and fail the run on invalid dimensions/alpha."""
+    with Image.open(path) as saved:
+        saved.load()
+        expected_format = "WEBP" if path.suffix == ".webp" else "PNG"
+        if saved.format != expected_format or saved.size != size:
+            raise ValueError(f"{path}: unexpected format/size {saved.format}/{saved.size}")
+        if not transparent:
+            if saved.convert("RGBA").getchannel("A").getextrema() != (255, 255):
+                raise ValueError(f"{path}: an opaque asset has transparent pixels")
+            return "opaque"
+        if saved.mode != "RGBA":
+            raise ValueError(f"{path}: transparent assets must be RGBA")
+        alpha = saved.getchannel("A")
+        histogram = alpha.histogram()
+        if not histogram[0] or not histogram[255] or any(histogram[1:255]):
+            raise ValueError(f"{path}: expected visible pixels and binary transparency")
+        # Portrait shoulders legitimately extend through the bottom corners.
+        corners = ((0, 0), (size[0] - 1, 0))
+        if size == ACTOR_SIZE:
+            corners += ((0, size[1] - 1), (size[0] - 1, size[1] - 1))
+        if any(alpha.getpixel(point) for point in corners):
+            raise ValueError(f"{path}: background remains at a canvas corner")
+        if size == ACTOR_SIZE:
+            bounds = alpha.getbbox()
+            if bounds is None or bounds[3] != size[1]:
+                raise ValueError(f"{path}: actor is not anchored to the bottom")
+            if abs(bounds[0] - (size[0] - bounds[2])) > 2:
+                raise ValueError(f"{path}: actor is not horizontally centered")
+        return f"alpha=0/255; transparent={histogram[0] / (size[0] * size[1]):.1%}"
+
+
+def build_assets(
+    source_dir: Path, output_dir: Path, tolerance: int, scene_resample: str
+) -> list[Path]:
+    if not features.check("webp"):
+        raise ValueError("This Pillow installation does not support WebP encoding")
+    # Validate all inputs before creating any outputs.
+    scenes = [
+        load_rgb(source_dir / "scenes" / f"{name}.jpg", (2720, 1530))
+        for name in SCENE_NAMES
+    ]
+    icons = load_rgb(source_dir / "sprites" / "sprites-icons-4x4.jpg", (2048, 2048))
+    actors = load_rgb(source_dir / "sprites" / "sprites-actors-2x3.jpg", (2048, 2048))
+    for folder in ("scenes", "icons", "actors"):
+        (output_dir / folder).mkdir(parents=True, exist_ok=True)
+    outputs: list[tuple[Path, tuple[int, int], bool]] = []
+    resample = (
+        Image.Resampling.NEAREST if scene_resample == "nearest"
+        else Image.Resampling.LANCZOS
+    )
+    for name, source in zip(SCENE_NAMES, scenes):
+        path = output_dir / "scenes" / f"{name}.webp"
+        source.resize(SCENE_SIZE, resample).save(
+            path, format="WEBP", lossless=True, method=6
+        )
+        outputs.append((path, SCENE_SIZE, False))
+    for index, name in enumerate(ICON_NAMES):
+        icon = trim_icon_margin(grid_cell(icons, 4, 4, index))
+        # The decorative frames are square to within JPEG sampling noise.
+        path = output_dir / "icons" / f"{name}.png"
+        icon.resize(ICON_SIZE, Image.Resampling.NEAREST).save(path, optimize=True)
+        outputs.append((path, ICON_SIZE, False))
+    for index, name in enumerate(ACTOR_NAMES):
+        actor = remove_external_background(
+            actor_cell(actors, index),
+            min(tolerance, ACTOR_TOLERANCE_CAPS[index]),
+            clear_edge_fragments=True,
+        )
+        path = output_dir / "actors" / f"{name}.png"
+        fit_canvas(actor, ACTOR_SIZE, bottom=True).save(path, optimize=True)
+        outputs.append((path, ACTOR_SIZE, True))
+        if index < len(PORTRAIT_FOCUS_X):
+            avatar_name = name.replace("actor_", "avatar_", 1)
+            path = output_dir / "actors" / f"{avatar_name}.png"
+            make_avatar(actor, PORTRAIT_FOCUS_X[index]).save(path, optimize=True)
+            outputs.append((path, AVATAR_SIZE, True))
+    for path, size, transparent in outputs:
+        report = verify_output(path, size, transparent)
+        print(
+            f"{path.relative_to(output_dir).as_posix()}: "
+            f"{size[0]}x{size[1]}, {report}, {path.stat().st_size:,} bytes"
+        )
+    print(f"Verified {len(outputs)} files in {output_dir}")
+    return [path for path, _, _ in outputs]
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--source-dir", type=Path, default=REPO_ROOT / "assets" / "pixel"
+    )
+    parser.add_argument(
+        "--output-dir", type=Path, default=REPO_ROOT / "web" / "public" / "assets"
+    )
+    parser.add_argument(
+        "--tolerance", type=int, choices=range(29), default=28,
+        metavar="0..28", help="maximum Euclidean RGB distance to a corner color",
+    )
+    parser.add_argument(
+        "--scene-resample", choices=("nearest", "lanczos"), default="nearest"
+    )
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    try:
+        build_assets(
+            args.source_dir.resolve(), args.output_dir.resolve(),
+            args.tolerance, args.scene_resample,
+        )
+    except (OSError, ValueError) as error:
+        print(f"Asset slicing failed: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

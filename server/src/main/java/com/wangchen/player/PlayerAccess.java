@@ -1,0 +1,70 @@
+package com.wangchen.player;
+
+import cn.dev33.satoken.stp.StpUtil;
+import com.wangchen.common.BusinessException;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+/** All gameplay writers acquire the player row before reading balances or inventory. */
+@Component
+public class PlayerAccess {
+    private final JdbcTemplate jdbc;
+
+    public PlayerAccess(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    public PlayerEntity lockCurrent() {
+        long userId = StpUtil.getLoginIdAsLong();
+        List<Integer> statuses = jdbc.queryForList("SELECT status FROM users WHERE id = ?", Integer.class, userId);
+        if (statuses.isEmpty()) throw new BusinessException(401, "账号不存在，请重新登录");
+        if (statuses.getFirst() != 1) throw new BusinessException(403, "账号已停用");
+        List<PlayerEntity> rows = jdbc.query("SELECT * FROM players WHERE user_id = ? FOR UPDATE",
+                (rs, row) -> read(rs), userId);
+        if (rows.isEmpty()) throw new BusinessException(404, "尚未创建角色");
+        return rows.getFirst();
+    }
+
+    /** Target lookup for an already authorized GM; this method does not authorize callers. */
+    public PlayerEntity lockPlayer(long playerId) {
+        List<PlayerEntity> rows = jdbc.query("SELECT * FROM players WHERE id = ? FOR UPDATE",
+                (rs, row) -> read(rs), playerId);
+        if (rows.isEmpty()) throw new BusinessException(404, "角色不存在");
+        return rows.getFirst();
+    }
+
+    public void requireNoBattle(PlayerEntity player) {
+        var flags = player.getFlags();
+        if (flags != null && (Boolean.TRUE.equals(flags.get("inBattle"))
+                || nonempty(flags.get("battleId")) || nonempty(flags.get("currentBattleId"))
+                || nonempty(flags.get("activeBattleId")))) {
+            throw new BusinessException(409, "正在激战中，请先结束当前战斗");
+        }
+    }
+
+    private static boolean nonempty(Object value) {
+        return value != null && !value.toString().isBlank();
+    }
+
+    private static PlayerEntity read(ResultSet rs) throws SQLException {
+        PlayerEntity p = new PlayerEntity();
+        p.setId(rs.getLong("id")); p.setUserId(rs.getLong("user_id"));
+        p.setDaoName(rs.getString("dao_name")); p.setAvatarCode(rs.getString("avatar_code"));
+        p.setSpiritRoot(rs.getString("spirit_root")); p.setRealmCode(rs.getString("realm_code"));
+        p.setRealmOrder(rs.getInt("realm_order")); p.setExp(rs.getLong("exp"));
+        p.setSpiritStones(rs.getLong("spirit_stones"));
+        p.setHp(rs.getInt("hp")); p.setMaxHp(rs.getInt("max_hp"));
+        p.setMp(rs.getInt("mp")); p.setMaxMp(rs.getInt("max_mp"));
+        p.setAtk(rs.getInt("atk")); p.setDef(rs.getInt("def")); p.setSpd(rs.getInt("spd"));
+        p.setStamina(rs.getInt("stamina")); p.setMaxStamina(rs.getInt("max_stamina"));
+        p.setStaminaUpdatedAt(rs.getTimestamp("stamina_updated_at").toInstant());
+        p.setIdleRegionCode(rs.getString("idle_region_code"));
+        p.setIdleSettledAt(rs.getTimestamp("idle_settled_at").toInstant());
+        p.setFlags(PlayerJsonTypeHandler.readObject(rs.getString("flags")));
+        p.setVersion(rs.getInt("version"));
+        p.setLastOnlineAt(rs.getTimestamp("last_online_at").toInstant());
+        p.setCreatedAt(rs.getTimestamp("created_at").toInstant());
+        return p;
+    }
+}

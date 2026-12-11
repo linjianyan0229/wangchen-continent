@@ -1,0 +1,446 @@
+[
+  {
+    "code": "wild_herb_patch",
+    "name": "石缝灵草",
+    "regionCode": "wild_bluestone",
+    "type": "GATHER",
+    "weight": 28,
+    "text": "青石缝隙间长出一簇百年灵草，叶上还挂着清晨的露珠。",
+    "choices": [],
+    "rewards": {
+      "exp": 12,
+      "spiritStones": 2,
+      "items": [
+        {
+          "itemCode": "mat_spirit_herb",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "wild_stone_splinters",
+    "name": "路旁灵石",
+    "regionCode": "wild_bluestone",
+    "type": "GATHER",
+    "weight": 22,
+    "text": "山道旁碎石翻开，几枚灵石在日光下泛着温润的光。",
+    "choices": [],
+    "rewards": {
+      "exp": 8,
+      "spiritStones": 12,
+      "items": []
+    }
+  },
+  {
+    "code": "wild_old_stele",
+    "name": "无名古碑",
+    "regionCode": "wild_bluestone",
+    "type": "LORE",
+    "weight": 16,
+    "text": "风蚀古碑上留着半阙引气口诀与回春符法。你依碑静坐，并拓下符录。",
+    "choices": [],
+    "rewards": {
+      "exp": 30,
+      "spiritStones": 0,
+      "items": [{ "itemCode": "book_talisman_heal", "quantity": 1 }]
+    }
+  },
+  {
+    "code": "wild_herbalist_choice",
+    "name": "采药人的求助",
+    "regionCode": "wild_bluestone",
+    "type": "CHOICE",
+    "weight": 12,
+    "text": "一位采药人被倒下的古木挡住去路，背篓中几株灵草急需保存。",
+    "choices": [
+      {
+        "code": "help_gather",
+        "text": "助他收拢灵草，再护送至山脚。",
+        "rewards": {
+          "exp": 24,
+          "spiritStones": 6,
+          "items": [
+            {
+              "itemCode": "mat_spirit_herb",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      {
+        "code": "trade_for_map",
+        "text": "以回春丹换取他绘制的荒野灵脉图。",
+        "rewards": {
+          "exp": 18,
+          "spiritStones": 0,
+          "items": [
+            {
+              "itemCode": "elixir_hp_small",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "decline_politely",
+        "text": "留下几枚灵石，告辞继续前行。",
+        "rewards": {
+          "exp": 8,
+          "spiritStones": 15,
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "code": "wild_sword_whisper",
+    "name": "古剑残响",
+    "regionCode": "wild_bluestone",
+    "type": "CHOICE",
+    "weight": 9,
+    "text": "古碑深处传出一声剑鸣，碎石间浮现三缕不同颜色的剑气。",
+    "choices": [
+      {
+        "code": "follow_cyan",
+        "text": "追随青色剑气，取出碑下封存的青锋玉剑。",
+        "rewards": {
+          "exp": 38,
+          "spiritStones": 0,
+          "items": [{ "itemCode": "equip_jade_sword", "quantity": 1 }]
+        }
+      },
+      {
+        "code": "gather_fragments",
+        "text": "循金色护纹，拾起石缝中的八卦护心镜。",
+        "rewards": {
+          "exp": 16,
+          "spiritStones": 8,
+          "items": [
+            {
+              "itemCode": "equip_bronze_mirror",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "leave_ward",
+        "text": "放下一枚灵石致意后离开。",
+        "rewards": {
+          "exp": 10,
+          "spiritStones": 18,
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "code": "wild_wolf_encounter",
+    "name": "赤眼伏击",
+    "regionCode": "wild_bluestone",
+    "type": "COMBAT",
+    "weight": 11,
+    "text": "草丛骤然炸开，赤眼妖狼贴地扑来，腥风直逼面门！",
+    "choices": [],
+    "monsterCode": "monster_demon_wolf",
+    "minRealmOrder": 1
+  },
+  {
+    "code": "wild_golem_encounter",
+    "name": "碑下石影",
+    "regionCode": "wild_bluestone",
+    "type": "COMBAT",
+    "weight": 5,
+    "text": "古碑下的青苔忽然剥落，沉睡的石傀缓缓睁开石眼。",
+    "choices": [],
+    "monsterCode": "monster_stone_golem",
+    "minRealmOrder": 3
+  },
+  {
+    "code": "wild_fallen_satchel",
+    "name": "遗落药囊",
+    "regionCode": "wild_bluestone",
+    "type": "GATHER",
+    "weight": 8,
+    "text": "半埋在落叶中的药囊尚未腐朽，里面还剩一枚回春丹。",
+    "choices": [],
+    "rewards": {
+      "exp": 6,
+      "spiritStones": 3,
+      "items": [
+        {
+          "itemCode": "elixir_hp_small",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "mist_bamboo_spirit_dew",
+    "name": "竹叶灵露",
+    "regionCode": "mist_bamboo",
+    "type": "GATHER",
+    "weight": 24,
+    "text": "雾竹叶尖凝着灵露，收集后可补充修行资粮。",
+    "choices": [],
+    "rewards": {
+      "exp": 24,
+      "spiritStones": 8,
+      "items": [
+        {
+          "itemCode": "mat_spirit_herb",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "mist_bamboo_flute",
+    "name": "竹海笛声",
+    "regionCode": "mist_bamboo",
+    "type": "LORE",
+    "weight": 14,
+    "text": "雾深处有笛声应和风声。你循声悟得吐纳节律，灵台清明。",
+    "choices": [],
+    "rewards": {
+      "exp": 52,
+      "spiritStones": 6,
+      "items": []
+    }
+  },
+  {
+    "code": "mist_bamboo_lost_cultivator",
+    "name": "迷路同门",
+    "regionCode": "mist_bamboo",
+    "type": "CHOICE",
+    "weight": 10,
+    "text": "一名年轻修士在竹雾中迷失方向，腰间弟子令已经黯淡。",
+    "choices": [
+      {
+        "code": "guide_out",
+        "text": "护送他离林，收下他相赠的青云吐纳功卷。",
+        "rewards": {
+          "exp": 70,
+          "spiritStones": 12,
+          "items": [{ "itemCode": "book_azure_cultivation", "quantity": 1 }]
+        }
+      },
+      {
+        "code": "share_elixir",
+        "text": "分给他一枚回灵丹，助他恢复后自行离林。",
+        "rewards": {
+          "exp": 42,
+          "spiritStones": 8,
+          "items": [
+            {
+              "itemCode": "elixir_mp_small",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "exchange_scroll",
+        "text": "以百年灵草换下他珍藏的残卷。",
+        "rewards": {
+          "exp": 30,
+          "spiritStones": 18,
+          "items": [
+            {
+              "itemCode": "book_thunder_skill",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "code": "mist_bamboo_golem",
+    "name": "雾中石傀",
+    "regionCode": "mist_bamboo",
+    "type": "COMBAT",
+    "weight": 13,
+    "text": "竹林中的雾气被一尊古石傀搅散，它正循着灵力波动逼近。",
+    "choices": [],
+    "monsterCode": "monster_stone_golem",
+    "minRealmOrder": 3
+  },
+  {
+    "code": "mist_bamboo_deer",
+    "name": "竹影灵鹿",
+    "regionCode": "mist_bamboo",
+    "type": "COMBAT",
+    "weight": 4,
+    "text": "竹影间灵光一闪，幽林灵鹿踏着薄雾挡住了去路。",
+    "choices": [],
+    "monsterCode": "monster_spirit_deer",
+    "minRealmOrder": 4
+  },
+  {
+    "code": "crimson_ember_seed",
+    "name": "地火余烬",
+    "regionCode": "crimson_ridge",
+    "type": "GATHER",
+    "weight": 20,
+    "text": "岩缝中残存的地火凝成几粒赤色火晶，触手温热。",
+    "choices": [],
+    "rewards": {
+      "exp": 85,
+      "spiritStones": 24,
+      "items": [
+        {
+          "itemCode": "mat_spirit_herb",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "code": "crimson_waystone",
+    "name": "断道石刻",
+    "regionCode": "crimson_ridge",
+    "type": "LORE",
+    "weight": 12,
+    "text": "断裂石道刻着筑基修士留下的行功心得，你从中理顺了一处周天关窍。",
+    "choices": [],
+    "rewards": {
+      "exp": 150,
+      "spiritStones": 20,
+      "items": []
+    }
+  },
+  {
+    "code": "crimson_guardian_choice",
+    "name": "山门残阵",
+    "regionCode": "crimson_ridge",
+    "type": "CHOICE",
+    "weight": 8,
+    "text": "古道尽头的残阵仍在运转，阵眼有灵石、剑卷与一道护身符光。",
+    "choices": [
+      {
+        "code": "take_spirit_stones",
+        "text": "稳住阵脚，取走阵眼灵石。",
+        "rewards": {
+          "exp": 75,
+          "spiritStones": 70,
+          "items": []
+        }
+      },
+      {
+        "code": "take_skill_scroll",
+        "text": "循剑纹收取未毁的引雷残卷。",
+        "rewards": {
+          "exp": 90,
+          "spiritStones": 10,
+          "items": [
+            {
+              "itemCode": "book_thunder_skill",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "take_tonic",
+        "text": "以灵气温养护符，取得一包凝元散。",
+        "rewards": {
+          "exp": 55,
+          "spiritStones": 20,
+          "items": [
+            {
+              "itemCode": "elixir_minor_tonic",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "code": "crimson_stone_golem",
+    "name": "地火石傀",
+    "regionCode": "crimson_ridge",
+    "type": "COMBAT",
+    "weight": 12,
+    "text": "地火照亮前路，一尊覆着赤纹的石傀从岩壁中踏出。",
+    "choices": [],
+    "monsterCode": "monster_stone_golem",
+    "minRealmOrder": 5
+  },
+  {
+    "code": "crimson_spirit_deer",
+    "name": "赤岭灵鹿",
+    "regionCode": "crimson_ridge",
+    "type": "COMBAT",
+    "weight": 5,
+    "text": "幽林灵鹿不知何时已至赤岩，青冥灵光映得四周如昼。",
+    "choices": [],
+    "monsterCode": "monster_spirit_deer",
+    "minRealmOrder": 5
+  },
+  {
+    "code": "tomb_sword_choice",
+    "name": "剑冢三道剑痕",
+    "regionCode": "secret_sword_tomb",
+    "type": "CHOICE",
+    "weight": 10,
+    "text": "剑冢石门之后留有三道未散剑意，分别指向守势、疾斩与御雷。",
+    "choices": [
+      {
+        "code": "study_guard",
+        "text": "参悟守势剑痕，磨炼护体灵诀。",
+        "rewards": {
+          "exp": 170,
+          "spiritStones": 35,
+          "items": [
+            {
+              "itemCode": "elixir_hp_small",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "study_thunder",
+        "text": "循御雷剑痕，寻得一页失落残卷。",
+        "rewards": {
+          "exp": 130,
+          "spiritStones": 30,
+          "items": [
+            {
+              "itemCode": "book_thunder_skill",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "collect_key",
+        "text": "收取石台上的秘境古钥后从容退开。",
+        "rewards": {
+          "exp": 90,
+          "spiritStones": 55,
+          "items": [
+            {
+              "itemCode": "token_secret_key",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "code": "tomb_spirit_deer",
+    "name": "剑冢守灵",
+    "regionCode": "secret_sword_tomb",
+    "type": "COMBAT",
+    "weight": 16,
+    "text": "阵门轰然合拢，守关灵兽幽林灵鹿踏着剑光现身。",
+    "choices": [],
+    "monsterCode": "monster_spirit_deer",
+    "minRealmOrder": 4
+  }
+]

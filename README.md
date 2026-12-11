@@ -1,0 +1,287 @@
+# 望尘大陆
+
+小圈子多人在线 Web 像素风文字修仙游戏。玩法、视觉与技术规范以 [EXECUTION_PLAN.md](EXECUTION_PLAN.md) 为准。
+
+已实现 **v0.1 / Phase 1–5**：工程与数据层、挂机/突破/装备/功法、探索与手动战斗、世界聊天/在线播报，以及素材切图和像素风前端。现可注册登录 → 创角 → 洞府挂机/收功 → 独立选区探索/分支奇遇 → 遭遇战斗/施法服药/胜利结算 → 装备与功法成长 → 突破开图，并与在线道友实时传音。**Phase 6 联调与发布验收进行中**：远程完整容器栈、344 项后端测试及真实双 WebSocket 玩法冒烟已通过；重启持久性、双浏览器验收和 GitHub Actions 仍在执行，尚未宣告 Phase 6 全部完成。
+
+公开仓库：[linjianyan0229/wangchen-continent](https://github.com/linjianyan0229/wangchen-continent)。版本构建、Release 产物和镜像部署说明见 [docs/RELEASE.md](docs/RELEASE.md)；阶段证据见 [docs/PROGRESS.md](docs/PROGRESS.md) 与 [Phase 5 验收](docs/PHASE5_ACCEPTANCE.md)。
+
+GM 发放资源/物品与配置重载也已接入。**战斗默认开启**（`BATTLE_ENABLED=true`），符合地区与境界条件的 COMBAT 事件已进入探索抽取池。世界与系统频道已开放；组队、坊市与宗门玩法保留后续版本说明。详细实现及历史验证记录见 [docs/PROGRESS.md](docs/PROGRESS.md)。
+
+## Docker 快速启动
+
+需要 Docker Engine 或 Docker Desktop、**Docker Compose ≥ 2.17 和 BuildKit**。前端 Dockerfile 使用额外的 Nginx 构建上下文，旧版 Compose 不支持。以下命令在仓库根目录运行，无需本机预装 Java、Maven 或 Node。
+
+```sh
+git clone https://github.com/linjianyan0229/wangchen-continent.git
+cd wangchen-continent
+cp .env.example .env
+```
+
+启动前将 `.env` 的 `POSTGRES_PASSWORD` 设置为独立的强随机密码；例如 Linux/macOS 使用 `openssl rand -hex 32`，PowerShell 7 使用 `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))` 生成后写入该字段。按需设置 `WEB_PORT`（默认 `8080`）及 `WEB_BIND_ADDRESS`；仅本机体验可将后者设为 `127.0.0.1`。通过域名访问时，将 `CORS_ALLOWED_ORIGINS` 设置为浏览器实际来源，包含协议及非默认端口。`.env` 已被忽略，不要提交真实密码。
+
+```sh
+docker compose up --build -d --wait
+docker compose ps
+```
+
+默认打开 `http://localhost:8080`，注册并创角；调整端口后使用对应的 `WEB_PORT`。Compose 启动 PostgreSQL、单实例 Spring Boot 后端、前端静态站点与 Nginx，等待三者健康检查通过。**生产配置只有 web 映射宿主机端口**，数据库与后端仅在容器网络中互通。Nginx 同源转发 `/api`、为 `/ws` 保留 WebSocket 升级头，并支持前端路由刷新。宿主机的 `SERVER_PORT`、`POSTGRES_PORT` 仅供下方 dev override 使用，不影响生产入口。
+
+```sh
+docker compose logs --tail=100 web server postgres
+docker compose down
+# 修改源码后重建并等待健康
+docker compose up --build -d --wait
+```
+
+`docker compose down` 保留命名数据库卷；`down -v` 会删除存档。更新前先备份 PostgreSQL，并保留原 `.env` 与数据库卷；已有卷中的数据库密码不会因修改 `.env` 自动轮换。单独重建后端容器后执行 `docker compose restart web`，以便 Nginx 重新解析可能变化的后端地址。
+
+**只支持单个后端实例**：登录会话、在线连接及活动战局保存在进程内，不能使用 `--scale server=...` 横向扩容。服务重启后需重新登录，旧战局精确回合不恢复；已经提交的角色进度、物品和聊天保存在 PostgreSQL。Phase 6 的重启持久性专项验收仍在进行。
+
+## Windows 本地启动（无需预装 Docker/Maven/Java 21）
+
+在项目根目录使用 PowerShell 7：
+
+```powershell
+python scripts/bootstrap_local_tools.py
+.\scripts\start-local.ps1
+```
+
+首次引导下载 Java 21、Maven 3.9.11 与 PostgreSQL 16.11，约 540 MB；再次运行会复用已安装的工具。Java/Maven 位于忽略提交的 `.local/tools/`，PostgreSQL 工具、数据库、随机数据库密码与日志存放于 `%LOCALAPPDATA%/WangchenDev/<项目路径哈希>/`，位置记录在 `.local/runtime.json`，避免 Windows 中文目录引起 `initdb` 编码问题。不会改变系统 Java 配置。
+
+- 服务端口：`http://127.0.0.1:18080`
+- Swagger：`http://127.0.0.1:18080/swagger-ui.html`
+- OpenAPI：`http://127.0.0.1:18080/v3/api-docs`
+- 健康检查：`http://127.0.0.1:18080/actuator/health`
+- 本地 PostgreSQL：`127.0.0.1:55432`，数据库 `wangchen`、独立测试库 `wangchen_test`，用户 `wangchen`
+
+另开终端启动前端（Node 22.12+ 或兼容的较新版本）：
+
+```powershell
+Set-Location web
+npm.cmd ci
+npm.cmd run dev
+```
+
+打开 `http://127.0.0.1:5173` 自行注册并创角。Vite 将 `/api` 和 `/ws` 代理到本地后端 `18080`，更换后端端口时同步修改 `web/vite.config.ts` 的两个代理目标。会话 token 存于 localStorage 的 `wangchen-token`；服务重启或账号顶号后需重新登录。
+
+`start-local.ps1` 在前台运行后端，按 Ctrl+C 结束后端。数据库在后台运行，结束后可运行 `.\scripts\stop-local.ps1` 关闭；数据保留。自定义端口：`.\scripts\start-local.ps1 -ServerPort 18081 -DatabasePort 55433`；切换数据库端口前先停止当前本地 PostgreSQL。
+
+## Docker 开发模式与自备 Java / Maven
+
+开发模式显式叠加 `docker-compose.dev.yml`，才将 PostgreSQL 与后端端口绑定到宿主机回环地址：默认数据库 `127.0.0.1:55432`、后端 `http://127.0.0.1:18080`。端口分别由 `.env` 的 `POSTGRES_PORT`、`SERVER_PORT` 控制；不要与已运行的本地脚本服务占用同一端口。以下两种方式择一，仍使用同一 Compose 项目和数据库卷；已有全栈运行时先执行 `docker compose down`，再切换开发方式。
+
+只启动容器数据库，在本机使用已安装的 Java 21 / Maven 3.9+ 运行后端（PowerShell 7）：
+
+```powershell
+# 已按 Docker 快速启动章节配置 .env
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait postgres
+$env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://127.0.0.1:55432/wangchen'
+$env:SPRING_DATASOURCE_USERNAME = 'wangchen'
+$env:SPRING_DATASOURCE_PASSWORD = Read-Host '输入 .env 中的 POSTGRES_PASSWORD' -MaskInput
+$env:SERVER_PORT = '18080'
+mvn -B -ntp --file server/pom.xml spring-boot:run
+```
+
+如修改 `.env` 的数据库名、用户名或数据库端口，同步调整上述连接参数。也可以连同后端一起放入容器，`server` 会按依赖启动数据库，无需本机安装 Java/Maven：
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait server
+```
+
+然后在 `web/` 执行 `npm ci`、`npm run dev` 启动 Vite；默认代理目标是后端 `18080`。开发模式可直接访问后端 `/v3/api-docs`、`/swagger-ui.html` 和 `/actuator/health`；生产 Nginx 默认不发布这些调试端点。开发操作完成后使用相同的 `-f docker-compose.yml -f docker-compose.dev.yml` 参数执行 `down`。
+
+## OpenAPI 类型生成
+
+前端固定使用 `openapi-typescript@7.13.0`，已提交规范化的 `docs/openapi/schema.json` 和 `web/src/types/openapi.generated.ts`。在仓库根目录执行：
+
+```sh
+npm --prefix web ci
+# 离线生成：无需运行后端
+npm --prefix web run api:generate
+# 离线校验：不写文件，过期或漂移时退出码为 1
+npm --prefix web run api:check
+# 从开发后端更新 schema 和类型
+npm --prefix web run api:update -- --url http://127.0.0.1:18080/v3/api-docs
+# 只读比较运行后端、已提交 schema 和生成类型
+npm --prefix web run api:check:live -- --url http://127.0.0.1:18080/v3/api-docs
+npm --prefix web run build
+```
+
+在线命令支持 `OPENAPI_URL`，默认读取本机 `18080`，`--url` 优先。CI 应执行离线检查，并在启动后端后执行在线检查；只有离线检查无法发现后端代码相对快照的变化。接口有意变更时审阅并一并提交 schema 与类型，CI 不自动更新。REST 路径、请求体和已有明确 schema 的字段引用生成类型；仍为 `Map<String,Object>` / `Object` 的业务响应及 WebSocket 战斗协议保留手写类型。完整用法见 [docs/openapi/USAGE.md](docs/openapi/USAGE.md)。
+
+## 自动构建与版本发布
+
+已配置 `main` / PR 的 GitHub Actions 验证及 `v*` 标签发布工作流，覆盖后端测试、OpenAPI 漂移、前端构建和完整容器冒烟；版本流程计划产出 JAR、前端静态包、部署源码包、SHA-256 校验文件及两个 GHCR 镜像。**Actions 实际运行与版本发布验收仍在进行**，尚未确认有可用的已发布版本。发布步骤、下载部署和镜像可见性要求见 [docs/RELEASE.md](docs/RELEASE.md)。
+
+## 验证注册、登录、创角
+
+```powershell
+$base = 'http://127.0.0.1:18080'
+$credentials = @{ username = (Read-Host '输入注册账号'); password = (Read-Host '输入注册密码' -MaskInput) } | ConvertTo-Json
+Invoke-RestMethod "$base/api/auth/register" -Method Post -ContentType 'application/json; charset=utf-8' -Body $credentials
+$login = Invoke-RestMethod "$base/api/auth/login" -Method Post -ContentType 'application/json; charset=utf-8' -Body $credentials
+$headers = @{ satoken = $login.data.tokenValue }
+$role = @{ daoName = '青山散人'; avatarCode = 'actor_cultivator_cyan' } | ConvertTo-Json
+Invoke-RestMethod "$base/api/player/create" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $role
+Invoke-RestMethod "$base/api/player/me" -Headers $headers
+```
+
+账号 3～32 字，密码至少 8 字且 UTF-8 最多 72 字节；密码不会自动去空格。道号 2～10 字、全服唯一，每账号一个角色。可选形象为 `actor_cultivator_cyan`、`actor_cultivator_white`、`actor_cultivator_elder`。灵根由后端随机签发。创角事务赠送回春丹 5、回灵丹 3、破境丹 1，以及引气诀、青锋剑气与八卦护体金光；重复或并发创角不会重复发放。
+
+API 响应统一为 `{ code, message, data }`，`code=0` 表示成功，错误同时使用对应 HTTP 4xx/5xx 状态。登录返回 `tokenName`、`tokenValue`、`userId`、`role`、`hasPlayer`；后续请求携带 `satoken` 请求头。注册不会自动登录。新登录会令同账号旧 token 失效，登出调用 `POST /api/auth/logout`。内存 Sa-Token 会话在服务重启后失效。
+
+新用户默认 `PLAYER`。显式设置环境变量 `FIRST_USER_GM=true` 后，仅空账号库的首位注册用户可获得 `GM`；已有用户不会被提升。GM 入口仅 GM 角色可见，服务端每次从数据库检查角色和账号状态。
+
+## 修行篇操作与规则
+
+洞府先收功，将待领修为入账，再打开「突破境界」查看当前成功率与下一境界属性。每颗破境丹增加 20 个百分点，成功率上限 100%，单次最多 100 颗。成功扣除本境界所需修为，保留多余修为并恢复全部气血/灵力；失败扣除所需修为的 10%（向上取整），已选丹药仍会消耗。炼气后期自动解锁幽雾竹林，筑基初期自动解锁赤炎古道；金丹初期是当前版本上限。成功破境的系统传闻在事务提交后实时推送全服，并保留在系统历史中。
+
+## 世界传音与在线道友
+
+进入游戏后，右侧「山海传音」使用世界频道发言，Enter 发送，输入法组词期间 Enter 不发送；手机点击「传音」打开抽屉。每条最多 500 个 Unicode 字符，前后端均限制同角色至少间隔 1.5 秒，多标签页共用服务端限流。系统频道只读，宗门与队伍频道暂未开放。
+
+聊天与战斗共用页面内唯一 WebSocket，每 25 秒心跳，断线按 1/2/5/10 秒退避重连；结果未知的聊天和战斗指令均不会自动重放。消息仅在收到服务端确认后显示，历史与推送按消息 ID 合并去重，每频道最多保留 200 条并使用虚拟滚动。
+
+「在线道友」按角色合并多个标签页，名册显示道号、境界和当前探索地区。登出、顶号立即移除失效连接；服务端定期清理过期或停用账号连接。在线与战局仍只支持单后端实例。
+
+成功突破及 `monsters.json` 中 `drops[].broadcast=true` 的稀有掉落会在事务提交后全服播报。目前标记青锋玉剑、八卦护心镜、九霄引雷残卷与秘境古钥的对应妖兽掉落；普通药草、丹药不触发。库存、审计或突破事务回滚时，系统消息和推送一同取消。
+
+历史接口为 `GET /api/chat/history?channel=WORLD|SYSTEM&limit=50&beforeId=<可选游标>`，返回按 ID 升序排列的消息数组；limit 为 1–100，beforeId 为正整数。`GET /api/chat/online` 返回在线人数与角色列表。两接口都要求有效账号与已创建角色。
+
+储物袋点击藏物查看详情。回春丹、回灵丹每次服用一颗，满气血/灵力不扣药；破境丹在突破弹窗使用，凝元散可在战斗中使用。战斗丹药由后端事务扣除库存，并检查冷却与单场使用上限。装备包含配置基础属性与生成时持久化的随机词条，替换会将旧装备收回背包，同槽只能穿一件。反复穿脱不会重掷词条或回血；卸装降低上限时截断当前气血/灵力。
+
+探索「古剑残响」可获得青锋玉剑或八卦护心镜，「无名古碑」可获得回春灵符录；幽雾竹林「迷路同门」的护送选项可获得青云功卷，引雷残卷仍可通过对应奇遇取得。书卷学习检查境界、归属和已学状态，重复学习不会扣书；学会后在功法页选择主修或装入 1～4 号神通槽。引气诀主修增加 5% 挂机修为，青云吐纳功增加 12% 与 20 灵力上限；换主修先按旧功法结算。占用的神通槽被替换后，原神通成为未装配状态。熟练度已接入胜利结算：战斗神通按本场实际释放次数增长，当前主修功法每次胜利增加 1。
+
+计划书接口均已提供：`GET /api/items`、`POST /api/items/{id}/use`、`POST /api/items/{id}/equip`、`POST /api/items/unequip/{slot}`、`GET /api/skills`、`POST /api/skills/main`、`POST /api/skills/equip-slot`；前端同时可使用 `/api/item/*`、`/api/skill/*` 别名。突破预览为 `GET /api/player/breakthrough-preview`，提交为 `POST /api/player/breakthrough`，请求体 `{ "pillCount": 1 }`。
+
+GM 使用 `POST /api/gm/grant`，必填 `playerId`；`exp`、`spiritStones`、`stamina` 为非负增量，前两项每次最多十亿，物品通过 `itemCode` 和 `quantity`（1～100）授予。操作在玩家行锁下原子记账，补精力保留自然恢复余数。`POST /api/gm/reload-data`（别名 `/reload`）校验完整配置后发布新版本，失败保留原版本；属性重算固定同一份配置快照。重载读取运行时 classpath：本地编辑源 JSON 后先运行 `.\scripts\mvn.ps1 resources:resources` 同步至 classpath；打包 JAR 内配置更新需重建并部署 JAR。重载不会批量重算离线玩家已保存属性。
+
+## Phase 3：探索、战斗与 WS 协议
+
+探索位置通过 `POST /api/explore/region`、请求体 `{ "regionCode": "地区 code" }` 独立切换。探索返回的 `currentRegionCode` 与挂机 `idleRegionCode` 分离，切换探索地区不会更改挂机收益地点。后端检查地区解锁、未完成奇遇与进行中的战斗；COMBAT 探索结果提供 `battleId` 和初始快照 `battleState`。
+
+独立 `BattlePanel` 已实现分段血蓝、护盾/buff、回合战报、四槽技能、三类丹药、逃跑和结算。快捷键为 1～4 神通、Q/W/E 回春丹/回灵丹/增益丹、A 普攻、R 逃跑、Esc 收起；输入文字或其他弹窗激活时不触发行动。后端在战局锁内串行处理行动，校验角色归属与状态，并事务写入血蓝、丹药库存和胜利奖励。结算 `rewards` 含 `exp`、`spiritStones`、`items` 与 `skillProficiency`；掉落条目包含 `itemCode`、`quantity`、`name`、`icon`，熟练度变化条目包含 `skillCode`、`name`、`gained`。
+
+客户端从 `window.location` 推导同源 `/ws/game?token=<token>`，HTTP 页面使用 WS，HTTPS 页面使用 WSS；token 取自 `wangchen-token`。REST 仍携带 `satoken` 请求头。WS 使用 JSON 文本 envelope `{ type, reqId, ts, payload }`，`ts` 为毫秒时间戳，`reqId` 可省略。行动示例：
+
+```json
+{
+  "type": "BATTLE_ACTION",
+  "reqId": "action-1",
+  "ts": 1796947200000,
+  "payload": {
+    "battleId": "战局 ID",
+    "expectedRevision": 7,
+    "actionType": "ATTACK"
+  }
+}
+```
+
+- `actionType` 支持 `ATTACK`、`CAST_SKILL`、`USE_ITEM`、`FLEE`。施法增加 `skillCode`，取自快照 `skills[].code`；服药增加 `itemId`，必须是 JSON 正整数数字，不能传字符串或小数；可选 `targetUnitId` 必须匹配动作目标。
+- 所有动作必带 `expectedRevision: snapshot.revision`，且为非负整数。后端在同一战局锁内比较版本，旧版本通过 `ERROR` 返回 `code=409`；前端同步快照后由玩家重新下令。`reqId` 仅用于请求关联，不提供幂等保证，断线后不自动重放结果未知的行动。
+- 服务端以 `BATTLE_UPDATE.payload` 推送权威快照，同角色已连接页面同步更新；错误 envelope 的 `payload` 为 `{ code, message, reqId }`。心跳使用 `PING`/`PONG`。快照包含 `battleId`、`revision`、`round`、地区/背景、双方单位、技能、丹药、`recentLogs`、`rewards` 和 `updatedAt`；`status` 为 `ACTIVE`、`VICTORY`、`DEFEAT`、`FLED` 或 `EXPIRED`。
+- **CD 按有效行动推进**：技能 `cooldown` 是配置原值，`remainingCooldown` 才是当前可用性依据。CD=N 会阻止接下来的 N 次行动中再次使用该技能/丹药，CD=1 也必须间隔一次行动。后端先检查剩余 CD，再在下一次有效行动开始时递减旧 CD，最后为本次使用项设置新 CD；前端不按现实时间倒计时或自行推进状态。同 `itemCode` 的多个库存堆叠共用 CD 和单场使用次数上限，前端每类展示一个尚有库存的堆叠。
+
+断线/刷新后使用 `GET /api/battle/current` 恢复，标准 REST 响应的 `data` 为快照对象或 `null`（可能包含最近结算快照）。前端恢复回合、血蓝、CD、buff 和战报，并结合 `revision` 忽略过期推送。
+
+**重启与部署边界**：战局、角色战局索引和 Sa-Token 会话保存在单个 JVM 内存中。服务重启后需重新登录，旧战局的精确回合无法恢复；已经提交的血蓝和库存变化仍保留。重新读取 `/api/battle/current` 时，后端发现内存战局缺失会清除遗留 `activeBattleId`，返回 `null` 并释放角色战斗占用，随后可重新探索。当前必须部署**单个后端实例**，尚无共享战局/会话协调，不支持多实例横向部署。
+
+## 构建与测试
+
+```powershell
+.\scripts\mvn.ps1 -B -ntp package
+.\scripts\verify-local.ps1
+```
+
+第一条使用 Java 21 构建可执行 JAR；第二条启动本地数据库、将集成测试指向 `wangchen_test` 后运行 `mvn verify -Pintegration`。测试会清空测试库业务数据，并强制检查数据库名以 `_test` 结尾。既有测试覆盖真实 PostgreSQL/Flyway、静态配置、Swagger、CORS、认证与创角事务、挂机上限/换地、精力余数、探索奇遇，以及突破成功/失败、穿脱重算、学习/装配、GM 权限、并发防重和审计回滚。**Phase 2 历史验证**为 116 项单测 + 73 项集成测试通过，含 Phase 2 HTTP 流程，日志 `.local/phase2-backend.log`；此计数不代表 Phase 3 最终结果。不要将测试环境变量指向开发或生产数据库。
+
+### Phase 3 后端 verify
+
+最终后端 verify 已通过 **219 项单测 + 96 项真实 PostgreSQL 集成测试，0 失败/错误/跳过**，日志 `.local/phase3-final-verify.log`。
+
+### Phase 3 前端构建
+
+前端构建已通过，日志 `.local/phase3-web-build.log`。
+
+### Phase 3 真实 UI
+
+已验证自然探索遇敌 → 释放剑气扣除 15 MP、显示 CD=1 → 回春丹从 3 颗减至 2 颗且背包库存落库 → 收起战斗面板、切页与刷新后恢复原第 3 回合 → 按 W 使用回灵丹，数量从 2 颗减至 1 颗、MP 从 110 恢复到 160。
+
+独立将探索地区切换至幽雾竹林后，挂机地区仍为青石荒野，确认两者互不影响。
+
+### Phase 3 断线恢复与结算
+
+使用快捷键 W 服用回灵丹后，停止并恢复本项目 Vite 代理模拟短暂断线：断线期间全部战斗操作禁用，连接恢复后仍为原第 4 回合。随后按快捷键 1 释放技能击杀敌人。结算显示修为 +31、灵石 +6、青锋剑气熟练度 +2、青云主修熟练度 +1。新页面登录也能恢复最近结算，点击「收剑离开」返回探索页。
+
+### Phase 3 手机布局与浏览器检查
+
+全局 `.bar-row > span` 绝对定位造成的血蓝条过窄已通过 `BattleUnitCard` scoped CSS 修复。390×844 视口复测血蓝条宽 108.5px、显示正常；document/body 宽度均为 390px，无横向溢出，素材全部载入。控制台 `error/warn=[]`。验证结束后，测试账号已登出，视口已恢复。
+
+上述结果构成 Phase 3 验收通过记录；Phase 4、Phase 5 的历史验收见各自记录，Phase 6 当前状态见下。
+
+### Phase 4 验收（2026-12-11）
+
+后端 `verify -Pintegration` 通过 **234 项单测 + 110 项真实 PostgreSQL 集成测试，0 失败/错误/跳过**，日志 `.local/phase4-final-verify.log`。新增聊天单测 15 项，真实 HTTP/WS 集成用例 14 项，覆盖双账号互通、历史分页、500 字及 Unicode 边界、跨连接 1499/1500ms 限流、身份伪造、在线去重、登出/顶号、突破和稀有掉落的提交/回滚广播，以及共享连接重连后战局保留、动作不重放和继续聊天。测试限定 `_test` 数据库，Phase 4 用例使用随机独立 schema。
+
+前端 TypeScript 检查与生产构建通过，日志 `.local/phase4-web-build.log`。真实双账号、三个连接的冒烟验证通过，日志 `.local/phase4-live-smoke.log`；浏览器确认 Enter 发言、在线名册、另一角色突破的实时金字提示、系统历史、390×844 手机抽屉及发送，无横向溢出。共享连接回归确认战斗施法、收起后聊天、刷新恢复、短暂代理断线期间操作禁用与原回合恢复，后续战斗胜利结算后仍可聊天。验收账号已退出。
+
+自备 PostgreSQL 时，创建独立测试库并设置 `TEST_DATABASE_URL`、`TEST_DATABASE_USERNAME`、`TEST_DATABASE_PASSWORD`，然后在 `server/` 执行 `mvn -B -ntp verify -Pintegration`。
+
+前端在 `web/` 执行 `npm.cmd run build`，同时运行 TypeScript 检查与 Vite 生产构建；`npm.cmd audit` 可检查已锁定依赖。Phase 2 历史记录中已升级 PostCSS 修复依赖扫描问题，当时扫描结果为 0 漏洞。
+
+### Phase 6 当前验收（2026-12-11，进行中）
+
+- 远程测试环境已实际执行 `docker compose up --build -d --wait`，PostgreSQL、后端和前端/Nginx 全栈健康。
+- 后端 344 项测试通过，0 失败/跳过；前端生产构建和 OpenAPI 离线生成、漂移检查通过。
+- 真实 Node 冒烟已通过双 WebSocket 聊天、挂机、探索奇遇、回灵丹/回春丹、施法与胜利结算、装备、突破至炼气后期、开图及系统播报。
+- 重启持久性、双浏览器全流程和 GitHub Actions / 自动发布仍在执行，待补最终证据；上述 Node 双连接结果不代替双浏览器验收。
+
+本阶段完成范围与后续状态统一记录在 [docs/PROGRESS.md](docs/PROGRESS.md)。
+
+## 素材切图
+
+27 份处理后的素材已生成于 `web/public/assets/`。场景为 1280×720 WebP，图标为 128×128 PNG，6 张立绘为 256×256 透明 PNG，3 张头像为 96×96 透明 PNG。原图保留；重新切图：
+
+```powershell
+python -m venv .local/pixel-venv
+.\.local\pixel-venv\Scripts\python.exe -m pip install Pillow==12.0.0
+.\.local\pixel-venv\Scripts\python.exe scripts/slice_pixel_assets.py
+```
+
+角色采用四边连通泛洪去底，固定四角种子与各角色容差，保留内部及接近背景的深色细节；修正妖狼尾部跨格裁切。脚本执行时验证尺寸、PNG 透明通道和底部居中。可运行 `scripts/verify_pixel_assets.py` 复核 27 份素材与原图深色细节。
+
+已自托管 Fusion Pixel 12px 简体等宽 WOFF2（固定 2026.11.10 版，689,044 字节），通过 SIL OFL 1.1 授权，原文及上游依赖许可证保留在 `web/public/fonts/`。来源、版本、哈希和覆盖范围见 [SOURCE.json](web/public/fonts/SOURCE.json) 与 [字体说明](web/public/fonts/NOTICE.md)。当前游戏汉字与中文标点均覆盖；上游少量生僻字及 emoji 使用系统字体回退。
+
+字体离线验证（需在上述 Python 环境安装 `fonttools[woff]`）：
+
+```powershell
+./.local/pixel-venv/Scripts/python.exe -m pip install "fonttools[woff]"
+./.local/pixel-venv/Scripts/python.exe scripts/install_pixel_font.py --verify-only
+./.local/pixel-venv/Scripts/python.exe scripts/verify_pixel_assets.py --report .local/phase5-assets-report.json
+```
+
+挂机收益按每次有效整秒乘速率后分别向下取整，单次最多 12 小时；精力每 300 秒一点，未满时保留余数。探索返回的 `pendingEvent` 由数据库保存，选择奖励仅能领取一次。
+
+## 项目结构
+
+```text
+assets/pixel/              已有原始像素场景、图标及立绘图集
+docs/ui-design/            已有主界面、战斗界面设计参考
+docs/PROGRESS.md           阶段交付与实际验证记录
+docs/RELEASE.md            Actions、版本产物与镜像发布说明
+docs/openapi/             已提交的规范化 OpenAPI 与生成/检查说明
+deploy/nginx/             同源 REST / WebSocket 反向代理
+scripts/                  工具引导、本地启动/停止和验证脚本
+server/src/main/java/     Spring Boot 服务端
+server/src/main/resources/db/migration/  Flyway 迁移
+server/src/main/resources/game-data/     六份静态游戏数据
+web/src/                  Vue 3 / TypeScript / Pinia / Router 像素界面
+web/scripts/openapi.mjs    离线生成、更新与契约漂移检查
+web/public/assets/        处理后的 27 份场景、图标、立绘和头像
+docker-compose.yml        PostgreSQL + 单后端 + 前端/Nginx 完整栈
+docker-compose.dev.yml    可选的本机数据库/后端端口映射
+.github/workflows/        持续验证与标签版本发布
+```
+
+配置启动时校验 code 唯一性、关键数值与跨表引用，全部通过后才发布配置快照。`GET /api/game-data/bundle` 无需登录，提供 `versionHash` 与 ETag。**Phase 1–5 已验收**；Phase 5 已通过 TypeScript/生产构建、27 份素材及字体检查，以及 1920px 桌面、320/390px 手机、768px 平板与低高度横屏实测。装备品质及熟练度进阶阈值尚无配置，界面只展示真实已知数据。**Phase 6 部分检查已通过，最终验收仍在进行**，以本文件当前验收段和进度文档为准。

@@ -1,0 +1,169 @@
+[
+  {
+    "code": "elixir_hp_small",
+    "name": "回春丹",
+    "category": "ELIXIR",
+    "icon": "icon_elixir_hp.png",
+    "description": "温养经脉，恢复气血。",
+    "usableInBattle": true,
+    "combatUseLimit": 3,
+    "combatCooldown": 1,
+    "useEffect": {
+      "type": "HEAL",
+      "flatAmount": 60,
+      "maxHpRatio": 0.2
+    }
+  },
+  {
+    "code": "elixir_mp_small",
+    "name": "回灵丹",
+    "category": "ELIXIR",
+    "icon": "icon_elixir_mp.png",
+    "description": "凝聚灵气，恢复灵力。",
+    "usableInBattle": true,
+    "combatUseLimit": 3,
+    "combatCooldown": 1,
+    "useEffect": {
+      "type": "RESTORE_MP",
+      "flatAmount": 35,
+      "maxMpRatio": 0.2
+    }
+  },
+  {
+    "code": "elixir_breakthrough",
+    "name": "破境丹",
+    "category": "ELIXIR",
+    "icon": "icon_elixir_breakthrough.png",
+    "description": "突破时服用，可提升破境成功率。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "breakthroughBonus": 0.2,
+    "useEffect": {
+      "type": "BREAKTHROUGH_RATE_BONUS",
+      "value": 0.2
+    }
+  },
+  {
+    "code": "equip_jade_sword",
+    "name": "青锋玉剑",
+    "category": "EQUIP",
+    "icon": "icon_equip_jade_sword.png",
+    "description": "以青玉炼成的轻灵长剑，适合作为修行者的第一柄佩剑。",
+    "usableInBattle": false,
+    "equipSlot": "WEAPON",
+    "baseStats": {
+      "atk": 5,
+      "spd": 1
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "keen_edge",
+        "name": "锋锐",
+        "stat": "atk",
+        "min": 2,
+        "max": 5,
+        "weight": 60
+      },
+      {
+        "code": "swift_flow",
+        "name": "轻灵",
+        "stat": "spd",
+        "min": 1,
+        "max": 3,
+        "weight": 40
+      }
+    ]
+  },
+  {
+    "code": "equip_bronze_mirror",
+    "name": "八卦护心镜",
+    "category": "EQUIP",
+    "icon": "icon_equip_bronze_mirror.png",
+    "description": "青铜铸就的护心法器，八卦纹路可护持心脉。",
+    "usableInBattle": false,
+    "equipSlot": "ARMOR",
+    "baseStats": {
+      "maxHp": 24,
+      "def": 4
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "vitality",
+        "name": "温养",
+        "stat": "maxHp",
+        "min": 8,
+        "max": 24,
+        "weight": 55
+      },
+      {
+        "code": "warding",
+        "name": "坚护",
+        "stat": "def",
+        "min": 2,
+        "max": 5,
+        "weight": 45
+      }
+    ]
+  },
+  {
+    "code": "mat_spirit_herb",
+    "name": "百年灵草",
+    "category": "MATERIAL",
+    "icon": "icon_mat_spirit_herb.png",
+    "description": "蕴含木行灵气的常见灵材，可用于炼丹。",
+    "usableInBattle": false
+  },
+  {
+    "code": "book_thunder_skill",
+    "name": "《九霄引雷残卷》",
+    "category": "MATERIAL",
+    "icon": "icon_skill_scroll.png",
+    "description": "记载引雷入剑之法，使用后学会九霄引雷诀。",
+    "usableInBattle": false,
+    "learnsSkillCode": "skill_thunder"
+  },
+  {
+    "code": "book_azure_cultivation",
+    "name": "《青云吐纳功》",
+    "category": "MATERIAL",
+    "icon": "icon_skill_scroll.png",
+    "description": "竹海修士所传的吐纳功法，炼气后期可参悟主修。",
+    "usableInBattle": false,
+    "learnsSkillCode": "cult_azure_cloud"
+  },
+  {
+    "code": "book_talisman_heal",
+    "name": "《回春灵符录》",
+    "category": "MATERIAL",
+    "icon": "icon_talisman.png",
+    "description": "记述引灵回春的符法，使用后学会回春灵符。",
+    "usableInBattle": false,
+    "learnsSkillCode": "skill_talisman_heal"
+  },
+  {
+    "code": "token_secret_key",
+    "name": "秘境古钥",
+    "category": "TOKEN",
+    "icon": "icon_secret_key.png",
+    "description": "开启秘境封印所需的信物。",
+    "usableInBattle": false
+  },
+  {
+    "code": "elixir_minor_tonic",
+    "name": "凝元散",
+    "category": "ELIXIR",
+    "icon": "icon_talisman.png",
+    "description": "调匀气息的小瓶灵药，短暂提升战斗攻势。",
+    "usableInBattle": true,
+    "combatUseLimit": 2,
+    "combatCooldown": 2,
+    "useEffect": {
+      "type": "ATTACK_BUFF",
+      "value": 0.15,
+      "durationRounds": 2
+    }
+  }
+]

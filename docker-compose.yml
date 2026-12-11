@@ -1,0 +1,57 @@
+# Keep Compose usable when the checkout directory has a non-ASCII name.
+name: wangchen-continent
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-wangchen}
+      POSTGRES_USER: ${POSTGRES_USER:-wangchen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  server:
+    image: ${SERVER_IMAGE:-ghcr.io/linjianyan0229/wangchen-continent-server:latest}
+    build: ./server
+    restart: unless-stopped
+    init: true
+    # Authentication sessions, online connections and battles live in memory. Do not scale.
+    deploy:
+      replicas: 1
+    stop_grace_period: 40s
+    environment:
+      SERVER_PORT: 8080
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-wangchen}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-wangchen}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      FIRST_USER_GM: ${FIRST_USER_GM:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-8080},http://127.0.0.1:${WEB_PORT:-8080}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/linjianyan0229/wangchen-continent-web:latest}
+    build:
+      context: ./web
+      # Compose >= 2.17 / BuildKit: keep the build context free of .local and server files.
+      additional_contexts:
+        nginx_config: ./deploy/nginx
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-8080}:8080"
+    depends_on:
+      server:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+
