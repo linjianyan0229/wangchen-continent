@@ -144,8 +144,13 @@ jobs:
         run: |
           docker compose version
           docker compose config --quiet
+          # Reproduce source extraction under umask 077; nginx must still serve assets.
+          find web/public -type f -exec chmod 600 '{}' +
+          find web/public -type d -exec chmod 700 '{}' +
           docker compose build
           docker compose up -d --no-build --wait --wait-timeout 240
+      - name: Verify all public assets and fonts through Nginx
+        run: node scripts/verify-static-assets.mjs
       - name: Prepare disposable GM and player accounts
         run: node scripts/smoke-deployment.mjs prepare
       - name: Verify REST, two WebSockets and full gameplay
@@ -159,6 +164,8 @@ jobs:
           docker compose up -d --no-build --wait --wait-timeout 240
       - name: Verify progression and chat survived restart
         run: node scripts/smoke-deployment.mjs persistence
+      - name: Verify static assets after container restart
+        run: node scripts/verify-static-assets.mjs
       - name: Print stack diagnostics on failure
         if: failure()
         run: |

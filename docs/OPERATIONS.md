@@ -69,11 +69,13 @@ dc up -d --no-build --wait --wait-timeout 240
 
 ## 2026-12-11 前端单独更新记录
 
-测试机前端已由正式 v0.1.0 镜像切换为从固定提交 `a13570e3591ffb799956b973450a95e8e23907b6` 构建的本机镜像 `wangchen-continent-web:ui-a13570e`，镜像 revision 标签记录完整提交；后端仍使用 v0.1.0。当前 `.env` 的 `WEB_IMAGE` 指向此本机镜像，后续维护不能对它执行 `dc pull web`，应保留镜像或从该提交重建。正式 v0.1.0 镜像和标签均未覆盖。
+测试机前端先由正式 v0.1.0 镜像切换为从固定提交 `a13570e3591ffb799956b973450a95e8e23907b6` 构建的本机镜像 `wangchen-continent-web:ui-a13570e`；随后因静态文件权限问题修补为 `wangchen-continent-web:ui-a13570e-perms1`，具体源提交记录在镜像 revision 标签中，后端仍使用 v0.1.0。当前 `.env` 的 `WEB_IMAGE` 指向此本机镜像，后续维护不能对它执行 `dc pull web`，应保留镜像或从相应提交重建。正式 v0.1.0 镜像和标签均未覆盖。
 
 此更新无服务端代码和迁移，采用 `dc up -d --no-deps --no-build --pull never --wait --wait-timeout 120 web` 仅替换前端，后端与数据库保持运行。数据库在线一致性快照、原 `.env` 与旧镜像引用位于仓库外 `/data/workspace/wangchen-deployments/a13570e/backup/`；备份 33,059 字节、权限 0600，归档目录及 SHA256 已验证，未执行恢复。需要撤回本次 UI 时，将 `WEB_IMAGE` 改回 `ghcr.io/linjianyan0229/wangchen-continent-web:v0.1.0` 并再次仅替换 web 即可。
 
 公网 HTML、JS/CSS 与镜像内内容匹配，API、登录及 WSS 心跳通过。跨 Windows 与 Linux 构建的 Vite 文件名可能不同，应以目标镜像中的实际文件及内容校验为准。
+
+素材 403 的根因为源码在 `umask 077` 下解包后文件变为 0600，Vite 复制公开素材时保留该权限，Nginx worker 无法读取。修补先恢复线上静态目录 0755、文件 0644，再在 Dockerfile 中固定这两种权限，保证重建和重建容器后仍有效。`scripts/verify-static-assets.mjs` 逐项检查全部 34 个公开文件的 HTTP 200、SHA256 和图片/字体 MIME，并检查 SPA 路由及 JS/CSS。CI 在构建前主动将素材文件设为 0600、目录设为 0700，启动和重启后均执行该检查，覆盖这一故障条件。
 
 ## PostgreSQL 备份
 
