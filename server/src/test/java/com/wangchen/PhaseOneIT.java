@@ -37,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Real HTTP + PostgreSQL tests. Never point this class at a non-test database. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "wangchen.auth.first-user-gm=false",
+        "wangchen.auth.enforce-single-account-per-ip=false",
         "sa-token.is-concurrent=false",
         "sa-token.is-share=false"
 })

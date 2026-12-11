@@ -3,6 +3,7 @@ import type { MaybeRefOrGetter } from 'vue'
 import type { BattleAction, BattleActionType, BattleConnection, BattleEnvelope, BattleItem, BattleSkill, BattleSnapshot } from '../types/battle'
 import { normalizeBattle, record, text, unwrapBattle } from '../components/battle/battleSnapshot'
 import { gameRequestId, gameSocket, isAuthError } from '../services/gameSocket'
+import { hasPlayerDied, isDeathSnapshot, playerDeath } from '../services/playerDeath'
 
 export interface UseBattleOptions {
   battleId: MaybeRefOrGetter<string>
@@ -65,9 +66,10 @@ export function useBattle(options: UseBattleOptions) {
     const next = normalizeBattle(input, id(), snapshot.value)
     if (!next) return false
     const current = snapshot.value
-    if (current && next.revision < current.revision) return false
+    if (current && isDeathSnapshot(current) && !isDeathSnapshot(next)) return false
+    if (current && next.revision < current.revision && !isDeathSnapshot(next)) return false
     if (current && current.status !== 'ACTIVE' && next.status === 'ACTIVE') return false
-    if (!current || next.revision > current.revision) snapshot.value = next
+    if (!current || next.revision > current.revision || isDeathSnapshot(next)) snapshot.value = next
     updateSerial++
     sessionMissing.value = false
     if (acknowledge && (!pending || next.revision > pending.revision)) {
@@ -79,7 +81,7 @@ export function useBattle(options: UseBattleOptions) {
   }
 
   async function recoverCurrent(preserveError = false): Promise<void> {
-    if (disposed || isFinished.value) return
+    if (disposed || isFinished.value || hasPlayerDied() || gameSocket.status.value === 'unauthenticated') return
     if (recovery) return recovery
     const sessionToken = token()
     if (!sessionToken) {
@@ -100,7 +102,7 @@ export function useBattle(options: UseBattleOptions) {
           cache: 'no-store', signal: controller.signal,
         })
         const body: unknown = await response.json()
-        if (disposed || epoch !== generation) return
+        if (disposed || hasPlayerDied() || epoch !== generation) return
         const envelope = record(body)
         if (!response.ok || (envelope.code != null && envelope.code !== 0)) {
           if (isAuthError(response.status) || isAuthError(envelope.code)) {
@@ -134,7 +136,7 @@ export function useBattle(options: UseBattleOptions) {
         clearPending()
         if (!preserveError) error.value = ''
       } catch (cause) {
-        if (disposed || epoch !== generation) return
+        if (disposed || hasPlayerDied() || epoch !== generation) return
         error.value = controller.signal.aborted ? '战局恢复超时，请重试连接。'
           : cause instanceof Error ? cause.message : '暂时无法恢复战局，请重试。'
       } finally {
@@ -151,6 +153,7 @@ export function useBattle(options: UseBattleOptions) {
   }
 
   function receive(raw: unknown) {
+    if (hasPlayerDied() && isDeathSnapshot(snapshot.value)) return
     let message: unknown
     try { message = typeof raw === 'string' ? JSON.parse(raw) : raw } catch { return }
     const envelope = record(message)
@@ -181,14 +184,14 @@ export function useBattle(options: UseBattleOptions) {
     void recoverCurrent(true)
   }
   function connect() {
-    if (disposed || !mounted || isFinished.value || !id()) return
+    if (disposed || !mounted || isFinished.value || hasPlayerDied() || !id()) return
     connection.value = gameSocket.status.value
     if (connection.value === 'connected') void recoverCurrent()
     else if (connection.value === 'unauthenticated') error.value = '会话已失效，请重新登录后返回战局。'
     else gameSocket.reconnect()
   }
   function reconnect() {
-    if (disposed || isFinished.value) return
+    if (disposed || isFinished.value || hasPlayerDied()) return
     stopTransport()
     synchronized.value = false
     connect()
@@ -250,6 +253,7 @@ export function useBattle(options: UseBattleOptions) {
     if (mounted) { notifyFinished(); connect() }
   })
   watch(initial, value => { accept(value) }, { deep: true })
+  watch(playerDeath, state => { if (state?.battleId === id()) accept(state, true) }, { flush: 'sync' })
   onMounted(() => {
     mounted = true
     unsubscribe = gameSocket.subscribe(receive)

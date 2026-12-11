@@ -8,12 +8,14 @@ import { onlinePlayerDisplay, unicodeLength } from '../../types/chat'
 import type { ChatChannel } from '../../types/chat'
 import PixelPanel from '../pixel/PixelPanel.vue'
 import PixelModal from '../pixel/PixelModal.vue'
+import { playerDeath } from '../../services/playerDeath'
 
 const props = defineProps<{ open?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const chat = useChatStore(), data = useGameDataStore()
 const scroll = ref<HTMLElement | null>(null), input = ref<HTMLTextAreaElement | null>(null)
 const draft = ref(''), composing = ref(false), onlineOpen = ref(false), clock = ref(Date.now()), atBottom = ref(true), unread = ref(0)
+watch(playerDeath, state => { if (state) onlineOpen.value = false }, { flush: 'sync' })
 const timer = setInterval(() => { clock.value = Date.now() }, 100)
 onBeforeUnmount(() => clearInterval(timer))
 const state = computed(() => chat.channels[chat.selected])
@@ -21,7 +23,7 @@ const rows = computed(() => state.value.messages)
 const length = computed(() => unicodeLength(draft.value))
 const cooldown = computed(() => Math.max(0, chat.cooldownUntil - clock.value))
 const canSend = computed(() => chat.selected === 'WORLD' && chat.connected && !composing.value && !!draft.value.trim() && length.value <= 500 && cooldown.value === 0)
-const connectionLabel = computed(() => ({ idle: '待连接', connecting: '正在连接', connected: '传音已连通', reconnecting: '断线重连中', offline: '网络已断开', unauthenticated: '会话失效，请重新登录', closed: '连接已关闭' })[chat.connection])
+const connectionLabel = computed(() => ({ idle: '待连接', connecting: '正在连接', connected: '传音已连通', reconnecting: '断线重连中', offline: '网络已断开', unauthenticated: '会话失效，请重新登录', closed: '连接已关闭', dead: '此世传音已终' })[chat.connection])
 const players = computed(() => chat.online.players.map(player => onlinePlayerDisplay(player, data.bundle)))
 const virtualizer = useVirtualizer(computed(() => ({
   count: rows.value.length, getScrollElement: () => scroll.value, estimateSize: () => 92, overscan: 6,

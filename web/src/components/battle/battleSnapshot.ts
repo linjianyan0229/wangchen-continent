@@ -17,7 +17,7 @@ export function unwrapBattle(input: unknown): BattlePayload | null {
   for (let depth = 0; depth < 7; depth++) {
     if (value == null) return null
     const row = record(value)
-    if (row.player != null || row.enemy != null || (row.status != null && row.revision != null)) return row
+    if (row.player != null || row.enemy != null || (row.status != null && (row.revision != null || row.accountDeleted === true))) return row
     const key = ['payload', 'data', 'snapshot', 'battleState', 'state', 'battle'].find(key => key in row)
     if (!key) return null
     value = row[key]

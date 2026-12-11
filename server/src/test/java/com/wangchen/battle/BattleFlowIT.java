@@ -82,6 +82,8 @@ class BattleFlowIT {
     @Autowired private TimeProvider time;
     @Autowired private PlatformTransactionManager transactionManager;
     @Autowired private MutableClock clock;
+    @Autowired private PlayerDeathService deaths;
+    @Autowired private com.wangchen.battle.ws.OnlineSessionRegistry sockets;
     private Map<String, Object> bundle;
     private long userId;
     private long playerId;
@@ -90,6 +92,7 @@ class BattleFlowIT {
     @BeforeEach
     void createDurablePlayerWithSkillsPotionsAndAHarmlessMonster() {
         clock.set(NOW);
+        ReflectionTestUtils.setField(deaths, "gmPermadeath", false);
         reset(data);
         bundle = new LinkedHashMap<>(data.bundle());
         doReturn(bundle).when(data).bundle();
@@ -475,7 +478,8 @@ class BattleFlowIT {
     }
 
     @Test
-    void defeatPersistsTenPercentHpWithAMinimumOfOneAndNeverGrantsLoot() {
+    void protectedGmDefeatPersistsTenPercentHpAndNeverGrantsLoot() {
+        jdbc.update("UPDATE users SET role='GM' WHERE id=?", userId);
         ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("atk", 1_000).put("spd", 20_000);
         List<Map<String, Object>> inventory = inventory(playerId);
         for (int maxHp : new int[]{207, 7}) {
@@ -484,6 +488,7 @@ class BattleFlowIT {
             JsonNode defeat = act(initial, "ATTACK", null, null);
             assertAdvancedOnce(initial, defeat);
             assertThat(defeat.required("status").asText()).isEqualTo("DEFEAT");
+            assertThat(defeat.path("recentLogs").toString()).contains("GM 保护生效，账号保留").doesNotContain("账号已删除", "保住一线生机");
             assertThat(defeat.required("player").required("hp").asInt()).isEqualTo(Math.max(1, maxHp / 10));
             assertThat(defeat.required("player").required("mp").asInt()).isEqualTo(45);
             assertThat(defeat.required("rewards").isNull()).isTrue();
@@ -499,6 +504,78 @@ class BattleFlowIT {
         assertThat(inventory(playerId)).isEqualTo(inventory);
         assertThat(audits(playerId)).isEmpty();
         assertThat(proficiency("cult_basic_breath")).isZero();
+    }
+
+    @Test
+    void playerDeathAtomicallyDeletesOwnedDataRetainsHistoryAndFreesNameAndIp() {
+        String username = jdbc.queryForObject("SELECT username FROM users WHERE id=?", String.class, userId);
+        String daoName = (String) player(playerId).get("dao_name");
+        jdbc.update("UPDATE users SET registered_ip='198.51.100.7' WHERE id=?", userId);
+        jdbc.update("UPDATE players SET hp=1,def=0,spirit_stones=93 WHERE id=?", playerId);
+        jdbc.update("INSERT INTO player_region_progress(player_id,region_code) VALUES(?,?)", playerId, REGION);
+        jdbc.update("INSERT INTO chat_messages(channel,sender_id,sender_name,content) VALUES('WORLD',?,?,'前世留声')", playerId, daoName);
+        ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("atk", 1000).put("spd", 20000);
+        JsonNode initial = start();
+        JsonNode dead = act(initial, "ATTACK", null, null);
+        assertAdvancedOnce(initial, dead);
+        assertThat(dead.path("accountDeleted").asBoolean()).isTrue();
+        assertThat(dead.path("recentLogs").toString()).contains("账号已删除，可再入轮回重修").doesNotContain("保住一线生机", "账号保留");
+        assertThat(dead.path("player").path("hp").asInt()).isZero();
+        assertThat(dead.path("deathSummary").path("daoName").asText()).isEqualTo(daoName);
+        assertThat(dead.toString()).doesNotContain("198.51.100.7");
+        for (String table : List.of("player_items", "player_skills", "player_region_progress"))
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE player_id=?", Long.class, playerId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM players WHERE id=?", Long.class, playerId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id=?", Long.class, userId)).isZero();
+        assertThat(auditCount("PLAYER_DEATH")).isEqualTo(1);
+        assertThat(auditChanges("PLAYER_DEATH").get(0).path("registeredIp").asText()).isEqualTo("198.51.100.7");
+        assertThat(jdbc.queryForObject("SELECT delta_stones FROM economy_logs WHERE player_id=? AND source_type='PLAYER_DEATH'", Long.class, playerId)).isEqualTo(-93);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages WHERE sender_id=?", Long.class, playerId)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages WHERE channel='SYSTEM' AND content LIKE ?", Long.class, "%" + daoName + "%")).isEqualTo(1);
+        assertThat(sockets.isDying(playerId)).isTrue();
+        rooms.afterDeathDelivered(userId, playerId);
+        assertThat(sockets.isDying(playerId)).isFalse();
+        assertThat(((Map<?, ?>) ReflectionTestUtils.getField(rooms, "latestResult")).containsKey(playerId)).isFalse();
+        long reincarnated = jdbc.queryForObject("INSERT INTO users(username,password_hash,registered_ip) VALUES(?,'test','198.51.100.7') RETURNING id", Long.class, username);
+        long nextPlayer = createPlayer(reincarnated);
+        jdbc.update("UPDATE players SET dao_name=? WHERE id=?", daoName, nextPlayer);
+    }
+
+    @Test
+    void failedDeathRollsBackEverythingAndSameRevisionCanBeRetried() {
+        jdbc.update("UPDATE players SET hp=1,def=0 WHERE id=?", playerId);
+        ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("atk", 1000).put("spd", 20000);
+        JsonNode initial = start();
+        Map<String, Object> before = player(playerId);
+        List<Map<String, Object>> inventory = inventory(playerId);
+        long messages = jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages", Long.class);
+        jdbc.execute("CREATE FUNCTION reject_death() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''synthetic failure''; RETURN OLD; END'");
+        jdbc.execute("CREATE TRIGGER reject_death BEFORE DELETE ON users FOR EACH ROW EXECUTE FUNCTION reject_death()");
+        try {
+            assertThatThrownBy(() -> act(initial, "ATTACK", null, null)).isInstanceOf(org.springframework.dao.DataAccessException.class);
+            assertThat(player(playerId)).isEqualTo(before);
+            assertThat(inventory(playerId)).isEqualTo(inventory);
+            assertThat(current(playerId)).isEqualTo(initial);
+            assertThat(audits(playerId)).isEmpty();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages", Long.class)).isEqualTo(messages);
+            assertThat(sockets.isDying(playerId)).isFalse();
+        } finally {
+            jdbc.execute("DROP TRIGGER reject_death ON users");
+            jdbc.execute("DROP FUNCTION reject_death()");
+        }
+        JsonNode dead = act(initial, "ATTACK", null, null);
+        assertThat(dead.path("accountDeleted").asBoolean()).isTrue();
+        rooms.afterDeathDelivered(userId, playerId);
+    }
+
+    @Test
+    void explicitlyEnabledGmPermadeathAlsoDeletesGm() {
+        ReflectionTestUtils.setField(deaths, "gmPermadeath", true);
+        jdbc.update("UPDATE users SET role='GM' WHERE id=?", userId);
+        jdbc.update("UPDATE players SET hp=1,def=0 WHERE id=?", playerId);
+        ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("atk", 1000).put("spd", 20000);
+        assertThat(act(start(), "ATTACK", null, null).path("accountDeleted").asBoolean()).isTrue();
+        rooms.afterDeathDelivered(userId, playerId);
     }
 
     @Test
@@ -808,7 +885,9 @@ class BattleFlowIT {
     }
 
     private BattleRoomManager newManager(PlayerAccess playerAccess) {
-        return new BattleRoomManager(jdbc, mapper, playerAccess, items, grants, roll, time, transactionManager);
+        BattleRoomManager manager = new BattleRoomManager(jdbc, mapper, playerAccess, items, grants, roll, time, transactionManager);
+        manager.setDeaths(deaths);
+        return manager;
     }
 
     private JsonNode waitForPotion(JsonNode state, long itemId) {
@@ -1026,7 +1105,9 @@ class BattleFlowIT {
     @Configuration
     @EnableTransactionManagement
     @Import({BattleRoomManager.class, BattleRoll.class, ItemService.class, ExploreService.class,
-            PlayerAccess.class, PlayerStatCalculator.class, ItemGrantService.class})
+            PlayerAccess.class, PlayerStatCalculator.class, ItemGrantService.class, PlayerDeathService.class,
+            com.wangchen.chat.SystemMessageService.class, com.wangchen.battle.ws.OnlineSessionRegistry.class,
+            com.wangchen.idle.StaminaSettings.class})
     static class Config {
         @Bean DataSource dataSource() throws Exception {
             String supplied = System.getenv("TEST_DATABASE_URL");

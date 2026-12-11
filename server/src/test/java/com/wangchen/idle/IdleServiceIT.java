@@ -139,7 +139,7 @@ class IdleServiceIT {
                 VALUES (?, ?, 'WOOD', 'LIANQI_3', 3, 10, 20, 40, 100, ?,
                     120, 120, 80, 80, 14, 8, 12, 'wild_bluestone', ?) RETURNING id
                 """, Long.class, userId, "idle-" + suffix,
-                Timestamp.from(NOW.minusSeconds(650)), Timestamp.from(NOW.minusSeconds(1_000)));
+                Timestamp.from(NOW.minusSeconds(26)), Timestamp.from(NOW.minusSeconds(1_000)));
     }
 
     @AfterAll
@@ -158,7 +158,7 @@ class IdleServiceIT {
         assertThat(first.rewards()).isEqualTo(new IdleResult.Rewards(5_184, 648));
         assertThat(first.deltaSec()).isEqualTo(43_200);
         assertThat(first.stamina()).isEqualTo(42);
-        assertThat(first.staminaUpdatedAt()).isEqualTo(NOW.minusSeconds(50));
+        assertThat(first.staminaUpdatedAt()).isEqualTo(NOW.minusSeconds(2));
         IdleResult repeated = authenticated(service::settle);
         assertThat(repeated.rewards()).isEqualTo(new IdleResult.Rewards(0, 0));
         assertThat(repeated.exp()).isEqualTo(first.exp());
@@ -169,7 +169,7 @@ class IdleServiceIT {
         assertThat(jdbc.queryForObject("SELECT idle_settled_at FROM players WHERE id = ?",
                 Timestamp.class, playerId).toInstant()).isEqualTo(NOW);
         assertThat(jdbc.queryForObject("SELECT stamina_updated_at FROM players WHERE id = ?",
-                Timestamp.class, playerId).toInstant()).isEqualTo(NOW.minusSeconds(50));
+                Timestamp.class, playerId).toInstant()).isEqualTo(NOW.minusSeconds(2));
     }
 
     @Test
@@ -183,8 +183,8 @@ class IdleServiceIT {
         assertThat(next.rewards()).isEqualTo(new IdleResult.Rewards(190, 22));
         assertThat(next.exp()).isEqualTo(320);
         assertThat(next.spiritStones()).isEqualTo(57);
-        assertThat(next.stamina()).isEqualTo(45);
-        assertThat(next.staminaUpdatedAt()).isEqualTo(NOW.plusSeconds(850));
+        assertThat(next.stamina()).isEqualTo(100);
+        assertThat(next.staminaUpdatedAt()).isEqualTo(NOW.plusSeconds(1_000));
         assertThat(auditCount()).isEqualTo(2L);
     }
 

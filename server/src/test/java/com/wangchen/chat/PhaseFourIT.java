@@ -70,6 +70,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest(classes = WangchenApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "wangchen.auth.first-user-gm=false", "wangchen.battle.enabled=true",
+        "wangchen.auth.enforce-single-account-per-ip=false",
         "wangchen.cors.allowed-origins=http://localhost:5173",
         "sa-token.is-concurrent=false", "sa-token.is-share=false"
 })
@@ -92,6 +93,7 @@ class PhaseFourIT {
     @Autowired private BattleRoomManager battles;
     @Autowired private GameDataRegistry gameData;
     @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired private com.wangchen.auth.AuthService authService;
     @LocalServerPort private int port;
     private HttpClient sockets;
     private Account alice;
@@ -135,6 +137,7 @@ class PhaseFourIT {
 
     @AfterEach
     void closeRealConnectionsAndSessions() throws Exception {
+        org.springframework.test.util.ReflectionTestUtils.setField(authService, "enforceSingleAccountPerIp", false);
         Exception failure = null;
         for (PhaseFourWsPeer peer : peers) {
             try { peer.close(); } catch (Exception error) { if (failure == null) failure = error; }
@@ -352,6 +355,69 @@ class PhaseFourIT {
         assertThat(success(get("/api/battle/current", alice))).isEqualTo(secondTurn);
         assertThat(jdbc.queryForObject("SELECT flags->>'activeBattleId' FROM players WHERE id=?",
                 String.class, alice.playerId())).isEqualTo(initial.path("battleId").asText());
+    }
+
+    @Test
+    void enforcedIpDeathReincarnationDeliversTerminalToBothTabsAndObituaryToOtherPlayer() throws Exception {
+        org.springframework.test.util.ReflectionTestUtils.setField(authService, "enforceSingleAccountPerIp", true);
+        jdbc.update("UPDATE users SET registered_ip='127.0.0.1' WHERE id=?", alice.userId());
+        var blocked = post("/api/auth/register", credentials("duplicate_ip_" + UUID.randomUUID().toString().substring(0,8)), null);
+        assertThat(blocked.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(blocked.getBody().path("message").asText()).contains("IP");
+        jdbc.update("UPDATE players SET hp=1,def=0,spd=1,spirit_stones=41 WHERE id=?", alice.playerId());
+        JsonNode initial = json.valueToTree(new TransactionTemplate(transactionManager).execute(status ->
+                battles.start(alice.playerId(), "wild_bluestone", "monster_demon_wolf", gameData.bundle())));
+        PhaseFourWsPeer a = open(alice), tab = open(alice), b = open(bob);
+        a.type("BATTLE_UPDATE"); tab.type("BATTLE_UPDATE");
+        JsonNode death = attack(a, initial, "permanent-death");
+        assertThat(death.path("accountDeleted").asBoolean()).isTrue();
+        assertThat(death.path("deathSummary").path("daoName").asText()).isEqualTo(alice.daoName());
+        assertThat(tab.type("BATTLE_UPDATE").path("payload")).isEqualTo(death);
+        assertThat(b.type("SYSTEM_BROADCAST").path("payload").path("content").asText()).contains("道消身陨", alice.daoName());
+        a.awaitClosedWithCode(4410); tab.awaitClosedWithCode(4410);
+        assertThat(a.frames()).noneMatch(frame -> "ERROR".equals(frame.path("type").asText()));
+        assertThat(tab.frames()).noneMatch(frame -> "ERROR".equals(frame.path("type").asText()));
+        assertThat(get("/api/player/me", alice).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        rejectHandshake(alice.token());
+        for (String table : List.of("player_items","player_region_progress","player_skills"))
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE player_id=?", Long.class, alice.playerId())).isZero();
+        JsonNode ranking = success(get("/api/ranking", bob));
+        assertThat(ranking.path("totalPlayers").asInt()).isEqualTo(1);
+        assertThat(elements(ranking.path("entries"))).noneMatch(row -> row.path("playerId").asLong() == alice.playerId());
+        assertThat(success(post("/api/auth/register", credentials(alice.username()), null)).path("userId").asLong()).isNotEqualTo(alice.userId());
+        JsonNode login = success(post("/api/auth/login", credentials(alice.username()), null));
+        Account reincarnated = new Account(alice.username(), login.path("tokenName").asText(), login.path("tokenValue").asText(),
+                login.path("userId").asLong(),0,alice.daoName());
+        accounts.add(reincarnated);
+        assertThat(success(post("/api/player/create", Map.of("daoName",alice.daoName(),"avatarCode","actor_cultivator_cyan"),reincarnated)).path("daoName").asText()).isEqualTo(alice.daoName());
+        assertThat(audits("PLAYER_DEATH")).isEqualTo(1);
+        b.barrier();
+    }
+
+    @Test
+    void concurrentSameIpRegistrationAllowsExactlyOneAndLoginCanChangeNetwork() throws Exception {
+        org.springframework.test.util.ReflectionTestUtils.setField(authService, "enforceSingleAccountPerIp", true);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        String suffix = UUID.randomUUID().toString().substring(0,8);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var futures = new ArrayList<java.util.concurrent.Future<Integer>>();
+            for (int i=0; i<2; i++) {
+                String username = "iprace" + i + suffix;
+                futures.add(executor.submit(() -> {
+                    start.await();
+                    try { authService.register(username,PASSWORD,"198.51.100.23"); return 200; }
+                    catch (com.wangchen.common.BusinessException error) { return error.getCode(); }
+                }));
+            }
+            start.countDown();
+            assertThat(List.of(futures.get(0).get(15,TimeUnit.SECONDS),futures.get(1).get(15,TimeUnit.SECONDS))).containsExactlyInAnyOrder(200,409);
+        }
+        assertThat(authService.register("other" + suffix,PASSWORD,"198.51.100.24")).containsKey("userId");
+        String username = jdbc.queryForObject("SELECT username FROM users WHERE registered_ip='198.51.100.23'",String.class);
+        // HTTP login comes from loopback: the account remains valid after changing network.
+        JsonNode login = success(post("/api/auth/login",credentials(username),null));
+        accounts.add(new Account(username,login.path("tokenName").asText(),login.path("tokenValue").asText(),login.path("userId").asLong(),0,""));
+        assertThat(jdbc.queryForObject("SELECT last_login_ip FROM users WHERE username=?",String.class,username)).isEqualTo("127.0.0.1");
     }
 
     @Test

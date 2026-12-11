@@ -9,6 +9,9 @@ import com.wangchen.common.TimeProvider;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.skill.CultivationEffects;
 import com.wangchen.idle.IdleService;
+import com.wangchen.idle.StaminaRecovery;
+import com.wangchen.idle.StaminaSettings;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -45,16 +48,26 @@ public class PlayerService {
     private final TimeProvider timeProvider;
     private final GameDataRegistry gameData;
     private final CultivationEffects cultivation;
+    private final StaminaSettings staminaSettings;
     private final SecureRandom random = new SecureRandom();
 
     public PlayerService(PlayerMapper playerMapper, UserMapper userMapper, JdbcTemplate jdbc,
                          TimeProvider timeProvider, GameDataRegistry gameData, CultivationEffects cultivation) {
+        this(playerMapper, userMapper, jdbc, timeProvider, gameData, cultivation,
+                new StaminaSettings(StaminaRecovery.SECONDS_PER_POINT));
+    }
+
+    @Autowired
+    public PlayerService(PlayerMapper playerMapper, UserMapper userMapper, JdbcTemplate jdbc,
+                         TimeProvider timeProvider, GameDataRegistry gameData, CultivationEffects cultivation,
+                         StaminaSettings staminaSettings) {
         this.playerMapper = playerMapper;
         this.userMapper = userMapper;
         this.jdbc = jdbc;
         this.timeProvider = timeProvider;
         this.gameData = gameData;
         this.cultivation = cultivation;
+        this.staminaSettings = staminaSettings;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -177,6 +190,8 @@ public class PlayerService {
         result.put("userId", player.getUserId());
         result.put("daoName", player.getDaoName());
         result.put("avatarCode", player.getAvatarCode());
+        result.put("sectName", player.getSectName());
+        result.put("sectTitle", player.getSectTitle());
         result.put("spiritRoot", player.getSpiritRoot());
         result.put("realmCode", player.getRealmCode());
         result.put("realmOrder", player.getRealmOrder());
@@ -185,6 +200,7 @@ public class PlayerService {
         result.put("stamina", player.getStamina());
         result.put("maxStamina", player.getMaxStamina());
         result.put("staminaUpdatedAt", player.getStaminaUpdatedAt());
+        result.put("staminaRecoverySeconds", staminaSettings.recoverySeconds());
         result.put("hp", player.getHp());
         result.put("maxHp", player.getMaxHp());
         result.put("mp", player.getMp());

@@ -88,9 +88,13 @@ public class CommunitySocketHandler {
         try {
             Object bound = socket.getAttributes().get(WsIdentity.ATTRIBUTE);
             if (!(bound instanceof WsIdentity identity)) { sessions.close(socket, CloseStatus.POLICY_VIOLATION); return false; }
+            // The death transaction/terminal delivery owns this connection until its final frame.
+            if (sessions.isDying(identity.playerId())) return false;
             authenticator.revalidate(identity);
             return true;
         } catch (BusinessException error) {
+            Object bound = socket.getAttributes().get(WsIdentity.ATTRIBUTE);
+            if (bound instanceof WsIdentity identity && sessions.isDying(identity.playerId())) return false;
             try { sessions.send(socket, WsEnvelope.error(null, error.getCode(), error.getMessage())); }
             catch (Exception ignored) { }
             sessions.close(socket, CloseStatus.POLICY_VIOLATION);

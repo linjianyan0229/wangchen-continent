@@ -20,4 +20,10 @@ public interface UserMapper extends BaseMapper<UserEntity> {
 
     @Select("SELECT id FROM users WHERE id = #{userId} FOR UPDATE")
     Long lockById(@Param("userId") long userId);
+
+    @Select("SELECT EXISTS(SELECT 1 FROM users WHERE registered_ip=#{ip})")
+    boolean existsRegisteredIp(@Param("ip") String ip);
+
+    @Update("UPDATE users SET last_login_ip=#{ip} WHERE id=#{userId} AND status=1")
+    int updateLoginIp(@Param("userId") long userId, @Param("ip") String ip);
 }

@@ -1,4 +1,4 @@
-import type { IdleResult } from './api/contracts'
+import type { IdleResult, ApiSchema } from './api/contracts'
 export type { IdleResult } from './api/contracts'
 
 export interface Stats { maxHp: number; maxMp: number; atk: number; def: number; spd: number }
@@ -13,7 +13,9 @@ export interface OwnedItem { id: number; itemCode: string; category: string; qua
 export interface OwnedSkill { id: number; skillCode: string; level: number; proficiency: number; isMainCultivation: boolean; combatSlot: number | null }
 type PlayerIdleFields = Pick<IdleResult, 'exp' | 'spiritStones' | 'stamina' | 'maxStamina' | 'staminaUpdatedAt' | 'idleRegionCode' | 'idleSettledAt'>
   & Partial<Pick<IdleResult, 'idleExpPerSec' | 'idleStonesPerSec' | 'maxOfflineSeconds'>>
-export interface Player extends Stats, PlayerIdleFields { id: number; daoName: string; avatarCode: string; spiritRoot: string; realmCode: string; realmOrder: number; hp: number; mp: number; items: OwnedItem[]; skills: OwnedSkill[]; unlockedRegions: Region[] }
+export interface Player extends Stats, PlayerIdleFields { id: number; daoName: string; avatarCode: string; spiritRoot: string; realmCode: string; realmOrder: number; hp: number; mp: number; staminaRecoverySeconds: number; sectName: string; sectTitle: string; items: OwnedItem[]; skills: OwnedSkill[]; unlockedRegions: Region[] }
+export type RankingEntry = Required<ApiSchema<'RankingEntry'>>
+export type RankingResult = Omit<Required<ApiSchema<'RankingResponse'>>, 'myRank' | 'entries'> & { myRank: RankingEntry | null; entries: RankingEntry[] }
 export interface BreakthroughPreview { currentRealm: Realm; nextRealm: Realm | null; expRequired: number; baseRate: number; pillBonus: number; pillsOwned: number; ready: boolean; failureExpLoss: number; stats: Stats | null }
 export interface BreakthroughResult { success: boolean; message: string; realmCode: string; expLost: number; expSpent: number; pillsUsed: number; successRate: number; unlockedRegions: { code: string; name: string }[]; player: Player }
 export interface MessageResult { message: string }

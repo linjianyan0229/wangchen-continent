@@ -13,21 +13,23 @@ import java.util.Map;
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AuthService authService;
+    private final ClientIpResolver ips;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, ClientIpResolver ips) {
         this.authService = authService;
+        this.ips = ips;
     }
 
     @SaIgnore
     @PostMapping("/register")
-    public ApiResponse<Map<String, Object>> register(@RequestBody Credentials request) {
-        return ApiResponse.ok(authService.register(request.username(), request.password()));
+    public ApiResponse<Map<String, Object>> register(@RequestBody Credentials request, jakarta.servlet.http.HttpServletRequest http) {
+        return ApiResponse.ok(authService.register(request.username(), request.password(), ips.resolve(http)));
     }
 
     @SaIgnore
     @PostMapping("/login")
-    public ApiResponse<Map<String, Object>> login(@RequestBody Credentials request) {
-        return ApiResponse.ok(authService.login(request.username(), request.password()));
+    public ApiResponse<Map<String, Object>> login(@RequestBody Credentials request, jakarta.servlet.http.HttpServletRequest http) {
+        return ApiResponse.ok(authService.login(request.username(), request.password(), ips.resolve(http)));
     }
 
     @PostMapping("/logout")

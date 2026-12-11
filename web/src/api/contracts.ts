@@ -19,11 +19,15 @@ type ExpandParameters<Path extends string> = Path extends `${infer Prefix}{${str
 type RuntimePath<Path extends string> = Path extends `/api${infer Rest}` ? ExpandParameters<Rest> : never
 
 /** Keep the existing transport and inferred GET/POST behavior, but check REST paths and request keys. */
-export type ApiArguments = {
+type GeneratedApiArguments = {
   [Path in keyof paths]: paths[Path] extends { post: unknown }
     ? [path: RuntimePath<Path>, body: ApiRequestBody<Path>]
     : paths[Path] extends { get: unknown } ? [path: RuntimePath<Path>] : never
 }[keyof paths]
+
+// Query strings extend the generated ranking route; request bodies remain generated.
+export type ApiArguments = GeneratedApiArguments
+  | [path: `/ranking?limit=${number}`]
 
 export type IdleResult = Omit<Required<NonNullable<ApiResponseData<'/api/idle/settle', 'post'>>>, 'rewards'> & {
   rewards: Required<ApiSchema<'Rewards'>>

@@ -78,6 +78,21 @@
         },
         "type": "object"
       },
+      "ApiResponseRankingResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RankingResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseVoid": {
         "properties": {
           "code": {
@@ -174,6 +189,21 @@
           "stamina": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "GmPlayerSectRequest": {
+        "properties": {
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sectName": {
+            "type": "string"
+          },
+          "sectTitle": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -291,6 +321,67 @@
         },
         "type": "object"
       },
+      "RankingEntry": {
+        "properties": {
+          "avatarCode": {
+            "type": "string"
+          },
+          "daoName": {
+            "type": "string"
+          },
+          "exp": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rank": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "realmCode": {
+            "type": "string"
+          },
+          "realmName": {
+            "type": "string"
+          },
+          "realmOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sectName": {
+            "type": "string"
+          },
+          "sectTitle": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RankingResponse": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RankingEntry"
+            },
+            "type": "array"
+          },
+          "myRank": {
+            "$ref": "#/components/schemas/RankingEntry"
+          },
+          "totalPlayers": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Request": {
         "properties": {
           "pillCount": {
@@ -349,9 +440,9 @@
     }
   },
   "info": {
-    "description": "Phase 1：静态配置、账号注册登录与创角。先登录，复制 tokenValue 到 Authorize 的 satoken 字段。",
+    "description": "修仙冒险、战斗、天骄榜、聊天与管理接口。先登录，复制 tokenValue 到 Authorize 的 satoken 字段。",
     "title": "望尘大陆 API",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -658,6 +749,36 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GmGrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "gm-controller"
+        ]
+      }
+    },
+    "/api/gm/player-sect": {
+      "post": {
+        "operationId": "playerSect",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GmPlayerSectRequest"
               }
             }
           },
@@ -1089,6 +1210,38 @@
         },
         "tags": [
           "player-controller"
+        ]
+      }
+    },
+    "/api/ranking": {
+      "get": {
+        "operationId": "ranking",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRankingResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ranking-controller"
         ]
       }
     },

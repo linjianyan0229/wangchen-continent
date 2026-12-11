@@ -12,6 +12,8 @@ import java.util.Map;
 
 @TableName(value = "players", autoResultMap = true)
 public class PlayerEntity {
+    public static final String DEFAULT_SECT_NAME = "散修";
+    public static final String DEFAULT_SECT_TITLE = "无门无派";
     @TableId(type = IdType.AUTO)
     private Long id;
     @TableField("user_id")
@@ -20,6 +22,10 @@ public class PlayerEntity {
     private String daoName;
     @TableField("avatar_code")
     private String avatarCode;
+    @TableField("sect_name")
+    private String sectName = DEFAULT_SECT_NAME;
+    @TableField("sect_title")
+    private String sectTitle = DEFAULT_SECT_TITLE;
     @TableField("spirit_root")
     private String spiritRoot;
     @TableField("realm_code")
@@ -64,6 +70,10 @@ public class PlayerEntity {
     public void setDaoName(String daoName) { this.daoName = daoName; }
     public String getAvatarCode() { return avatarCode; }
     public void setAvatarCode(String avatarCode) { this.avatarCode = avatarCode; }
+    public String getSectName() { return sectName; }
+    public void setSectName(String sectName) { this.sectName = sectName; }
+    public String getSectTitle() { return sectTitle; }
+    public void setSectTitle(String sectTitle) { this.sectTitle = sectTitle; }
     public String getSpiritRoot() { return spiritRoot; }
     public void setSpiritRoot(String spiritRoot) { this.spiritRoot = spiritRoot; }
     public String getRealmCode() { return realmCode; }

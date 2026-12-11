@@ -112,7 +112,16 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                             throw badRequest("expectedRevision 必须是非负的 64 位整数");
                         }
                         Object result = battles.action(identity.playerId(), payload);
-                        broadcast(identity.playerId(), WsEnvelope.of("BATTLE_UPDATE", reqId, result));
+                        boolean deleted = result instanceof java.util.Map<?, ?> state
+                                && Boolean.TRUE.equals(state.get("accountDeleted"));
+                        if (deleted) {
+                            try {
+                                TextMessage frame = sessions.encode(WsEnvelope.of("BATTLE_UPDATE", reqId, result));
+                                // Already-bound identities get exactly the committed terminal frame.
+                                // Revalidation now would reject their just-deleted database row.
+                                for (WebSocketSession target : sessions.connections(identity.playerId())) sessions.send(target, frame);
+                            } finally { battles.afterDeathDelivered(identity.userId(), identity.playerId()); }
+                        } else broadcast(identity.playerId(), WsEnvelope.of("BATTLE_UPDATE", reqId, result));
                     }
                     default -> throw badRequest("不支持的消息类型");
                 }

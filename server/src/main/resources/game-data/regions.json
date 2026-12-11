@@ -6,7 +6,7 @@
     "requiredRealmOrder": 1,
     "idleExpPerSec": 0.12,
     "idleStonesPerSec": 0.015,
-    "exploreStaminaCost": 5,
+    "exploreStaminaCost": 1,
     "background": "scenes/scene-explore-wild.webp",
     "teamUnlockRule": null,
     "description": "青石铺就的山野古道，灵草与低阶妖兽并存。"
@@ -18,8 +18,8 @@
     "requiredRealmOrder": 3,
     "idleExpPerSec": 0.19,
     "idleStonesPerSec": 0.022,
-    "exploreStaminaCost": 6,
-    "background": "scenes/scene-explore-wild.webp",
+    "exploreStaminaCost": 1,
+    "background": "scenes/scene-mist-bamboo.webp",
     "teamUnlockRule": null,
     "description": "常年雾锁的竹海，灵气充沛，石傀与山精出没。"
   },
@@ -30,8 +30,8 @@
     "requiredRealmOrder": 5,
     "idleExpPerSec": 0.28,
     "idleStonesPerSec": 0.032,
-    "exploreStaminaCost": 8,
-    "background": "scenes/scene-explore-wild.webp",
+    "exploreStaminaCost": 1,
+    "background": "scenes/scene-crimson-ridge.webp",
     "teamUnlockRule": null,
     "description": "赤岩间残留地火灵脉，筑基修士方可安然历练。"
   },
@@ -42,8 +42,8 @@
     "requiredRealmOrder": 4,
     "idleExpPerSec": 0,
     "idleStonesPerSec": 0,
-    "exploreStaminaCost": 12,
-    "background": "scenes/scene-explore-wild.webp",
+    "exploreStaminaCost": 1,
+    "background": "scenes/scene-secret-sword-tomb.webp",
     "teamUnlockRule": {
       "minTeamSize": 2,
       "unlockMode": "PERMANENT"

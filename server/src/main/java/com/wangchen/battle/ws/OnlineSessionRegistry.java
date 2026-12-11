@@ -16,8 +16,17 @@ public class OnlineSessionRegistry {
     private final ConcurrentHashMap<Long, ConcurrentHashMap<String, WebSocketSession>> players =
             new ConcurrentHashMap<>();
     private final ObjectMapper json;
+    private final java.util.Set<Long> dying = ConcurrentHashMap.newKeySet();
 
     public OnlineSessionRegistry(ObjectMapper json) { this.json = json; }
+
+    public void beginDeath(long playerId) { dying.add(playerId); }
+    public void cancelDeath(long playerId) { dying.remove(playerId); }
+    public boolean isDying(long playerId) { return dying.contains(playerId); }
+    public void finishDeath(long playerId) {
+        for (WebSocketSession socket : connections(playerId)) close(socket, new CloseStatus(4410, "PLAYER_DEAD"));
+        dying.remove(playerId);
+    }
 
     void register(WsIdentity identity, WebSocketSession session) {
         session.setTextMessageSizeLimit(GameWebSocketHandler.MAX_TEXT_BYTES);
@@ -68,7 +77,8 @@ public class OnlineSessionRegistry {
                 remove(session);
                 return;
             }
-            safe.sendMessage(message);
+            // Serialize transport writes too: a terminal frame must finish before close.
+            synchronized (safe) { safe.sendMessage(message); }
         } catch (IOException | RuntimeException exception) {
             close(session, CloseStatus.SERVER_ERROR);
         }

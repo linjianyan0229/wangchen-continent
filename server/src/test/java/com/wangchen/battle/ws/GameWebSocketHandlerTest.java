@@ -317,6 +317,31 @@ class GameWebSocketHandlerTest {
         return peer;
     }
 
+    @Test
+    void committedDeathReachesEveryBoundTabBeforeCleanupWithoutRevalidatingDeletedAccount() throws Exception {
+        Peer first = connect("death-a", 42);
+        Peer second = connect("death-b", 42);
+        Peer observer = connect("alive", 77);
+        when(battles.action(eq(42L), any())).thenAnswer(call -> {
+            doThrow(new BusinessException(40100, "账号已删除")).when(auth).revalidate(any());
+            return Map.of("status", "DEFEAT", "accountDeleted", true, "deathSummary", Map.of("daoName", "归尘"));
+        });
+        doAnswer(call -> {
+            assertThat(first.last().path("payload").path("accountDeleted").asBoolean()).isTrue();
+            assertThat(second.last().path("payload").path("accountDeleted").asBoolean()).isTrue();
+            registry.finishDeath(42);
+            return null;
+        }).when(battles).afterDeathDelivered(1042, 42);
+        text(first, action("last-turn"));
+        assertThat(first.messages).hasSize(1);
+        assertThat(second.messages).hasSize(1);
+        assertThat(observer.messages).isEmpty();
+        verify(auth, never()).revalidate(any());
+        verify(first.socket).close(new CloseStatus(4410, "PLAYER_DEAD"));
+        verify(second.socket).close(new CloseStatus(4410, "PLAYER_DEAD"));
+        assertThat(registry.connections(42)).isEmpty();
+    }
+
     private Peer peer(String id, long playerId) throws Exception {
         WebSocketSession socket = mock(WebSocketSession.class);
         WsIdentity identity = new WsIdentity("token-" + id, playerId + 1000, playerId);

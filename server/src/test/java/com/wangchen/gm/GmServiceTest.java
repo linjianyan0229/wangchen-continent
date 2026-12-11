@@ -7,6 +7,7 @@ import com.wangchen.common.BusinessException;
 import com.wangchen.common.TimeProvider;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.item.ItemGrantService;
+import com.wangchen.idle.StaminaSettings;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerEntity;
 import java.sql.Timestamp;
@@ -60,7 +61,7 @@ class GmServiceTest {
         player.setSpiritStones(20L);
         player.setStamina(95);
         player.setMaxStamina(100);
-        player.setStaminaUpdatedAt(NOW.minusSeconds(650));
+        player.setStaminaUpdatedAt(NOW.minusSeconds(26));
         when(access.lockPlayer(TARGET)).thenReturn(player);
         registry = spy(new GameDataRegistry(mapper, new DefaultResourceLoader()));
         registry.initialize();
@@ -70,6 +71,65 @@ class GmServiceTest {
 
     @AfterEach
     void closeLogin() { login.close(); }
+
+    @Test
+    void sectUpdateTrimsUnicodeAndAuditsBeforeAndAfterWithOperator() throws Exception {
+        player.setSectName("旧宗门");
+        player.setSectTitle("旧身份");
+        assertThat(service.playerSect(new GmPlayerSectRequest(TARGET, "　青云宗　", " 内门弟子 ")))
+                .containsEntry("sectName", "青云宗").containsEntry("sectTitle", "内门弟子");
+        verify(access).lockPlayer(TARGET);
+        assertThat(updates.getFirst()).containsExactly(updates.getFirst()[0], "青云宗", "内门弟子", TARGET, 99L);
+        JsonNode audit = mapper.readTree((String) updates.getLast()[2]).get(0);
+        assertThat(audit.path("actorUserId").asLong()).isEqualTo(ACTOR);
+        assertThat(audit.path("action").asText()).isEqualTo("PLAYER_SECT");
+        assertThat(audit.path("before").path("sectName").asText()).isEqualTo("旧宗门");
+        assertThat(audit.path("after").path("sectTitle").asText()).isEqualTo("内门弟子");
+    }
+
+    @Test
+    void blankOrNullSectFieldsResetIndependentlyAndSupplementaryUnicodeCountsAsOneCharacter() {
+        assertThat(service.playerSect(new GmPlayerSectRequest(TARGET, "　 ", null)))
+                .containsEntry("sectName", "散修").containsEntry("sectTitle", "无门无派");
+        assertThat(service.playerSect(new GmPlayerSectRequest(TARGET, "𠀀".repeat(16), "𠀀".repeat(12))))
+                .containsEntry("sectName", "𠀀".repeat(16)).containsEntry("sectTitle", "𠀀".repeat(12));
+    }
+
+    @Test
+    void rejectsInvalidSectLengthControlsAndPlayerIdsBeforeLockOrMutation() {
+        for (var request : List.of(new GmPlayerSectRequest(0, "青云宗", "弟子"),
+                new GmPlayerSectRequest(TARGET, "𠀀".repeat(17), "弟子"),
+                new GmPlayerSectRequest(TARGET, "青云宗", "𠀀".repeat(13)),
+                new GmPlayerSectRequest(TARGET, "青\n云", "弟子"),
+                new GmPlayerSectRequest(TARGET, "青云宗", "弟\u0000子"))) {
+            assertStatus(400, () -> service.playerSect(request));
+        }
+        assertStatus(400, () -> service.playerSect(null));
+        verifyNoInteractions(access);
+        assertThat(updates).isEmpty();
+    }
+
+    @Test
+    void sectRequiresFreshGmRoleAndDetectsChangedTarget() {
+        when(jdbc.queryForList("SELECT status, role FROM users WHERE id = ?", ACTOR))
+                .thenReturn(List.of(Map.of("status", 1, "role", "PLAYER")));
+        assertStatus(403, () -> service.playerSect(new GmPlayerSectRequest(TARGET, "青云宗", "弟子")));
+        verifyNoInteractions(access);
+        when(jdbc.queryForList("SELECT status, role FROM users WHERE id = ?", ACTOR))
+                .thenReturn(List.of(Map.of("status", 1, "role", "GM")));
+        when(jdbc.update(contains("UPDATE players"), any(Object[].class))).thenReturn(0);
+        assertStatus(409, () -> service.playerSect(new GmPlayerSectRequest(TARGET, "青云宗", "弟子")));
+        assertThat(updates).isEmpty();
+    }
+
+    @Test
+    void staminaGrantUsesInjectedRecoveryInterval() {
+        service = new GmService(jdbc, access, items, registry, mapper, time, new StaminaSettings(7));
+        player.setStamina(10);
+        service.grant(request(1L, null, 1, null, null));
+        assertThat(updates.getFirst()[3]).isEqualTo(14);
+        assertThat(updates.getFirst()[4]).isEqualTo(Timestamp.from(NOW.minusSeconds(5)));
+    }
 
     @Test
     void grantUsesTargetLockAndDatabaseRoleAndAuditsActualCappedResources() throws Exception {
@@ -115,7 +175,7 @@ class GmServiceTest {
         assertThat(updates.getFirst()[1]).isEqualTo(1_000_000_010L);
         assertThat(updates.getFirst()[2]).isEqualTo(1_000_000_020L);
         assertThat(updates.getFirst()[3]).isEqualTo(97);
-        assertThat(updates.getFirst()[4]).isEqualTo(Timestamp.from(NOW.minusSeconds(50)));
+        assertThat(updates.getFirst()[4]).isEqualTo(Timestamp.from(NOW.minusSeconds(2)));
         verify(items).grant(TARGET, "elixir_hp_small", 100, NOW);
     }
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Read-only QA for 27 assets, flood-fill safety and source-specific details.
+"""Read-only QA for 38 assets, flood-fill safety and source-specific details.
 
 Run after slice_pixel_assets.py using .local/pixel-venv/Scripts/python.exe.
 --report writes an optional JSON report; --preview-dir writes inspection PNGs.
 Neither option changes public assets. Font verification is separate:
 scripts/install_pixel_font.py --verify-only (requires fonttools[woff]).
+Use --scene-resample lanczos when verifying a matching optional Lanczos build.
 """
 from __future__ import annotations
 
@@ -28,6 +29,16 @@ DARK_DETAIL_PATCHES = {
     3: ((470, 485), (464, 497), (479, 506), (464, 518)),
     4: ((450, 350), (470, 370), (440, 405)),
 }
+# Coordinates are relative to each 448x756 meditation cell. These 3x3
+# patches were reviewed in the JPEG; tolerance 28 destroys them.
+MEDITATE_DARK_DETAIL_PATCHES = {
+    0: ((235, 265), (285, 525), (260, 540), (200, 550)),
+    1: ((260, 265), (180, 325), (300, 390)),
+    2: ((80, 420), (140, 460), (240, 475), (285, 490)),
+}
+MEDITATE_SOURCE_BOUNDS = (
+    (89, 200, 439, 558), (52, 207, 396, 557), (23, 199, 359, 560),
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -57,6 +68,19 @@ def verify_flood_safety() -> None:
         gradient.putpixel((x, 16), (21 + 3 * x, 27 + 3 * x, 34 + 3 * x))
     stable = slicer.remove_external_background(gradient, 28, trim=False)
     require(stable.getpixel((14, 16))[3] == 255, "Flood-fill drifted beyond its fixed corner seeds")
+    # JPEG speck cleanup must retain diagonally attached dark pixels and
+    # enclosed details, clearing only tiny detached exterior flecks.
+    specks = Image.new("RGB", (48, 48), bg)
+    draw = ImageDraw.Draw(specks)
+    draw.rectangle((10, 10, 37, 37), fill=(90, 120, 140))
+    draw.rectangle((16, 16, 31, 31), fill=bg)
+    for point in ((3, 3), (9, 9), (22, 22)):
+        specks.putpixel(point, (20, 20, 22))
+    cleaned = slicer.remove_external_background(
+        specks, 8, trim=False, clear_external_specks=True)
+    require(cleaned.getpixel((3, 3))[3] == 0, "Exterior JPEG speck survived")
+    require(cleaned.getpixel((9, 9))[3] == 255, "Diagonal silhouette detail was removed")
+    require(cleaned.getpixel((22, 22))[3] == 255, "Enclosed dark speck was removed")
 
 
 def connected_border_transparency(alpha: Image.Image) -> int:
@@ -90,8 +114,8 @@ def connected_border_transparency(alpha: Image.Image) -> int:
     return count
 
 
-def verify_source_actors(source: Path, output: Path) -> dict:
-    atlas = slicer.load_rgb(source / "sprites/sprites-actors-2x3.jpg", (2048, 2048))
+def verify_source_actors(sources: dict[str, Image.Image], output: Path) -> dict:
+    atlas = sources["sprites/sprites-actors-2x3.jpg"]
     checks = {}
     for index, name in enumerate(slicer.ACTOR_NAMES):
         cell = slicer.actor_cell(atlas, index)
@@ -133,14 +157,97 @@ def verify_source_actors(source: Path, output: Path) -> dict:
     return checks
 
 
+def verify_meditating_actors(sources: dict[str, Image.Image], output: Path) -> dict:
+    atlas = sources["sprites/sprites-actors-meditate-1x3.jpg"]
+    checks = {}
+    for index, name in enumerate(slicer.MEDITATE_ACTOR_NAMES):
+        cell = slicer.grid_cell(atlas, 1, 3, index)
+        raw = slicer.remove_external_background(
+            cell, slicer.MEDITATE_TOLERANCE_CAPS[index],
+            trim=False, clear_external_specks=True)
+        alpha = raw.getchannel("A")
+        bounds = alpha.getbbox()
+        require(bounds == MEDITATE_SOURCE_BOUNDS[index],
+                f"{name}: clipped silhouette or residual source margin: {bounds}")
+        for x, y in MEDITATE_DARK_DETAIL_PATCHES[index]:
+            box = (x - 1, y - 1, x + 2, y + 2)
+            require(alpha.crop(box).getextrema() == (255, 255),
+                    f"{name}: damaged dark hair/boots/robe at {x},{y}")
+            require(raw.crop(box).convert("RGB").tobytes() == cell.crop(box).tobytes(),
+                    f"{name}: recolored dark detail at {x},{y}")
+        # Inspect the entire source perimeter, not just four transparent corners.
+        for edge in ((0, 0, cell.width, 1), (0, cell.height - 1, cell.width, cell.height),
+                     (0, 0, 1, cell.height), (cell.width - 1, 0, cell.width, cell.height)):
+            require(alpha.crop(edge).getextrema() == (0, 0),
+                    f"{name}: residual background at source cell edge")
+        expected = slicer.fit_canvas(raw.crop(bounds), slicer.ACTOR_SIZE, bottom=True)
+        with Image.open(output / "actors" / f"{name}.png") as actual:
+            require(actual.convert("RGBA").tobytes() == expected.tobytes(),
+                    f"{name}: saved sprite differs from reviewed source pixels")
+        checks[name] = {
+            "rgb_tolerance": slicer.MEDITATE_TOLERANCE_CAPS[index],
+            "source_crop_size": list(cell.size), "source_alpha_bbox": list(bounds),
+            "protected_dark_patches": len(MEDITATE_DARK_DETAIL_PATCHES[index]),
+        }
+    return checks
+
+
+def verify_icons_and_scenes(sources: dict[str, Image.Image], output: Path,
+                           scene_resample: str) -> None:
+    for source_name, rows, columns, names in (
+        ("sprites/sprites-icons-4x4.jpg", 4, 4, slicer.ICON_NAMES),
+        ("sprites/sprites-icons-extra-2x2.jpg", 2, 2, slicer.EXTRA_ICON_NAMES),
+    ):
+        for index, name in enumerate(names):
+            expected = slicer.trim_icon_margin(
+                slicer.grid_cell(sources[source_name], rows, columns, index)
+            ).resize(slicer.ICON_SIZE, Image.Resampling.NEAREST)
+            with Image.open(output / "icons" / f"{name}.png") as actual:
+                require(actual.convert("RGB").tobytes() == expected.tobytes(),
+                        f"{name}: wrong atlas row/column, frame trim or resampling")
+    resample = Image.Resampling.NEAREST if scene_resample == "nearest" else Image.Resampling.LANCZOS
+    for name in slicer.SCENE_NAMES:
+        expected = sources[f"scenes/{name}.jpg"].resize(slicer.SCENE_SIZE, resample)
+        with Image.open(output / "scenes" / f"{name}.webp") as actual:
+            require(actual.convert("RGB").tobytes() == expected.tobytes(),
+                    f"{name}: wrong scene, resampling or non-lossless WebP")
+
+
+def verify_bindings(data_dir: Path, output: Path) -> dict:
+    regions = json.loads((data_dir / "regions.json").read_text(encoding="utf-8"))
+    items = json.loads((data_dir / "items.json").read_text(encoding="utf-8"))
+    expected_regions = {
+        "wild_bluestone": "scenes/scene-explore-wild.webp",
+        "mist_bamboo": "scenes/scene-mist-bamboo.webp",
+        "crimson_ridge": "scenes/scene-crimson-ridge.webp",
+        "secret_sword_tomb": "scenes/scene-secret-sword-tomb.webp",
+    }
+    expected_items = {
+        "elixir_minor_tonic": "icon_elixir_tonic.png",
+        "book_azure_cultivation": "icon_book_azure.png",
+        "book_thunder_skill": "icon_book_thunder.png",
+    }
+    by_region = {entry["code"]: entry for entry in regions}
+    by_item = {entry["code"]: entry for entry in items}
+    for code, background in expected_regions.items():
+        entry = by_region.get(code, {})
+        require(entry.get("background") == background, f"{code}: wrong background binding")
+        require(entry.get("exploreStaminaCost") == 1, f"{code}: exploreStaminaCost must be 1")
+        require((output / background).is_file(), f"{code}: missing bound background {background}")
+    for code, icon in expected_items.items():
+        require(by_item.get(code, {}).get("icon") == icon, f"{code}: wrong icon binding")
+        require((output / "icons" / icon).is_file(), f"{code}: missing bound icon {icon}")
+    return {"regions": expected_regions, "items": expected_items, "exploreStaminaCost": 1}
+
+
 def preview_assets(output: Path, folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     for ground in ("checker", "light", "dark"):
         color = {"checker": (120, 140, 145), "light": (222, 214, 189),
                  "dark": (31, 43, 47)}[ground]
-        canvas = Image.new("RGB", (1536, 1080), color)
+        canvas = Image.new("RGB", (1536, 1620), color)
         draw = ImageDraw.Draw(canvas)
-        for index, name in enumerate(slicer.ACTOR_NAMES):
+        for index, name in enumerate(slicer.ACTOR_NAMES + slicer.MEDITATE_ACTOR_NAMES):
             x, y = index % 3 * 512, index // 3 * 540
             if ground == "checker":
                 for yy in range(y, y + 512, 16):
@@ -152,9 +259,9 @@ def preview_assets(output: Path, folder: Path) -> None:
                 canvas.paste(enlarged, (x, y), enlarged)
             draw.text((x + 4, y + 518), name, fill="white")
         canvas.save(folder / f"actors-{ground}.png")
-    icons = Image.new("RGB", (768, 864), (35, 45, 48))
+    icons = Image.new("RGB", (768, 1080), (35, 45, 48))
     draw = ImageDraw.Draw(icons)
-    for index, name in enumerate(slicer.ICON_NAMES):
+    for index, name in enumerate(slicer.ICON_NAMES + slicer.EXTRA_ICON_NAMES):
         x, y = index % 4 * 192, index // 4 * 216
         with Image.open(output / "icons" / f"{name}.png") as icon:
             icons.paste(icon.resize((192, 192), Image.Resampling.NEAREST), (x, y))
@@ -168,20 +275,31 @@ def preview_assets(output: Path, folder: Path) -> None:
             avatars.paste(enlarged, (index * 192, 0), enlarged)
         ImageDraw.Draw(avatars).text((index * 192 + 2, 196), name, fill="white")
     avatars.save(folder / "avatars.png")
-    scenes = Image.new("RGB", (1280, 1440))
+    scenes = Image.new("RGB", (1280, 1140), (35, 45, 48))
     for index, name in enumerate(slicer.SCENE_NAMES):
         with Image.open(output / "scenes" / f"{name}.webp") as scene:
-            scenes.paste(scene.convert("RGB"), (0, index * 720))
+            x, y = index % 2 * 640, index // 2 * 380
+            scenes.paste(scene.convert("RGB").resize((640, 360), Image.Resampling.NEAREST), (x, y))
+            ImageDraw.Draw(scenes).text((x + 3, y + 362), name, fill="white")
     scenes.save(folder / "scenes.png")
+    # Placement reference uses the existing 1280x720 cave: bottom center of
+    # the actor at (794, 520), about 62%/72.2%, with a 176px square canvas.
+    for name in slicer.MEDITATE_ACTOR_NAMES:
+        with Image.open(output / "scenes/scene-cave-idle.webp") as scene:
+            cave = scene.convert("RGBA")
+        with Image.open(output / "actors" / f"{name}.png") as sprite:
+            actor = sprite.resize((176, 176), Image.Resampling.NEAREST)
+            cave.alpha_composite(actor, (794 - 88, 520 - 176))
+        cave.convert("RGB").save(folder / f"cave-{name}.png")
 
 
-def verify(source: Path, output: Path) -> dict:
+def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "nearest") -> dict:
+    sources = slicer.load_sources(source)
     verify_flood_safety()
-    specs = [(f"scenes/{n}.webp", slicer.SCENE_SIZE, False) for n in slicer.SCENE_NAMES]
-    specs += [(f"icons/{n}.png", slicer.ICON_SIZE, False) for n in slicer.ICON_NAMES]
-    specs += [(f"actors/{n}.png", slicer.ACTOR_SIZE, True) for n in slicer.ACTOR_NAMES]
-    specs += [(f"actors/{n.replace('actor_', 'avatar_', 1)}.png", slicer.AVATAR_SIZE, True)
-              for n in slicer.ACTOR_NAMES[:3]]
+    specs = slicer.asset_specs()
+    missing = [name for name, _, _ in specs if not (output / name).is_file()]
+    require(not missing, "Missing output image(s): " + ", ".join(missing)
+            + "; run scripts/slice_pixel_assets.py first")
     files = []
     for name, size, transparent in specs:
         path = output / name
@@ -210,32 +328,51 @@ def verify(source: Path, output: Path) -> dict:
                          border_connected_transparent_pixels=outer, hidden_rgb_zero=True)
         files.append(entry)
         print(f"PASS {name}: {size[0]}x{size[1]}, {entry['bytes']:,} bytes; {status}")
-    actor_checks = verify_source_actors(source, output)
-    return {"passed": True, "counts": {"scenes": 2, "icons": 16, "actors": 6, "avatars": 3},
+    actor_checks = verify_source_actors(sources, output)
+    meditate_checks = verify_meditating_actors(sources, output)
+    verify_icons_and_scenes(sources, output, scene_resample)
+    bindings = verify_bindings(data_dir, output)
+    return {"passed": True,
+            "counts": {"scenes": len(slicer.SCENE_NAMES),
+                       "icons": len(slicer.ICON_NAMES + slicer.EXTRA_ICON_NAMES),
+                       "actors": len(slicer.ACTOR_NAMES + slicer.MEDITATE_ACTOR_NAMES),
+                       "avatars": len(slicer.PORTRAIT_FOCUS_X)},
             "total_bytes": sum(f["bytes"] for f in files),
             "checks": ["file format and size", "binary alpha", "transparent corners",
                        "bottom centered actors", "zero hidden RGB", "no opaque rectangular bands",
                        "border-connected transparency", "source crop boundaries",
                        "protected dark detail patches", "complete wolf tail",
-                       "synthetic enclosed dark detail and fixed-seed flood tests"],
-            "actor_source_checks": actor_checks, "files": files}
+                       "synthetic enclosed dark detail and fixed-seed flood tests",
+                       "exterior speck cleanup preserves diagonal/enclosed details",
+                       "exact icon grid mapping and decorative frames",
+                       "lossless scene pixels", "item and region bindings; four region costs = 1"],
+            "actor_source_checks": actor_checks, "meditate_source_checks": meditate_checks,
+            "bindings": bindings, "scene_resample": scene_resample,
+            "sources": [{"path": name, "size": list(size),
+                         "sha256": sha256((source / name).read_bytes()).hexdigest()}
+                        for name, size in slicer.SOURCE_SPECS],
+            "files": files}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-dir", type=Path, default=slicer.REPO_ROOT / "assets/pixel")
     parser.add_argument("--output-dir", type=Path, default=slicer.REPO_ROOT / "web/public/assets")
+    parser.add_argument("--data-dir", type=Path,
+                        default=slicer.REPO_ROOT / "server/src/main/resources/game-data")
+    parser.add_argument("--scene-resample", choices=("nearest", "lanczos"), default="nearest")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--preview-dir", type=Path)
     args = parser.parse_args()
     try:
-        report = verify(args.source_dir, args.output_dir)
+        report = verify(args.source_dir, args.output_dir, args.data_dir, args.scene_resample)
         if args.report:
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if args.preview_dir:
             preview_assets(args.output_dir, args.preview_dir)
-        print(f"Verified 27 assets, {report['total_bytes']:,} bytes; flood safety and dark detail regressions passed")
+        print(f"Verified {len(report['files'])} assets, {report['total_bytes']:,} bytes; "
+              "flood safety, dark detail regressions and data bindings passed")
     except (OSError, ValueError) as error:
         print(f"Asset verification failed: {error}", file=sys.stderr)
         return 1
@@ -243,6 +380,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     raise SystemExit(main())

@@ -66,7 +66,7 @@ class IdleControllerTest {
 
     private static IdleResult result() {
         Instant now = Instant.parse("2026-12-10T12:00:00Z");
-        return new IdleResult(42, 130, 35, "mist_bamboo", now, 42, 100, now.minusSeconds(50),
+        return new IdleResult(42, 130, 35, "mist_bamboo", now, 42, 100, now.minusSeconds(2),
                 "wild_bluestone", 1_000, 43_200, new BigDecimal("0.19"),
                 new BigDecimal("0.022"), new IdleResult.Rewards(120, 15));
     }

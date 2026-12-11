@@ -18,6 +18,12 @@ public class UserEntity {
     private String passwordHash;
     private String role;
     private Integer status;
+    @JsonIgnore
+    @TableField("registered_ip")
+    private String registeredIp;
+    @JsonIgnore
+    @TableField("last_login_ip")
+    private String lastLoginIp;
     @TableField("created_at")
     private Instant createdAt;
 
@@ -30,6 +36,10 @@ public class UserEntity {
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
     public Integer getStatus() { return status; }
+    public String getRegisteredIp() { return registeredIp; }
+    public void setRegisteredIp(String value) { registeredIp = value; }
+    public String getLastLoginIp() { return lastLoginIp; }
+    public void setLastLoginIp(String value) { lastLoginIp = value; }
     public void setStatus(Integer status) { this.status = status; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

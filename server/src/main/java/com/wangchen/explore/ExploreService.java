@@ -9,6 +9,8 @@ import com.wangchen.common.BusinessException;
 import com.wangchen.common.TimeProvider;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.item.ItemGrantService;
+import com.wangchen.idle.StaminaRecovery;
+import com.wangchen.idle.StaminaSettings;
 import com.wangchen.battle.BattleRoomManager;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -36,6 +38,7 @@ public class ExploreService {
     private final TimeProvider time;
     private final ObjectMapper mapper;
     private final ItemGrantService itemGrants;
+    private final StaminaSettings staminaSettings;
     private BattleRoomManager battles;
     @Value("${wangchen.battle.enabled:false}") private boolean combatEnabled;
 
@@ -45,18 +48,25 @@ public class ExploreService {
 
     public ExploreService(JdbcTemplate jdbc, GameDataRegistry gameData, TimeProvider time, ObjectMapper mapper,
                           ItemGrantService itemGrants) {
+        this(jdbc, gameData, time, mapper, itemGrants, null);
+    }
+
+    public ExploreService(JdbcTemplate jdbc, GameDataRegistry gameData, TimeProvider time, ObjectMapper mapper,
+                          ItemGrantService itemGrants, BattleRoomManager battles) {
+        this(jdbc, gameData, time, mapper, itemGrants, battles,
+                new StaminaSettings(StaminaRecovery.SECONDS_PER_POINT));
+    }
+
+    @Autowired
+    public ExploreService(JdbcTemplate jdbc, GameDataRegistry gameData, TimeProvider time, ObjectMapper mapper,
+                          ItemGrantService itemGrants, BattleRoomManager battles, StaminaSettings staminaSettings) {
         this.jdbc = jdbc;
         this.gameData = gameData;
         this.time = time;
         this.mapper = mapper;
         this.itemGrants = itemGrants;
-    }
-
-    @Autowired
-    public ExploreService(JdbcTemplate jdbc, GameDataRegistry gameData, TimeProvider time, ObjectMapper mapper,
-                          ItemGrantService itemGrants, BattleRoomManager battles) {
-        this(jdbc, gameData, time, mapper, itemGrants);
         this.battles = battles;
+        this.staminaSettings = staminaSettings;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -333,14 +343,15 @@ public class ExploreService {
         response.put("maxStamina", stamina.maximum());
         response.put("staminaUpdatedAt", stamina.updatedAt());
         response.put("nextStaminaRecoveryAt", stamina.nextRecoveryAt());
-        response.put("staminaRecoverySeconds", ExploreStamina.RECOVERY_SECONDS);
+        response.put("staminaRecoverySeconds", staminaSettings.recoverySeconds());
         response.put("pendingEvent", pending == null ? null : pending.pendingEvent());
         response.put("battleAvailable", combatEnabled && battles != null);
         return response;
     }
 
-    private static ExploreStamina stamina(Player player, Instant now) {
-        return ExploreStamina.recover(player.stamina(), player.maxStamina(), player.staminaUpdatedAt(), now);
+    private ExploreStamina stamina(Player player, Instant now) {
+        return ExploreStamina.recover(player.stamina(), player.maxStamina(), player.staminaUpdatedAt(), now,
+                staminaSettings.recoverySeconds());
     }
 
     private static void requireNoBattle(Player player) {

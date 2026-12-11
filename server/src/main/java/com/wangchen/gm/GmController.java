@@ -19,6 +19,11 @@ public class GmController {
         return ApiResponse.ok(service.grant(request));
     }
 
+    @PostMapping("/player-sect")
+    public ApiResponse<Map<String, Object>> playerSect(@RequestBody GmPlayerSectRequest request) {
+        return ApiResponse.ok(service.playerSect(request));
+    }
+
     @PostMapping({"/reload-data", "/reload"})
     public ApiResponse<Map<String, Object>> reload() {
         return ApiResponse.ok(service.reload());

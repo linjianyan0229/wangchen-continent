@@ -114,12 +114,12 @@ class ExploreServiceIT {
     void gatherRecoversWithRemainderChargesOnceAndStacksRewardsWithAnAudit() throws Exception {
         only("wild_herb_patch");
         jdbc.update("UPDATE players SET stamina = 10, stamina_updated_at = ? WHERE id = ?",
-                Timestamp.from(NOW.minusSeconds(650)), playerId);
+                Timestamp.from(NOW.minusSeconds(26)), playerId);
         Map<String, Object> result = asUser(() -> service.step("wild_bluestone"));
         assertThat(result.get("type")).isEqualTo("GATHER");
-        assertThat(result.get("stamina")).isEqualTo(7);
-        assertThat(result.get("staminaUpdatedAt")).isEqualTo(NOW.minusSeconds(50));
-        assertThat(result.get("nextStaminaRecoveryAt")).isEqualTo(NOW.plusSeconds(250));
+        assertThat(result.get("stamina")).isEqualTo(11);
+        assertThat(result.get("staminaUpdatedAt")).isEqualTo(NOW.minusSeconds(2));
+        assertThat(result.get("nextStaminaRecoveryAt")).isEqualTo(NOW.plusSeconds(10));
         assertThat(result).doesNotContainKeys("battleId", "activeBattleId");
         assertThat(result.get("battleAvailable")).isEqualTo(false);
         assertThat(player().get("exp")).isEqualTo(12L);
@@ -219,7 +219,7 @@ class ExploreServiceIT {
         assertThat(choice.get("pendingEvent")).isNull();
         assertThat(player().get("exp")).isEqualTo(24L);
         assertThat(player().get("spirit_stones")).isEqualTo(6L);
-        assertThat(player().get("stamina")).isEqualTo(95);
+        assertThat(player().get("stamina")).isEqualTo(99);
         assertThat(count("economy_logs")).isEqualTo(1);
         assertThatThrownBy(() -> asUser(() -> service.choice("wild_herbalist_choice", "help_gather")))
                 .isInstanceOf(BusinessException.class);
@@ -229,8 +229,8 @@ class ExploreServiceIT {
     @Test
     void insufficientStaminaAndCombatOnlyPoolLeaveEveryValueUnchanged() throws Exception {
         only("wild_herb_patch");
-        jdbc.update("UPDATE players SET stamina = 1, stamina_updated_at = ? WHERE id = ?",
-                Timestamp.from(NOW.minusSeconds(650)), playerId);
+        jdbc.update("UPDATE players SET stamina = 0, stamina_updated_at = ? WHERE id = ?",
+                Timestamp.from(NOW.minusSeconds(11)), playerId);
         Map<String, Object> before = player();
         assertThatThrownBy(() -> asUser(() -> service.step(null))).isInstanceOf(BusinessException.class)
                 .hasMessageContaining("精力不足");
@@ -323,7 +323,7 @@ class ExploreServiceIT {
             asUser(() -> service.step(null));
             return 200;
         })).containsExactly(200, 200);
-        assertThat(player().get("stamina")).isEqualTo(95);
+        assertThat(player().get("stamina")).isEqualTo(99);
         assertThat(jdbc.queryForObject("SELECT explore_count FROM player_region_progress WHERE player_id = ?",
                 Integer.class, playerId)).isEqualTo(1);
         assertThat(count("economy_logs")).isZero();

@@ -114,6 +114,10 @@ final class PhaseFourWsPeer implements WebSocket.Listener, AutoCloseable {
                 .as("server closed the invalid session").isBetween(1000, 4999);
     }
 
+    void awaitClosedWithCode(int code) throws Exception {
+        assertThat(closed.get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)).isEqualTo(code);
+    }
+
     @Override
     public void close() throws Exception {
         if (closed.isDone()) return;

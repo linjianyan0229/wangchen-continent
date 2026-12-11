@@ -69,7 +69,7 @@ public final class BattleEngine {
     private static void finishRound(ObjectNode state, ObjectNode player, ObjectNode enemy, int round) {
         tickBuffs(player, round); tickBuffs(enemy, round);
         if (!alive(enemy)) { state.put("status", "VICTORY"); log(state, "妖兽伏诛，此战告捷。"); }
-        else if (!alive(player)) { state.put("status", "DEFEAT"); log(state, "你负伤撤离，保住一线生机。"); }
+        else if (!alive(player)) { state.put("status", "DEFEAT"); log(state, "你气血耗尽，此战落败。"); }
         else state.put("round", Math.incrementExact(round));
     }
 

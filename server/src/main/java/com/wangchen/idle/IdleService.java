@@ -30,21 +30,30 @@ public class IdleService {
     private final GameDataRegistry gameData;
     private final TimeProvider timeProvider;
     private final CultivationEffects cultivationEffects;
+    private final StaminaSettings staminaSettings;
 
     public IdleService(PlayerMapper playerMapper, JdbcTemplate jdbc,
                        GameDataRegistry gameData, TimeProvider timeProvider) {
         this(playerMapper, jdbc, gameData, timeProvider, new CultivationEffects(jdbc, gameData));
     }
 
-    @Autowired
     public IdleService(PlayerMapper playerMapper, JdbcTemplate jdbc,
                        GameDataRegistry gameData, TimeProvider timeProvider,
                        CultivationEffects cultivationEffects) {
+        this(playerMapper, jdbc, gameData, timeProvider, cultivationEffects,
+                new StaminaSettings(StaminaRecovery.SECONDS_PER_POINT));
+    }
+
+    @Autowired
+    public IdleService(PlayerMapper playerMapper, JdbcTemplate jdbc,
+                       GameDataRegistry gameData, TimeProvider timeProvider,
+                       CultivationEffects cultivationEffects, StaminaSettings staminaSettings) {
         this.playerMapper = playerMapper;
         this.jdbc = jdbc;
         this.gameData = gameData;
         this.timeProvider = timeProvider;
         this.cultivationEffects = cultivationEffects;
+        this.staminaSettings = staminaSettings;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -136,7 +145,7 @@ public class IdleService {
         } catch (ArithmeticException error) {
             throw new BusinessException(409, "资源数值超出上限");
         }
-        StaminaRecovery.Recovery stamina = StaminaRecovery.recover(player.getStamina(),
+        StaminaRecovery.Recovery stamina = staminaSettings.recover(player.getStamina(),
                 player.getMaxStamina(), player.getStaminaUpdatedAt(), now);
         String nextRegionCode = nextRegion.path("code").asText();
         // One write stores old-region rewards and the next region atomically.

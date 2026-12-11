@@ -13,4 +13,7 @@ public interface BattleActionHandler {
      * Reject stale revisions with BusinessException; reqId is correlation, not an idempotency key.
      */
     Object action(long playerId, JsonNode payload);
+
+    /** Release terminal state and sessions after the final committed death frame. */
+    default void afterDeathDelivered(long userId, long playerId) { }
 }

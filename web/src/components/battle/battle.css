@@ -81,6 +81,13 @@
 .battle-result-shade { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: max(22px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); background: #071814d9; }
 .battle-result-surface { width: min(470px, 100%); max-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; padding: 3px; outline: none; scrollbar-width: thin; }
 .battle-result { width: 100%; text-align: center; padding: 30px 26px; }
+.battle-result.battle-death { color: #e9c9bd; border-color: #ad6252; background: linear-gradient(145deg, #2c1b20, #130f16); box-shadow: 0 0 0 2px #120d12, inset 0 0 0 1px #9e6d59, inset 0 0 0 5px #24141b; }
+.battle-death h2 { color: #e99883; }.battle-death .eyebrow { color: #d9a180; }.battle-death :deep(.corner) { border-color: #af695b; }
+.death-summary { display: grid; gap: 10px; margin: 20px 0; text-align: left; font-size: 12px; line-height: 1.8; }
+.death-summary > div { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 10px; border-bottom: 1px solid #9b655344; padding-bottom: 7px; }.death-summary dt { color: #bfa393; }.death-summary dd { min-width: 0; margin: 0; color: #f0d7c3; overflow-wrap: anywhere; }
+.battle-death .death-incomplete { font-size: 11px; color: #d6b098; text-align: left; padding: 10px; border: 1px solid #86534a; }
+.death-last-logs { margin-top: 18px; padding: 12px; background: #0c0e12; border: 1px solid #734d45; text-align: left; }.death-last-logs h3 { color: #d5aa8f; font-size: 12px; margin-bottom: 8px; }.death-last-logs p { font-size: 11px; line-height: 1.8; }
+.battle-basic-actions > .hardcore-notice { grid-column: 1 / -1; }
 .battle-result h2 { font-size: 25px; letter-spacing: 2px; margin: 17px 0 10px; line-height: 1.5; }
 .battle-result .eyebrow { color: #7d6541; font-size: 11px; letter-spacing: 1px; }
 .battle-result p { font-size: 13px; line-height: 1.9; }.battle-rewards { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: center; margin: 22px 0; font-size: 14px; }

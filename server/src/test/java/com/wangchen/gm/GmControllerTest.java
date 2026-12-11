@@ -74,6 +74,25 @@ class GmControllerTest {
     }
 
     @Test
+    void playerSectAcceptsResetAndReturnsUpdatedDisplayFields() throws Exception {
+        when(service.playerSect(any())).thenReturn(Map.of("playerId", 42L, "sectName", "散修", "sectTitle", "无门无派"));
+        mvc.perform(post("/api/gm/player-sect").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"playerId\":42,\"sectName\":\"\",\"sectTitle\":null}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.sectName").value("散修"));
+        verify(service).playerSect(new GmPlayerSectRequest(42, "", null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "[]", "null", "{\"playerId\":42.5}", "{\"playerId\":\"42\"}",
+            "{\"playerId\":42,\"sectName\":1}", "{\"playerId\":42,\"sectTitle\":false}",
+            "{\"playerId\":42,\"role\":\"GM\"}"})
+    void playerSectRejectsJsonCoercionAndUnknownFields(String body) throws Exception {
+        mvc.perform(post("/api/gm/player-sect").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
     void permissionsAndConflictsKeepCorrectHttpStatuses() throws Exception {
         when(service.grant(any())).thenThrow(new BusinessException(403, "仅 GM 可执行此操作"));
         mvc.perform(post("/api/gm/grant").contentType(MediaType.APPLICATION_JSON)

@@ -8,6 +8,7 @@ import com.wangchen.common.TimeProvider;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.item.ItemGrantService;
 import com.wangchen.idle.StaminaRecovery;
+import com.wangchen.idle.StaminaSettings;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerEntity;
 import java.sql.Timestamp;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -33,15 +35,23 @@ public class GmService {
     private final GameDataRegistry registry;
     private final ObjectMapper mapper;
     private final TimeProvider time;
+    private final StaminaSettings staminaSettings;
 
     public GmService(JdbcTemplate jdbc, PlayerAccess players, ItemGrantService items,
                      GameDataRegistry registry, ObjectMapper mapper, TimeProvider time) {
+        this(jdbc, players, items, registry, mapper, time, new StaminaSettings(StaminaRecovery.SECONDS_PER_POINT));
+    }
+
+    @Autowired
+    public GmService(JdbcTemplate jdbc, PlayerAccess players, ItemGrantService items,
+                     GameDataRegistry registry, ObjectMapper mapper, TimeProvider time, StaminaSettings staminaSettings) {
         this.jdbc = jdbc;
         this.players = players;
         this.items = items;
         this.registry = registry;
         this.mapper = mapper;
         this.time = time;
+        this.staminaSettings = staminaSettings;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -62,7 +72,7 @@ public class GmService {
             throw new BusinessException(409, "资源数值超出上限");
         }
         var recovery = request.stamina() == null ? new StaminaRecovery.Recovery(player.getStamina(), player.getStaminaUpdatedAt())
-                : StaminaRecovery.recover(player.getStamina(), player.getMaxStamina(), player.getStaminaUpdatedAt(), now);
+                : staminaSettings.recover(player.getStamina(), player.getMaxStamina(), player.getStaminaUpdatedAt(), now);
         int stamina = request.stamina() == null ? recovery.stamina()
                 : (int) Math.min(player.getMaxStamina(), (long) recovery.stamina() + request.stamina());
         Instant staminaUpdatedAt = request.stamina() != null && stamina == player.getMaxStamina()
@@ -91,6 +101,41 @@ public class GmService {
             throw new BusinessException(409, "资源或物品超出上限，或目标数据发生冲突");
         }
         return Map.of("message", "发放成功", "playerId", player.getId());
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Map<String, Object> playerSect(GmPlayerSectRequest request) {
+        long actorUserId = requireGm();
+        if (request == null || request.playerId() <= 0) throw new BusinessException(400, "请选择有效角色");
+        String sectName = sectText(request.sectName(), PlayerEntity.DEFAULT_SECT_NAME, 16, "宗门");
+        String sectTitle = sectText(request.sectTitle(), PlayerEntity.DEFAULT_SECT_TITLE, 12, "身份");
+        PlayerEntity player = players.lockPlayer(request.playerId());
+        Instant now = time.now();
+        String audit = json(List.of(Map.of("actorUserId", actorUserId, "action", "PLAYER_SECT",
+                "before", Map.of("sectName", player.getSectName(), "sectTitle", player.getSectTitle()),
+                "after", Map.of("sectName", sectName, "sectTitle", sectTitle))));
+        int changed = jdbc.update("""
+                UPDATE players SET sect_name = ?, sect_title = ?, version = version + 1
+                WHERE id = ? AND user_id = ?
+                """, sectName, sectTitle, player.getId(), player.getUserId());
+        if (changed != 1) throw new BusinessException(409, "目标角色已变化，请重试");
+        jdbc.update("""
+                INSERT INTO economy_logs (player_id, source_type, delta_stones, item_changes, created_at)
+                VALUES (?, 'GM', 0, CAST(? AS jsonb), ?)
+                """, player.getId(), audit, Timestamp.from(now));
+        return Map.of("message", "宗门身份已更新", "playerId", player.getId(),
+                "sectName", sectName, "sectTitle", sectTitle);
+    }
+
+    private static String sectText(String supplied, String fallback, int maximum, String label) {
+        String value = supplied == null ? "" : supplied.strip();
+        if (value.isEmpty()) return fallback;
+        if (value.codePointCount(0, value.length()) > maximum
+                || value.codePoints().anyMatch(code -> Character.isISOControl(code)
+                    || Character.getType(code) == Character.SURROGATE)) {
+            throw new BusinessException(400, label + "须为 1 至 " + maximum + " 个字符，且不能包含控制字符");
+        }
+        return value;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)

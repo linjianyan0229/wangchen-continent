@@ -158,13 +158,16 @@ export const useChatStore = defineStore('chat', () => {
     void loadHistory('SYSTEM')
     void loadOnline()
   }
-  function stop() {
+  function stop(clearState = true) {
     active = false
     generation++
     offMessage?.(); offStatus?.()
     requests.forEach((timeout, controller) => { clearTimeout(timeout); controller.abort() }); requests.clear()
     refreshQueued.clear()
     pending.forEach(clearTimeout); pending.clear()
+    channels.WORLD.loading = channels.SYSTEM.loading = null
+    onlineLoading.value = false
+    if (!clearState) return
     channels.WORLD = newChannel(); channels.SYSTEM = newChannel()
     selected.value = 'WORLD'
     online.value = { count: 0, players: [] }

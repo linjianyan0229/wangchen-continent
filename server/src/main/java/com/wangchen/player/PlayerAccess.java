@@ -51,6 +51,7 @@ public class PlayerAccess {
         PlayerEntity p = new PlayerEntity();
         p.setId(rs.getLong("id")); p.setUserId(rs.getLong("user_id"));
         p.setDaoName(rs.getString("dao_name")); p.setAvatarCode(rs.getString("avatar_code"));
+        p.setSectName(rs.getString("sect_name")); p.setSectTitle(rs.getString("sect_title"));
         p.setSpiritRoot(rs.getString("spirit_root")); p.setRealmCode(rs.getString("realm_code"));
         p.setRealmOrder(rs.getInt("realm_order")); p.setExp(rs.getLong("exp"));
         p.setSpiritStones(rs.getLong("spirit_stones"));

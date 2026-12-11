@@ -2,7 +2,8 @@
 export interface BattlePayload { [key: string]: unknown }
 export type BattleStatus = 'ACTIVE' | 'VICTORY' | 'DEFEAT' | 'FLED' | 'EXPIRED'
 export type BattleActionType = 'ATTACK' | 'CAST_SKILL' | 'USE_ITEM' | 'FLEE'
-export type BattleConnection = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline' | 'unauthenticated' | 'closed'
+export type BattleConnection = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline' | 'unauthenticated' | 'closed' | 'dead'
+export interface DeathSummary { daoName: string; realmName: string; regionName: string; killerName: string; diedAt: string }
 
 export interface BattleBuff extends BattlePayload {
   code?: string
@@ -58,6 +59,9 @@ export interface BattleRewards extends BattlePayload {
   items: BattleRewardItem[]
 }
 export interface BattleSnapshot extends BattlePayload {
+  accountDeleted?: boolean
+  deathSummary?: DeathSummary
+  deathSummaryIncomplete?: boolean
   battleId: string
   revision: number
   status: BattleStatus

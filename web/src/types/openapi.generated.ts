@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/gm/player-sect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["playerSect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/gm/reload": {
         parameters: {
             query?: never;
@@ -452,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ranking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/skill": {
         parameters: {
             query?: never;
@@ -584,6 +616,12 @@ export interface components {
             data?: components["schemas"]["OnlineList"];
             message?: string;
         };
+        ApiResponseRankingResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["RankingResponse"];
+            message?: string;
+        };
         ApiResponseVoid: {
             /** Format: int32 */
             code?: number;
@@ -625,6 +663,12 @@ export interface components {
             spiritStones?: number;
             /** Format: int32 */
             stamina?: number;
+        };
+        GmPlayerSectRequest: {
+            /** Format: int64 */
+            playerId?: number;
+            sectName?: string;
+            sectTitle?: string;
         };
         IdleResult: {
             /** Format: int64 */
@@ -672,6 +716,30 @@ export interface components {
             /** Format: int32 */
             realmOrder?: number;
             regionCode?: string;
+        };
+        RankingEntry: {
+            avatarCode?: string;
+            daoName?: string;
+            /** Format: int64 */
+            exp?: number;
+            /** Format: int64 */
+            playerId?: number;
+            /** Format: int64 */
+            rank?: number;
+            realmCode?: string;
+            realmName?: string;
+            /** Format: int32 */
+            realmOrder?: number;
+            sectName?: string;
+            sectTitle?: string;
+        };
+        RankingResponse: {
+            entries?: components["schemas"]["RankingEntry"][];
+            myRank?: components["schemas"]["RankingEntry"];
+            /** Format: int64 */
+            totalPlayers?: number;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         Request: {
             pillCount?: components["schemas"]["JsonNode"];
@@ -955,6 +1023,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GmGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    playerSect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GmPlayerSectRequest"];
             };
         };
         responses: {
@@ -1315,6 +1407,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    ranking: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRankingResponse"];
                 };
             };
         };

@@ -43,6 +43,16 @@ dc exec -T postgres sh -ec 'printf "database=%s user=%s\n" "$POSTGRES_DB" "$POST
 
 ## 两种部署模式
 
+### v0.1.1 配置与硬核规则
+
+`ENFORCE_SINGLE_ACCOUNT_PER_IP=true` 为生产默认值；关闭仅用于隔离的多账号验收栈，关闭期间注册的账号不会写注册 IP 唯一字段。历史账号保留 NULL，不回填共用代理地址。登录只记录最近 IP，换网不会禁止登录。`GM_PERMADEATH=false` 默认保护 GM；普通 PLAYER 战败永久删除账号及其角色数据，聊天与审计保留。数据库备份包含注册/登录 IP，按账号数据限制访问。
+
+后端使用 `SERVER_FORWARD_HEADERS_STRATEGY=none`，避免框架在可信性校验前改写 remoteAddr。裸机 `TRUST_FORWARDED_HEADERS=false`；Compose 显式为 true，并通过 `TRUSTED_PROXIES` 限定可信网络跳点。解析器从连接 peer 开始，从右向左剥离可信代理，停在首个非可信地址，不使用可任意伪造的 X-Real-IP。后端生产端口不对外开放，Nginx 会在 X-Forwarded-For 末尾追加真实 peer。一般 Compose 可使用默认桥接范围 `172.16.0.0/12`，已有服务宜收紧至实际项目子网。若自行改用 10.x 或 IPv6 网络，须同步配置对应 CIDR。
+
+2026-12-11 对当前 Instabox 入口进行受控探测：Nginx peer 是项目桥接网关；外层入口覆写 X-Forwarded-For，客户端伪造该头不生效，但 X-Real-IP 原样透传，因此不可据它判定 IP。当前项目子网为 `172.30.0.0/24`，部署 `.env` 使用该精确 CIDR；普通部署位于其他外层代理后时，应先验证它覆盖或安全追加客户端地址，再将对应代理纳入信任。共用公网 NAT 共用一个注册名额。
+
+V3 仅新增宗门展示字段、IP 字段及索引，不修改 V1/V2 校验和。升级前导出一致性数据库快照、校验归档和校验和、保留旧 .env/镜像，再替换 backend/web。不要清空生产数据库或对现有玩家进行死亡测试；全链路测试使用 `_test` 数据库独立 schema。迁移结构与 v0.1.0 可兼容，但已发生的永久死亡不能通过回退程序找回，恢复备份会覆盖备份之后的进度。
+
 首次部署从 `.env.example` 创建 `.env` 并设置强 `POSTGRES_PASSWORD`，限制文件权限为 `600`；已有部署保留原文件。生产仅发布可配置的 Web 端口，数据库和后端不发布宿主机端口；本地调试须显式采用 `docker-compose.dev.yml`。
 
 `CORS_ALLOWED_ORIGINS` 必须匹配浏览器实际访问地址的 **协议、主机和非默认端口**，不带路径或末尾斜杠。多个 Origin 用逗号分隔，不使用 `*`，例如 `https://game.example.com` 或 `http://127.0.0.1:8080`。留空只使用 Compose 中的本机 HTTP Origin，不能代替远程入口。日常保持 `FIRST_USER_GM=false`。

@@ -7,9 +7,13 @@ import PixelPanel from '../pixel/PixelPanel.vue'
 import PixelButton from '../pixel/PixelButton.vue'
 import BattleUnitCard from './BattleUnitCard.vue'
 import { battleAsset, number, record, text } from './battleSnapshot'
+import { isDeathSnapshot } from '../../services/playerDeath'
+import { useAuthStore } from '../../stores/game'
+import HardcoreNotice from '../HardcoreNotice.vue'
 
 const props = defineProps<{ battleId: string; initialSnapshot?: unknown }>()
-const emit = defineEmits<{ close: [snapshot?: BattleSnapshot]; finished: [snapshot?: BattleSnapshot] }>()
+const emit = defineEmits<{ close: [snapshot?: BattleSnapshot]; finished: [snapshot?: BattleSnapshot]; reincarnate: [] }>()
+const auth = useAuthStore()
 const { snapshot, connection, error, isAwaitingTurn, isRecovering, sessionMissing, isFinished, canAct,
   attack, flee, castSkill, useItem, skillDisabledReason, itemDisabledReason, reconnect,
 } = useBattle({ battleId: () => props.battleId, initialSnapshot: () => props.initialSnapshot,
@@ -26,6 +30,7 @@ const reducedMotion = ref(false)
 const preferences = usePreferences()
 const activeLog = ref('')
 const actionsReady = computed(() => canAct.value && !isPresenting.value)
+const isDeath = computed(() => isDeathSnapshot(snapshot.value))
 const showResult = computed(() => isFinished.value && !isPresenting.value)
 const slots = computed(() => [1, 2, 3, 4].map(slot => ({ slot, skill: snapshot.value?.skills.find(skill => skill.slot === slot) })))
 const potionKeys = ['Q', 'W', 'E'] as const
@@ -45,7 +50,7 @@ function itemStock(item: BattleItem) {
   return (snapshot.value?.items ?? []).filter(entry => entry.itemCode === item.itemCode).reduce((sum, entry) => sum + entry.quantity, 0)
 }
 const orderedUnits = computed(() => snapshot.value ? [snapshot.value.player, snapshot.value.enemy].sort((a, b) => b.spd - a.spd) : [])
-const connectionLabel = computed(() => ({ idle: '待连接', connecting: '正在传音', connected: '战局已连接', reconnecting: '断线重连中', offline: '网络已断开', unauthenticated: '会话已失效', closed: '战局已结束' })[connection.value])
+const connectionLabel = computed(() => ({ idle: '待连接', connecting: '正在传音', connected: '战局已连接', reconnecting: '断线重连中', offline: '网络已断开', unauthenticated: '会话已失效', closed: '战局已结束', dead: '道消身陨' })[connection.value])
 const actionBlockReason = computed(() => {
   if (isFinished.value) return '战斗已结束'
   if (sessionMissing.value) return '当前已无战局'
@@ -58,8 +63,9 @@ const actionBlockReason = computed(() => {
 })
 const commandHint = computed(() => isPresenting.value ? '正在呈现本回合战况 · 请稍候'
   : actionBlockReason.value || '轮到你了 · 1–4 神通 · Q W E 丹药 · A 普攻 · R 逃跑')
-const resultTitle = computed(() => ({ ACTIVE: '激战正酣', VICTORY: '剑定乾坤', DEFEAT: '胜败乃修行常事', FLED: '留得青山在', EXPIRED: '战局已散' })[snapshot.value?.status ?? 'ACTIVE'])
-const resultDescription = computed(() => ({ ACTIVE: '', VICTORY: '妖兽已伏，机缘入囊。', DEFEAT: '暂退一步，养息再战。', FLED: '已脱离战斗，且待来日。', EXPIRED: '此番战局已结束，请返回历练。' })[snapshot.value?.status ?? 'ACTIVE'])
+const resultTitle = computed(() => isDeath.value ? '道消身陨' : ({ ACTIVE: '激战正酣', VICTORY: '剑定乾坤', DEFEAT: '斗法落败 · 账号保留', FLED: '留得青山在', EXPIRED: '战局已散' })[snapshot.value?.status ?? 'ACTIVE'])
+const resultDescription = computed(() => isDeath.value ? '此世仙途已终。账号、角色与物品已永久删除，旧账号无法再次登录；可轮回注册新号。' : ({ ACTIVE: '', VICTORY: '妖兽已伏，机缘入囊。', DEFEAT: '本次结算未销号，可返回洞府调息。', FLED: '已脱离战斗，且待来日。', EXPIRED: '此番战局已结束，请返回历练。' })[snapshot.value?.status ?? 'ACTIVE'])
+const deathTime = computed(() => { const value = snapshot.value?.deathSummary?.diedAt; return value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '未收到准确时辰' })
 function signed(value: unknown) { const amount = number(value); return (amount >= 0 ? '+' : '') + amount.toLocaleString('zh-CN') }
 const proficiency = computed(() => {
   const rewards = snapshot.value?.rewards
@@ -245,7 +251,7 @@ function performItem(item?: BattleItem, event?: MouseEvent) {
   if (actionsReady.value && item && !itemReason(item)) useItem(item.itemId)
 }
 function performBasic(action: 'attack' | 'flee') { if (actionsReady.value) (action === 'attack' ? attack : flee)() }
-function closePanel() { closing = true; clearAnimations(); emit('close', snapshot.value ?? undefined) }
+function closePanel() { if (isDeath.value) return; closing = true; clearAnimations(); emit('close', snapshot.value ?? undefined) }
 function focusScope() { return showResult.value ? resultSurface.value : panel.value }
 function foreignDialog(target: HTMLElement) { return !!target.closest('[role="dialog"], [aria-modal="true"]') && !panel.value?.contains(target) }
 function trapFocus(event: KeyboardEvent) {
@@ -309,7 +315,7 @@ defineExpose({ reconnect })
       <header class="battle-heading">
         <div><span class="eyebrow">望尘大陆 · 剑试山海</span><h1 id="battle-title">临阵斗法</h1></div>
         <div class="battle-connection" role="status"><i :class="{ online: connection === 'connected' }" aria-hidden="true"></i>{{ isFinished ? '战局已结束' : connectionLabel }}<small v-if="snapshot">第 {{ snapshot.round }} 回合</small></div>
-        <button type="button" class="text-button battle-close" title="收起战场（Esc），未结束的战斗可再次恢复" aria-label="收起战场（Esc）" @click="closePanel">收起 <span aria-hidden="true">×</span></button>
+        <button v-if="!isDeath" type="button" class="text-button battle-close" title="收起战场（Esc），未结束的战斗可再次恢复" aria-label="收起战场（Esc）" @click="closePanel">收起 <span aria-hidden="true">×</span></button>
       </header>
 
       <div v-if="error" class="battle-notice" role="alert"><span>{{ error }}</span><button v-if="!isFinished && !sessionMissing" type="button" :disabled="isRecovering" @click="reconnect">重新连接</button><button v-else-if="sessionMissing" type="button" @click="closePanel">收剑离开</button></div>
@@ -375,6 +381,7 @@ defineExpose({ reconnect })
             <PixelButton type="button" tone="gold" :aria-disabled="!actionsReady" :title="actionBlockReason || '普攻不耗灵力'" aria-keyshortcuts="A" @click="performBasic('attack')"><span>普攻</span><kbd>A</kbd></PixelButton>
             <PixelButton type="button" :aria-disabled="!actionsReady" :title="actionBlockReason || '尝试脱离战斗，是否成功由战况决定'" aria-keyshortcuts="R" @click="performBasic('flee')"><span>逃跑</span><kbd>R</kbd></PixelButton>
             <small>{{ actionBlockReason || '普攻 · 零灵耗' }}</small>
+            <HardcoreNotice compact :gm="auth.role === 'GM'" />
           </PixelPanel>
         </div>
       </template>
@@ -384,12 +391,18 @@ defineExpose({ reconnect })
 
     <div v-if="showResult && snapshot" class="battle-result-shade">
       <div ref="resultSurface" class="battle-result-surface" role="region" aria-labelledby="battle-result-title" aria-describedby="battle-result-description" tabindex="-1">
-        <PixelPanel class="battle-result" variant="scroll">
-          <span class="eyebrow">{{ snapshot.status === 'VICTORY' ? '凯旋 · 机缘已结算' : '归途 · 斗法终了' }}</span><h2 id="battle-result-title">{{ resultTitle }}</h2><p id="battle-result-description">{{ resultDescription }}</p>
-          <div v-if="snapshot.rewards" class="battle-rewards"><span>修为 <b>{{ signed(snapshot.rewards.exp) }}</b></span><span>灵石 <b>{{ signed(snapshot.rewards.spiritStones) }}</b></span></div>
-          <ul v-if="snapshot.rewards?.items.length" class="battle-loot"><li v-for="(item, index) in snapshot.rewards.items" :key="index"><img :src="battleAsset(item.icon, 'icons', 'icon_storage_bag.png')" alt="" /><span>{{ item.name ?? item.itemCode ?? '机缘所得' }}<template v-if="item.quantity != null"> ×{{ item.quantity }}</template></span></li></ul>
-          <p v-for="entry in proficiency" :key="entry" class="battle-proficiency">熟练度 · {{ entry }}</p>
-          <PixelButton type="button" tone="gold" @click="closePanel">收剑离开</PixelButton>
+        <PixelPanel class="battle-result" :class="{ 'battle-death': isDeath }" variant="scroll">
+          <span class="eyebrow">{{ isDeath ? '仙途终章 · 永久销号' : snapshot.status === 'VICTORY' ? '凯旋 · 机缘已结算' : '归途 · 斗法终了' }}</span><h2 id="battle-result-title">{{ resultTitle }}</h2><p id="battle-result-description">{{ resultDescription }}</p>
+          <template v-if="isDeath">
+            <dl class="death-summary"><div><dt>陨落道号</dt><dd>{{ snapshot.deathSummary?.daoName || snapshot.player.name }}</dd></div><div><dt>最终境界</dt><dd>{{ snapshot.deathSummary?.realmName || '境界未详' }}</dd></div><div><dt>战死之地</dt><dd>{{ snapshot.deathSummary?.regionName || '地区未详' }}</dd></div><div><dt>致命妖兽</dt><dd>{{ snapshot.deathSummary?.killerName || snapshot.enemy.name }}</dd></div><div><dt>陨落时辰</dt><dd>{{ deathTime }}</dd></div></dl>
+            <p v-if="snapshot.deathSummaryIncomplete" class="death-incomplete">销号已确认，但完整终章未送达。以上尽量保留最后已知信息；未知的陨落时辰和战况不作推测。</p>
+            <div class="death-last-logs"><h3>最后战报</h3><p v-for="(log, index) in snapshot.recentLogs.slice(-6)" :key="index">[{{ log.round }}] {{ log.text }}</p><p v-if="!snapshot.recentLogs.length">最终战报未送达。</p></div>
+            <PixelButton type="button" tone="gold" @click="emit('reincarnate')">轮回重修（重新注册）</PixelButton>
+          </template>
+          <div v-if="!isDeath && snapshot.rewards" class="battle-rewards"><span>修为 <b>{{ signed(snapshot.rewards.exp) }}</b></span><span>灵石 <b>{{ signed(snapshot.rewards.spiritStones) }}</b></span></div>
+          <ul v-if="!isDeath && snapshot.rewards?.items.length" class="battle-loot"><li v-for="(item, index) in snapshot.rewards.items" :key="index"><img :src="battleAsset(item.icon, 'icons', 'icon_storage_bag.png')" alt="" /><span>{{ item.name ?? item.itemCode ?? '机缘所得' }}<template v-if="item.quantity != null"> ×{{ item.quantity }}</template></span></li></ul>
+          <p v-for="entry in isDeath ? [] : proficiency" :key="entry" class="battle-proficiency">熟练度 · {{ entry }}</p>
+          <PixelButton v-if="!isDeath" type="button" tone="gold" @click="closePanel">收剑离开</PixelButton>
         </PixelPanel>
       </div>
     </div>

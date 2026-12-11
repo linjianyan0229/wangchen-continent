@@ -71,7 +71,7 @@ class IdleServiceTest {
         stored.setSpiritStones(20L);
         stored.setStamina(40);
         stored.setMaxStamina(100);
-        stored.setStaminaUpdatedAt(NOW.minusSeconds(650));
+        stored.setStaminaUpdatedAt(NOW.minusSeconds(26));
         stored.setIdleRegionCode("wild_bluestone");
         stored.setIdleSettledAt(NOW.minusSeconds(1_000));
         when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<PlayerEntity>>any(),
@@ -138,7 +138,7 @@ class IdleServiceTest {
         assertThat(result.spiritStones()).isEqualTo(668);
         assertThat(result.idleSettledAt()).isEqualTo(NOW);
         assertThat(result.stamina()).isEqualTo(42);
-        assertThat(result.staminaUpdatedAt()).isEqualTo(NOW.minusSeconds(50));
+        assertThat(result.staminaUpdatedAt()).isEqualTo(NOW.minusSeconds(2));
         assertThat(calls).containsExactly("lock", "now", "update", "log");
 
         IdleResult repeated = service.settle();
@@ -147,6 +147,15 @@ class IdleServiceTest {
         assertThat(repeated.exp()).isEqualTo(result.exp());
         assertThat(repeated.spiritStones()).isEqualTo(result.spiritStones());
         assertThat(loggedStones).containsExactly(648L);
+    }
+
+    @Test
+    void settlementUsesInjectedRecoveryInterval() {
+        service = new IdleService(players, jdbc, registry, time,
+                new CultivationEffects(jdbc, registry), new StaminaSettings(7));
+        IdleResult result = service.settle();
+        assertThat(result.stamina()).isEqualTo(43);
+        assertThat(result.staminaUpdatedAt()).isEqualTo(NOW.minusSeconds(5));
     }
 
     @Test
@@ -184,7 +193,7 @@ class IdleServiceTest {
         assertThat(switched.idleSettledAt()).isEqualTo(NOW);
         assertThat(switched.rewards()).isEqualTo(new IdleResult.Rewards(120, 15));
         assertThat(switched.idleExpPerSec()).isEqualByComparingTo("0.19");
-        assertThat(switched.staminaUpdatedAt()).isEqualTo(NOW.minusSeconds(50));
+        assertThat(switched.staminaUpdatedAt()).isEqualTo(NOW.minusSeconds(2));
 
         when(time.now()).thenReturn(NOW.plusSeconds(1_000));
         // Log timestamps after this point are verified by the real-database tests.

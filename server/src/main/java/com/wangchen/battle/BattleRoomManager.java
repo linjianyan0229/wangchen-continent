@@ -50,6 +50,11 @@ public class BattleRoomManager implements BattleActionHandler {
     private final TimeProvider time;
     private final TransactionTemplate transactions;
     private SystemMessageService systemMessages;
+    private PlayerDeathService deaths;
+    private final ConcurrentHashMap<Long, Long> deadUsers = new ConcurrentHashMap<>();
+
+    @Autowired
+    public void setDeaths(PlayerDeathService deaths) { this.deaths = deaths; }
 
     @Autowired(required = false)
     public void setSystemMessages(SystemMessageService systemMessages) { this.systemMessages = systemMessages; }
@@ -82,6 +87,7 @@ public class BattleRoomManager implements BattleActionHandler {
         Map<String, Object> pinned = new java.util.LinkedHashMap<>();
         bundle.forEach((key, value) -> pinned.put(key, value instanceof JsonNode node ? node.deepCopy() : value));
         BattleSession session = new BattleSession(playerId, Map.copyOf(pinned), monster.deepCopy(), state);
+        session.userId = player.getUserId();
         session.lastActivity = time.now();
         jdbc.update("UPDATE players SET flags=jsonb_set(flags,'{activeBattleId}',to_jsonb(?::text)),version=version+1 WHERE id=?", id, playerId);
         pendingCreation.add(id);
@@ -124,6 +130,7 @@ public class BattleRoomManager implements BattleActionHandler {
                 persist(player, session, candidate);
             });
             publish(session, candidate);
+            if (candidate.path("accountDeleted").asBoolean()) deadUsers.put(playerId, session.userId);
             return session.snapshot(mapper);
         } finally { session.lock.unlock(); }
     }
@@ -158,7 +165,12 @@ public class BattleRoomManager implements BattleActionHandler {
 
     private void persist(PlayerEntity player, BattleSession session, ObjectNode state) {
         ObjectNode p = BattleEngine.unit(state, "player");
-        if ("DEFEAT".equals(state.path("status").asText())) p.put("hp", Math.max(1, p.path("maxHp").asInt() / 10));
+        if ("DEFEAT".equals(state.path("status").asText())) {
+            if (deaths == null) throw new IllegalStateException("Player death service is required");
+            if (deaths.deleteOnDeath(player, session, state)) return;
+            p.put("hp", Math.max(1, p.path("maxHp").asInt() / 10));
+            BattleEngine.log(state, "GM 保护生效，账号保留，气血恢复至一成。");
+        }
         long exp = player.getExp(), stones = player.getSpiritStones();
         if ("VICTORY".equals(state.path("status").asText())) {
             JsonNode rewards = session.monster.path("rewards");
@@ -222,13 +234,24 @@ public class BattleRoomManager implements BattleActionHandler {
         publish(session, candidate);
     }
 
+    @Override
+    public void afterDeathDelivered(long userId, long playerId) {
+        if (!deadUsers.remove(playerId, userId)) return;
+        String id = playerBattleIndex.remove(playerId);
+        if (id != null) sessions.remove(id);
+        id = latestResult.remove(playerId);
+        if (id != null) sessions.remove(id);
+        deaths.finishDelivery(userId, playerId);
+    }
+
     @Scheduled(fixedDelay = 60000)
     public void cleanup() {
         Instant cutoff = time.now().minusSeconds(900);
         for (BattleSession session : sessions.values()) if (session.lastActivity.isBefore(cutoff) && session.lock.tryLock()) {
             try {
                 if (!session.lastActivity.isBefore(cutoff)) continue;
-                if ("ACTIVE".equals(session.state.path("status").asText())) expireLocked(session);
+                if (session.state.path("accountDeleted").asBoolean()) afterDeathDelivered(session.userId, session.playerId);
+                else if ("ACTIVE".equals(session.state.path("status").asText())) expireLocked(session);
                 else { String id = session.state.path("battleId").asText(); sessions.remove(id, session); latestResult.remove(session.playerId, id); }
             } catch (RuntimeException error) { log.warn("战局清理失败 {}", session.state.path("battleId").asText(), error); }
             finally { session.lock.unlock(); }

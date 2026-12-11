@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Slice the checked-in pixel assets according to EXECUTION_PLAN.md section 2.
+"""Slice pixel assets from EXECUTION_PLAN.md section 2 and V01 Opt-2.
 
 Run from the repository root on Windows (no activation or global install needed)::
 
@@ -8,7 +8,7 @@ Run from the repository root on Windows (no activation or global install needed)
     .local/pixel-venv/Scripts/python.exe scripts/slice_pixel_assets.py
 
 Paths default to this script's repository, independent of the working directory.
-Repeated runs overwrite only the 27 named outputs; unrelated files are untouched.
+Repeated runs overwrite only the 38 named outputs; unrelated files are untouched.
 NEAREST preserves sprite pixels and binary alpha. Scenes may optionally use
 --scene-resample lanczos. Actor tolerance is Euclidean RGB distance, capped at 28,
 and is always measured against the four original corner colors, never neighbors.
@@ -36,10 +36,15 @@ SCENE_SIZE = (1280, 720)
 ICON_SIZE = (128, 128)
 ACTOR_SIZE = (256, 256)
 AVATAR_SIZE = (96, 96)
-SCENE_NAMES = (
-    "scene-cave-idle",
-    "scene-explore-wild",
-)
+SCENE_SOURCES = {
+    "scene-cave-idle": (2720, 1530),
+    "scene-explore-wild": (2720, 1530),
+    "scene-mist-bamboo": (1344, 756),
+    "scene-crimson-ridge": (1344, 756),
+    "scene-secret-sword-tomb": (1344, 756),
+    "scene-ranking-hall": (1344, 756),
+}
+SCENE_NAMES = tuple(SCENE_SOURCES)
 # Row-major order is the exact (row, column) mapping in the execution plan.
 ICON_NAMES = (
     "icon_spirit_stone",
@@ -59,6 +64,13 @@ ICON_NAMES = (
     "icon_skill_thunder",
     "icon_skill_qi_shield",
 )
+# V01 Opt-2 exact zero-based (row, column): (0,0), (0,1), (1,0), (1,1).
+EXTRA_ICON_NAMES = (
+    "icon_rank_trophy",
+    "icon_elixir_tonic",
+    "icon_book_azure",
+    "icon_book_thunder",
+)
 ACTOR_NAMES = (
     "actor_cultivator_cyan",
     "actor_cultivator_white",
@@ -68,6 +80,18 @@ ACTOR_NAMES = (
     "monster_spirit_deer",
 )
 ACTOR_TOLERANCE_CAPS = (12, 12, 10, 10, 12, 28)
+MEDITATE_ACTOR_NAMES = tuple(f"{name}_meditate" for name in ACTOR_NAMES[:3])
+# Reviewed against the JPEG on light/dark/checkered backgrounds. Higher
+# tolerances eat the cyan boots, white cultivator's hair and elder's black robe.
+MEDITATE_TOLERANCE_CAPS = (8, 10, 8)
+SOURCE_SPECS = tuple(
+    (f"scenes/{name}.jpg", size) for name, size in SCENE_SOURCES.items()
+) + (
+    ("sprites/sprites-icons-4x4.jpg", (2048, 2048)),
+    ("sprites/sprites-actors-2x3.jpg", (2048, 2048)),
+    ("sprites/sprites-actors-meditate-1x3.jpg", (1344, 756)),
+    ("sprites/sprites-icons-extra-2x2.jpg", (1024, 1024)),
+)
 # The source is logically 2x3, but the wolf's tail extends beyond x=682.
 # Shift only the shared lower-row boundary to x=720, in the empty gap before
 # the golem. This keeps the complete tail without importing it into the golem.
@@ -88,6 +112,19 @@ def load_rgb(path: Path, expected_size: tuple[int, int]) -> Image.Image:
                 "refusing to cut a misaligned atlas"
             )
         return source.convert("RGB")
+
+
+def load_sources(source_dir: Path) -> dict[str, Image.Image]:
+    """Preflight every input before writing even one output."""
+    missing = [name for name, _ in SOURCE_SPECS if not (source_dir / name).is_file()]
+    if missing:
+        raise ValueError(
+            f"Missing {len(missing)} required source image(s) under {source_dir}:\n  "
+            + "\n  ".join(missing)
+            + "\nRestore the original JPEGs listed in docs/PIXEL_ASSETS.md; "
+            "no assets were written."
+        )
+    return {name: load_rgb(source_dir / name, size) for name, size in SOURCE_SPECS}
 
 
 def grid_cell(
@@ -134,7 +171,7 @@ def actor_cell(atlas: Image.Image, index: int) -> Image.Image:
 
 def remove_external_background(
     cell: Image.Image, tolerance: int = 28, *, clear_edge_fragments: bool = False,
-    trim: bool = True,
+    trim: bool = True, clear_external_specks: bool = False,
 ) -> Image.Image:
     """Make only edge-connected background transparent using four-way BFS.
 
@@ -200,12 +237,74 @@ def remove_external_background(
 
     if clear_edge_fragments:
         clear_small_edge_fragments(alpha, width, height)
+    if clear_external_specks:
+        clear_tiny_external_specks(alpha, width, height)
     result = rgb.convert("RGBA")
     result.putalpha(Image.frombytes("L", rgb.size, bytes(alpha)))
     bounds = result.getchannel("A").getbbox()
     if bounds is None:
         raise ValueError("Flood-fill removed the entire actor cell")
     return result.crop(bounds) if trim else result
+
+
+def clear_tiny_external_specks(alpha: bytearray, width: int, height: int) -> None:
+    """Clear only detached 1-2px JPEG flecks exposed to exterior transparency.
+
+    Used only for the new meditation atlas. Eight-connected silhouette pixels
+    and enclosed dark details survive; there is no erosion or RGB replacement.
+    """
+    exterior = bytearray(len(alpha))
+    queue: deque[int] = deque()
+
+    def enqueue(index: int) -> None:
+        if not alpha[index] and not exterior[index]:
+            exterior[index] = 1
+            queue.append(index)
+
+    for x in range(width):
+        enqueue(x)
+        enqueue((height - 1) * width + x)
+    for y in range(height):
+        enqueue(y * width)
+        enqueue(y * width + width - 1)
+    while queue:
+        index = queue.popleft()
+        x = index % width
+        if x:
+            enqueue(index - 1)
+        if x + 1 < width:
+            enqueue(index + 1)
+        if index >= width:
+            enqueue(index - width)
+        if index + width < len(alpha):
+            enqueue(index + width)
+
+    visited = bytearray(len(alpha))
+    for seed, value in enumerate(alpha):
+        if not value or visited[seed]:
+            continue
+        visited[seed] = 1
+        queue.append(seed)
+        component: list[int] = []
+        count = 0
+        exposed = False
+        while queue:
+            index = queue.popleft()
+            count += 1
+            if count <= 2:
+                component.append(index)
+            x, y = index % width, index // width
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if (dx or dy) and 0 <= x + dx < width and 0 <= y + dy < height:
+                        neighbor = (y + dy) * width + x + dx
+                        exposed |= bool(exterior[neighbor])
+                        if alpha[neighbor] and not visited[neighbor]:
+                            visited[neighbor] = 1
+                            queue.append(neighbor)
+        if count <= 2 and exposed:
+            for index in component:
+                alpha[index] = 0
 
 
 def clear_small_edge_fragments(alpha: bytearray, width: int, height: int) -> None:
@@ -280,6 +379,18 @@ def make_avatar(actor: Image.Image, focus_x: float) -> Image.Image:
     return fit_canvas(portrait, AVATAR_SIZE)
 
 
+def asset_specs() -> list[tuple[str, tuple[int, int], bool]]:
+    """The complete named output inventory; never glob/delete public assets."""
+    specs = [(f"scenes/{name}.webp", SCENE_SIZE, False) for name in SCENE_NAMES]
+    specs += [(f"icons/{name}.png", ICON_SIZE, False)
+              for name in ICON_NAMES + EXTRA_ICON_NAMES]
+    specs += [(f"actors/{name}.png", ACTOR_SIZE, True)
+              for name in ACTOR_NAMES + MEDITATE_ACTOR_NAMES]
+    specs += [(f"actors/{name.replace('actor_', 'avatar_', 1)}.png", AVATAR_SIZE, True)
+              for name in ACTOR_NAMES[:3]]
+    return specs
+
+
 def verify_output(path: Path, size: tuple[int, int], transparent: bool) -> str:
     """Reopen each saved file and fail the run on invalid dimensions/alpha."""
     with Image.open(path) as saved:
@@ -318,12 +429,11 @@ def build_assets(
     if not features.check("webp"):
         raise ValueError("This Pillow installation does not support WebP encoding")
     # Validate all inputs before creating any outputs.
-    scenes = [
-        load_rgb(source_dir / "scenes" / f"{name}.jpg", (2720, 1530))
-        for name in SCENE_NAMES
-    ]
-    icons = load_rgb(source_dir / "sprites" / "sprites-icons-4x4.jpg", (2048, 2048))
-    actors = load_rgb(source_dir / "sprites" / "sprites-actors-2x3.jpg", (2048, 2048))
+    sources = load_sources(source_dir)
+    icons = sources["sprites/sprites-icons-4x4.jpg"]
+    extra_icons = sources["sprites/sprites-icons-extra-2x2.jpg"]
+    actors = sources["sprites/sprites-actors-2x3.jpg"]
+    meditating = sources["sprites/sprites-actors-meditate-1x3.jpg"]
     for folder in ("scenes", "icons", "actors"):
         (output_dir / folder).mkdir(parents=True, exist_ok=True)
     outputs: list[tuple[Path, tuple[int, int], bool]] = []
@@ -331,7 +441,8 @@ def build_assets(
         Image.Resampling.NEAREST if scene_resample == "nearest"
         else Image.Resampling.LANCZOS
     )
-    for name, source in zip(SCENE_NAMES, scenes):
+    for name in SCENE_NAMES:
+        source = sources[f"scenes/{name}.jpg"]
         path = output_dir / "scenes" / f"{name}.webp"
         source.resize(SCENE_SIZE, resample).save(
             path, format="WEBP", lossless=True, method=6
@@ -340,6 +451,11 @@ def build_assets(
     for index, name in enumerate(ICON_NAMES):
         icon = trim_icon_margin(grid_cell(icons, 4, 4, index))
         # The decorative frames are square to within JPEG sampling noise.
+        path = output_dir / "icons" / f"{name}.png"
+        icon.resize(ICON_SIZE, Image.Resampling.NEAREST).save(path, optimize=True)
+        outputs.append((path, ICON_SIZE, False))
+    for index, name in enumerate(EXTRA_ICON_NAMES):
+        icon = trim_icon_margin(grid_cell(extra_icons, 2, 2, index))
         path = output_dir / "icons" / f"{name}.png"
         icon.resize(ICON_SIZE, Image.Resampling.NEAREST).save(path, optimize=True)
         outputs.append((path, ICON_SIZE, False))
@@ -357,6 +473,15 @@ def build_assets(
             path = output_dir / "actors" / f"{avatar_name}.png"
             make_avatar(actor, PORTRAIT_FOCUS_X[index]).save(path, optimize=True)
             outputs.append((path, AVATAR_SIZE, True))
+    for index, name in enumerate(MEDITATE_ACTOR_NAMES):
+        actor = remove_external_background(
+            grid_cell(meditating, 1, 3, index),
+            min(tolerance, MEDITATE_TOLERANCE_CAPS[index]),
+            clear_external_specks=True,
+        )
+        path = output_dir / "actors" / f"{name}.png"
+        fit_canvas(actor, ACTOR_SIZE, bottom=True).save(path, optimize=True)
+        outputs.append((path, ACTOR_SIZE, True))
     for path, size, transparent in outputs:
         report = verify_output(path, size, transparent)
         print(
@@ -399,4 +524,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     raise SystemExit(main())

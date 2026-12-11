@@ -26,6 +26,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final String missingUserHash;
     private ApplicationEventPublisher events;
+    @Value("${wangchen.auth.enforce-single-account-per-ip:true}") private boolean enforceSingleAccountPerIp = true;
 
     @Autowired
     public void setEvents(ApplicationEventPublisher events) { this.events = events; }
@@ -43,8 +44,15 @@ public class AuthService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Map<String, Object> register(String suppliedUsername, String password) {
+        return register(suppliedUsername, password, "127.0.0.1");
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Map<String, Object> register(String suppliedUsername, String password, String clientIp) {
         String username = normalizeUsername(suppliedUsername);
         validatePassword(password);
+        String ip = ClientIpResolver.normalize(clientIp);
+        if (enforceSingleAccountPerIp && userMapper.existsRegisteredIp(ip)) throw ipConflict();
         String passwordHash = passwordEncoder.encode(password);
 
         String role = "PLAYER";
@@ -61,17 +69,26 @@ public class AuthService {
         user.setPasswordHash(passwordHash);
         user.setRole(role);
         user.setStatus(1);
+        user.setRegisteredIp(enforceSingleAccountPerIp ? ip : null);
+        user.setLastLoginIp(ip);
         user.setCreatedAt(timeProvider.now());
         try {
             userMapper.insert(user);
         } catch (DuplicateKeyException exception) {
+            if (String.valueOf(exception.getMostSpecificCause().getMessage()).contains("uq_users_registered_ip")) throw ipConflict();
             throw new BusinessException(409, "账号已被使用");
         }
         // Registration deliberately does not create an authenticated session.
         return Map.of("userId", user.getId(), "username", username, "role", role);
     }
 
+    @Transactional
     public Map<String, Object> login(String suppliedUsername, String password) {
+        return login(suppliedUsername, password, "127.0.0.1");
+    }
+
+    @Transactional
+    public Map<String, Object> login(String suppliedUsername, String password, String clientIp) {
         String username = normalizeUsername(suppliedUsername);
         validatePassword(password);
         UserEntity user = userMapper.selectByUsername(username);
@@ -85,6 +102,8 @@ public class AuthService {
         }
 
         boolean hasPlayer = playerMapper.selectByUserId(user.getId()) != null;
+        if (userMapper.updateLoginIp(user.getId(), ClientIpResolver.normalize(clientIp)) != 1)
+            throw new BusinessException(401, "账号不存在，请重新注册");
         StpUtil.login(user.getId());
         StpUtil.getSession().set("role", user.getRole());
         if (events != null) events.publishEvent(new OnlineIdentityChanged(user.getId()));
@@ -113,6 +132,10 @@ public class AuthService {
             throw new BusinessException(400, "账号须为 3 至 32 个字符，且不能包含控制字符");
         }
         return username;
+    }
+
+    private static BusinessException ipConflict() {
+        return new BusinessException(409, "当前 IP 已存在修行账号，请直接登录；若该角色身死道消，删号后方可重新注册");
     }
 
     private static void validatePassword(String password) {

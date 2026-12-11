@@ -160,15 +160,42 @@ class GmServiceIT {
     @Test
     void staminaGrantSettlesNaturalRecoveryAndPreservesTheRemainingSeconds() {
         jdbc.update("UPDATE players SET stamina=10, stamina_updated_at=? WHERE id=?",
-                Timestamp.from(NOW.minusSeconds(650)), playerId);
+                Timestamp.from(NOW.minusSeconds(26)), playerId);
         authenticated(actorUserId, () -> service.grant(request(null, null, 1, null, null)));
         assertThat(player(playerId)).containsEntry("stamina", 13)
-                .containsEntry("stamina_updated_at", Timestamp.from(NOW.minusSeconds(50)));
+                .containsEntry("stamina_updated_at", Timestamp.from(NOW.minusSeconds(2)));
         jdbc.update("UPDATE players SET stamina=10, stamina_updated_at=? WHERE id=?",
-                Timestamp.from(NOW.minusSeconds(650)), playerId);
+                Timestamp.from(NOW.minusSeconds(26)), playerId);
         authenticated(actorUserId, () -> service.grant(request(1L, null, 0, null, null)));
         assertThat(player(playerId)).containsEntry("stamina", 12)
-                .containsEntry("stamina_updated_at", Timestamp.from(NOW.minusSeconds(50)));
+                .containsEntry("stamina_updated_at", Timestamp.from(NOW.minusSeconds(2)));
+    }
+
+    @Test
+    void sectIdentityPersistsMapsAuditsAndBlankResets() throws Exception {
+        authenticated(actorUserId, () -> service.playerSect(new GmPlayerSectRequest(playerId, " 青云宗 ", "内门弟子")));
+        assertThat(player(playerId)).containsEntry("sect_name", "青云宗").containsEntry("sect_title", "内门弟子");
+        JsonNode audit = mapper.readTree(jdbc.queryForObject(
+                "SELECT item_changes::text FROM economy_logs WHERE player_id=?", String.class, playerId)).get(0);
+        assertThat(audit.path("actorUserId").asLong()).isEqualTo(actorUserId);
+        assertThat(audit.path("before").path("sectName").asText()).isEqualTo("散修");
+        assertThat(audit.path("after").path("sectTitle").asText()).isEqualTo("内门弟子");
+        authenticated(actorUserId, () -> service.playerSect(new GmPlayerSectRequest(playerId, "　", null)));
+        assertThat(player(playerId)).containsEntry("sect_name", "散修").containsEntry("sect_title", "无门无派");
+    }
+
+    @Test
+    void sectAuditFailureRollsBackIdentityAndVersion() {
+        Map<String, Object> before = player(playerId);
+        jdbc.execute("ALTER TABLE economy_logs ADD CONSTRAINT gm_sect_reject CHECK (player_id <> " + playerId + ")");
+        try {
+            assertThatThrownBy(() -> authenticated(actorUserId,
+                    () -> service.playerSect(new GmPlayerSectRequest(playerId, "青云宗", "长老"))))
+                    .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+            assertThat(player(playerId)).isEqualTo(before);
+        } finally {
+            jdbc.execute("ALTER TABLE economy_logs DROP CONSTRAINT gm_sect_reject");
+        }
     }
 
     @Test
@@ -312,7 +339,7 @@ class GmServiceIT {
                 VALUES (?, ?, 'WOOD', 'LIANQI_1', 10, 20, 95, 100, ?, 120, 120, 80, 80, 14, 8, 12,
                     'wild_bluestone', ?) RETURNING id
                 """, Long.class, userId, "gm-" + UUID.randomUUID().toString().substring(0, 16),
-                Timestamp.from(NOW.minusSeconds(650)), Timestamp.from(NOW.minusSeconds(1_000)));
+                Timestamp.from(NOW.minusSeconds(26)), Timestamp.from(NOW.minusSeconds(1_000)));
     }
 
     private GmGrantRequest request(Long exp, Long stones, Integer stamina, String item, Integer quantity) {

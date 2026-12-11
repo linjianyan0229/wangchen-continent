@@ -120,7 +120,7 @@
     "code": "book_thunder_skill",
     "name": "《九霄引雷残卷》",
     "category": "MATERIAL",
-    "icon": "icon_skill_scroll.png",
+    "icon": "icon_book_thunder.png",
     "description": "记载引雷入剑之法，使用后学会九霄引雷诀。",
     "usableInBattle": false,
     "learnsSkillCode": "skill_thunder"
@@ -129,7 +129,7 @@
     "code": "book_azure_cultivation",
     "name": "《青云吐纳功》",
     "category": "MATERIAL",
-    "icon": "icon_skill_scroll.png",
+    "icon": "icon_book_azure.png",
     "description": "竹海修士所传的吐纳功法，炼气后期可参悟主修。",
     "usableInBattle": false,
     "learnsSkillCode": "cult_azure_cloud"
@@ -155,7 +155,7 @@
     "code": "elixir_minor_tonic",
     "name": "凝元散",
     "category": "ELIXIR",
-    "icon": "icon_talisman.png",
+    "icon": "icon_elixir_tonic.png",
     "description": "调匀气息的小瓶灵药，短暂提升战斗攻势。",
     "usableInBattle": true,
     "combatUseLimit": 2,

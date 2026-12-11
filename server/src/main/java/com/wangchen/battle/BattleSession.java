@@ -12,6 +12,7 @@ import java.util.concurrent.locks.ReentrantLock;
 public final class BattleSession {
     final ReentrantLock lock = new ReentrantLock();
     final long playerId;
+    long userId;
     final Map<String, Object> bundle;
     final JsonNode monster;
     ObjectNode state;

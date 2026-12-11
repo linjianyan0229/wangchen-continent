@@ -1,6 +1,8 @@
 import { readonly, ref } from 'vue'
+import { capturePlayerDeath, hasPlayerDied, holdBattleForDeath, isDeathSnapshot, rememberBattle } from './playerDeath'
+import { normalizeBattle, record, text } from '../components/battle/battleSnapshot'
 
-export type GameConnection = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline' | 'unauthenticated' | 'closed'
+export type GameConnection = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline' | 'unauthenticated' | 'closed' | 'dead'
 export interface GameEnvelope<T = unknown> { type: string; reqId?: string | null; ts?: number; payload?: T }
 export const isAuthError = (code: unknown) => [401, 403, 40100, 40101, 40300].includes(Number(code))
 export const gameRequestId = (prefix: string) => prefix + '-' + (crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join('-'))
@@ -13,6 +15,7 @@ let retiring: WebSocket | null = null
 let sessionToken = ''
 let active = false
 let revoked = false
+let awaitingFinalFrame = false
 let attempts = 0
 let lastMessageAt = 0
 let reconnectTimer: ReturnType<typeof setTimeout> | undefined
@@ -42,12 +45,24 @@ function closeSocket() {
   if (current.readyState !== WebSocket.CLOSED) { try { current.close() } catch { /* connect retries closing it before creating a successor. */ } }
 }
 function revoke() {
+  if (hasPlayerDied()) { finishDeath(); return }
   revoked = true
-  closeSocket()
+  awaitingFinalFrame = holdBattleForDeath()
+  // Keep the message/close handlers alive to receive DEFEAT or 4410 after a REST 401.
+  if (awaitingFinalFrame) { clearTimers(); authCheck?.abort(); authCheck = null }
+  else closeSocket()
   setStatus('unauthenticated')
 }
+function finishDeath(input?: unknown) {
+  capturePlayerDeath(input)
+  revoked = true
+  awaitingFinalFrame = false
+  clearTimers()
+  authCheck?.abort(); authCheck = null
+  setStatus('dead')
+}
 function scheduleReconnect() {
-  if (!active || revoked) return
+  if (!active || revoked || hasPlayerDied()) return
   clearTimeout(reconnectTimer)
   setStatus(navigator.onLine === false ? 'offline' : 'reconnecting')
   reconnectTimer = setTimeout(connect, delays[Math.min(attempts++, delays.length - 1)])
@@ -65,7 +80,7 @@ async function checkRejectedHandshake(token: string) {
   finally { clearTimeout(timeout); if (authCheck === controller) authCheck = null }
 }
 function connect() {
-  if (!active || revoked) return
+  if (!active || revoked || hasPlayerDied()) return
   if (!sessionToken) { revoke(); return }
   if (socket && socket.readyState !== WebSocket.CLOSED) {
     if (retiring === socket || socket.readyState === WebSocket.CLOSING) {
@@ -85,7 +100,7 @@ function connect() {
   retiring = null
   const tokenAtConnect = sessionToken
   let opened = false
-  const valid = () => active && !revoked && socket === current && sessionToken === tokenAtConnect
+  const valid = () => active && (!revoked || awaitingFinalFrame) && socket === current && sessionToken === tokenAtConnect
   const lost = () => { if (valid()) { closeSocket(); scheduleReconnect() } }
   openTimer = setTimeout(lost, 10000)
   current.onopen = () => {
@@ -107,6 +122,13 @@ function connect() {
     let message: GameEnvelope
     try { message = JSON.parse(event.data) } catch { return }
     if (!message || typeof message.type !== 'string') return
+    if (message.type === 'BATTLE_UPDATE') {
+      if (isDeathSnapshot(message)) finishDeath(message)
+      else {
+        const state = normalizeBattle(message.payload, text(record(message.payload).battleId))
+        if (state) rememberBattle(state)
+      }
+    }
     const payload = message.payload as { code?: unknown } | undefined
     if (message.type === 'ERROR' && isAuthError(payload?.code)) revoke()
     for (const listener of messages) listener(message)
@@ -115,6 +137,7 @@ function connect() {
   current.onerror = () => {}
   current.onclose = event => {
     if (!valid()) return
+    if (event.code === 4410) { finishDeath(); return }
     if ([1008, 4001, 4003, 4401, 4403].includes(event.code)) { revoke(); return }
     lost()
     if (!opened) void checkRejectedHandshake(tokenAtConnect)
@@ -133,10 +156,12 @@ function storage(event: StorageEvent) {
 export const gameSocket = {
   status: readonly(status),
   start(token: string) {
+    if (hasPlayerDied()) return
     if (active && token === sessionToken) return
     closeSocket()
     active = true
     revoked = false
+    awaitingFinalFrame = false
     attempts = 0
     sessionToken = token
     setStatus('connecting')
@@ -152,16 +177,16 @@ export const gameSocket = {
     window.removeEventListener('online', online)
     window.removeEventListener('offline', offline)
     window.removeEventListener('storage', storage)
-    setStatus('closed')
+    setStatus(hasPlayerDied() ? 'dead' : 'closed')
   },
   revoke,
   reconnect() {
-    if (!active || revoked || status.value === 'connected' || status.value === 'connecting') return
+    if (!active || revoked || hasPlayerDied() || status.value === 'connected' || status.value === 'connecting') return
     clearTimeout(reconnectTimer)
     connect()
   },
   send(message: GameEnvelope): boolean {
-    if (!active || revoked || retiring === socket || status.value !== 'connected' || socket?.readyState !== WebSocket.OPEN) return false
+    if (!active || revoked || hasPlayerDied() || retiring === socket || status.value !== 'connected' || socket?.readyState !== WebSocket.OPEN) return false
     try { socket.send(JSON.stringify(message)); return true } catch { closeSocket(); scheduleReconnect(); return false }
   },
   subscribe(listener: (message: GameEnvelope) => void) { messages.add(listener); return () => { messages.delete(listener) } },
