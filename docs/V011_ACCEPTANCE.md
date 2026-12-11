@@ -31,3 +31,18 @@
 V3 为新增字段和索引，V1/V2 保持不变；历史账号的注册 IP 保留 NULL。生产开启单 IP 注册限制、关闭首号 GM，默认保护 GM，可信代理限定实际项目子网。升级保留原数据库卷，停写后生成 custom-format 备份并验证归档与 SHA256。
 
 后端升级会清除进程内登录会话和活动战局，玩家需要重新登录；数据库中的已提交进度保留。备份导出验证不等于恢复演练。
+
+## 发布与服务器验收
+
+2026-12-11 18:08（Asia/Shanghai），提交 `01f647786dfa11fbc707f64024a0b25632975bb5` 的 `v0.1.1` 镜像已部署。主分支 [CI 48759019741](https://github.com/linjianyan0229/wangchen-continent/actions/runs/48759019741) 成功；[Release 48759020009](https://github.com/linjianyan0229/wangchen-continent/actions/runs/48759020009) 成功并发布 [v0.1.1](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.1)。后端镜像首次构建遇到 Maven Central 429，重试该失败任务后成功，源码和标签未改动。
+
+两个镜像的不可变 digest：
+
+- server：`sha256:4b29d31c100e1dddc1d319e60d3c6bf8327165531ec6765b2cd458131d516698`
+- web：`sha256:9751853c9fa416131849684c8db2a64bef87c6fe0dae952921a52e064773ef90`
+
+部署前停用 Web 与后端，保持原 PostgreSQL 容器及 `wangchen-continent_postgres_data` 卷。备份位于仓库外 `/data/workspace/wangchen-deployments/v0.1.1-01f6477/backup/pre-v011.dump`，0600、33,059 字节，归档目录可读取；SHA256 为 `aeeefac5d0531afb5b18107881ea053b0275b7227403010f5b8675e5ecf16487`。同目录保存原 `.env`、Compose 与镜像记录。
+
+新后端健康后、重新开放 Web 前，确认 V1/V2/V3 均成功，七张关键表行数与停写快照一致：users 6、players 6、player_items 33、player_skills 20、player_region_progress 6、chat_messages 15、economy_logs 114。运行环境实际开启单 IP 注册、可信代理 `172.30.0.0/24`、关闭首号 GM、默认保护 GM。
+
+三个服务健康，Nginx 配置检查通过；服务器回环和公网 HTTPS 的全部 45 个公开文件 SHA256/MIME、SPA 与两个应用 bundle 均通过。部署后 OpenAPI 为 0.1.1，包含榜单和宗门管理接口。专用历史合成账号的公网登录、角色连续性、12 秒恢复字段、宗门字段、个人榜单、四区 1 点消耗与 WSS 心跳均通过，并正常退出；没有对生产玩家执行战斗或删号。

@@ -63,11 +63,11 @@ V3 仅新增宗门展示字段、IP 字段及索引，不修改 V1/V2 校验和�
 dc up -d --build --wait --wait-timeout 240
 ```
 
-只拉镜像时，在 `.env` 中为两个镜像设置同一个**已发布版本**。以下 `v0.1.0` 已发布，两个镜像已于 2026-12-11 在测试机匿名拉取并运行：
+只拉镜像时，在 `.env` 中为两个镜像设置同一个**已发布版本**。以下 `v0.1.1` 已发布，两个镜像已于 2026-12-11 在测试机匿名拉取并运行；备份、迁移与公网验证记录见 [v0.1.1 验收](V011_ACCEPTANCE.md)：
 
 ```dotenv
-SERVER_IMAGE=ghcr.io/linjianyan0229/wangchen-continent-server:v0.1.0
-WEB_IMAGE=ghcr.io/linjianyan0229/wangchen-continent-web:v0.1.0
+SERVER_IMAGE=ghcr.io/linjianyan0229/wangchen-continent-server:v0.1.1
+WEB_IMAGE=ghcr.io/linjianyan0229/wangchen-continent-web:v0.1.1
 ```
 
 ```sh
