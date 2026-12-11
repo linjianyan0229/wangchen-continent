@@ -67,6 +67,14 @@ dc up -d --no-build --wait --wait-timeout 240
 
 固定版本标签，不用 `latest` 作为升级或回退依据。GHCR 包需允许部署端读取；公开源码仓库不保证镜像包已公开。版本产物与校验方法见 [RELEASE.md](RELEASE.md)。
 
+## 2026-12-11 前端单独更新记录
+
+测试机前端已由正式 v0.1.0 镜像切换为从固定提交 `a13570e3591ffb799956b973450a95e8e23907b6` 构建的本机镜像 `wangchen-continent-web:ui-a13570e`，镜像 revision 标签记录完整提交；后端仍使用 v0.1.0。当前 `.env` 的 `WEB_IMAGE` 指向此本机镜像，后续维护不能对它执行 `dc pull web`，应保留镜像或从该提交重建。正式 v0.1.0 镜像和标签均未覆盖。
+
+此更新无服务端代码和迁移，采用 `dc up -d --no-deps --no-build --pull never --wait --wait-timeout 120 web` 仅替换前端，后端与数据库保持运行。数据库在线一致性快照、原 `.env` 与旧镜像引用位于仓库外 `/data/workspace/wangchen-deployments/a13570e/backup/`；备份 33,059 字节、权限 0600，归档目录及 SHA256 已验证，未执行恢复。需要撤回本次 UI 时，将 `WEB_IMAGE` 改回 `ghcr.io/linjianyan0229/wangchen-continent-web:v0.1.0` 并再次仅替换 web 即可。
+
+公网 HTML、JS/CSS 与镜像内内容匹配，API、登录及 WSS 心跳通过。跨 Windows 与 Linux 构建的 Vite 文件名可能不同，应以目标镜像中的实际文件及内容校验为准。
+
 ## PostgreSQL 备份
 
 下面通过当前 Compose 项目的 PostgreSQL 16 工具生成 custom-format 归档。在线 `pg_dump` 使用一致性快照；升级或恢复前，先执行 `dc stop web server` 停写，保持 PostgreSQL 运行，再执行本节。
