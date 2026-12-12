@@ -63,6 +63,19 @@ class BattleEngineTest {
         assertThat(enemy().path("hp").asInt()).isEqualTo(9_965);
         assertThat(state.path("round").asInt()).isEqualTo(2);
         assertThat(state.path("status").asText()).isEqualTo("ACTIVE");
+        assertThat(events()).hasSize(2);
+        assertThat(event(0).path("seq").asInt()).isEqualTo(1);
+        assertThat(event(1).path("seq").asInt()).isEqualTo(2);
+        assertThat(event(0).path("actor").asText()).isEqualTo(speed >= 10 ? "player" : "enemy");
+        assertThat(event(1).path("actor").asText()).isEqualTo(speed >= 10 ? "enemy" : "player");
+        JsonNode playerAttack = event(speed >= 10 ? 0 : 1), enemyAttack = event(speed >= 10 ? 1 : 0);
+        assertThat(playerAttack.path("actionCode").asText()).isEqualTo("ATTACK");
+        assertThat(playerAttack.path("damage").asInt()).isEqualTo(35);
+        assertThat(enemyAttack.path("actionCode").asText()).isEqualTo("ENEMY_ATTACK");
+        assertThat(enemyAttack.path("target").asText()).isEqualTo("player");
+        assertThat(enemyAttack.path("kind").asText()).isEqualTo("ATTACK");
+        assertThat(enemyAttack.path("actionName").asText()).isEqualTo("扑击");
+        assertThat(enemyAttack.path("damage").asInt()).isEqualTo(25);
     }
 
     @Test
@@ -80,6 +93,10 @@ class BattleEngineTest {
         assertThat(state.path("status").asText()).isEqualTo("DEFEAT");
         assertThat(logs()).hasSize(2).noneMatch(text -> text.startsWith("修士使出"));
         assertThat(logs().getFirst()).startsWith("妖兽使出【扑击】");
+        assertThat(events()).hasSize(1);
+        assertThat(event(0).path("actor").asText()).isEqualTo("enemy");
+        assertThat(event(0).path("killed").asBoolean()).isTrue();
+        assertThat(event(0).path("damage").asInt()).isEqualTo(25); // Keep the log's overkill amount.
     }
 
     @Test
@@ -92,6 +109,9 @@ class BattleEngineTest {
         assertThat(player().path("hp").asInt()).isEqualTo(200);
         assertThat(state.path("status").asText()).isEqualTo("VICTORY");
         assertThat(logs()).hasSize(2).noneMatch(text -> text.startsWith("妖兽使出"));
+        assertThat(events()).hasSize(1);
+        assertThat(event(0).path("actor").asText()).isEqualTo("player");
+        assertThat(event(0).path("killed").asBoolean()).isTrue();
     }
 
     @Test
@@ -112,6 +132,15 @@ class BattleEngineTest {
         assertThat(logs().get(0)).contains("回春丹", "恢复气血 +100");
         assertThat(logs().get(1)).contains("妖兽使出", "气血 -45");
         assertThat(state.path("status").asText()).isEqualTo("ACTIVE");
+        assertThat(events()).hasSize(2);
+        assertThat(event(0).path("kind").asText()).isEqualTo("USE_ITEM");
+        assertThat(event(0).path("actionCode").asText()).isEqualTo("elixir_hp_small");
+        assertThat(event(0).path("actionName").asText()).isEqualTo("回春丹");
+        assertThat(event(0).path("actor").asText()).isEqualTo("player");
+        assertThat(event(0).path("target").asText()).isEqualTo("player");
+        assertThat(event(0).path("healHp").asInt()).isEqualTo(100);
+        assertThat(event(1).path("actor").asText()).isEqualTo("enemy");
+        assertThat(event(1).path("damage").asInt()).isEqualTo(45);
     }
 
     @Test
@@ -125,6 +154,10 @@ class BattleEngineTest {
         assertThat(player().path("hp").asInt()).isEqualTo(175);
         assertThat(potion.path("quantity").asInt()).isEqualTo(1);
         assertThat(logs().getFirst()).contains("恢复灵力 +5");
+        assertThat(event(0).path("actionCode").asText()).isEqualTo("elixir_mp_small");
+        assertThat(event(0).path("restoreMp").asInt()).isEqualTo(5);
+        assertThat(event(0).path("healHp").asInt()).isZero();
+        assertThat(event(0).path("buffCode").isNull()).isTrue();
     }
 
     @Test
@@ -196,6 +229,12 @@ class BattleEngineTest {
         assertThat(player().path("shield").asInt()).isEqualTo(9);
         assertThat(player().withArray("buffs").get(0).path("remainingRounds").asInt()).isEqualTo(1);
         assertThat(logs().getLast()).contains("气血 -0", "护盾吸收 15");
+        assertThat(event(0).path("kind").asText()).isEqualTo("CAST_SKILL");
+        assertThat(event(0).path("target").asText()).isEqualTo("player");
+        assertThat(event(0).path("buffCode").asText()).isEqualTo("skill_qi_shield");
+        assertThat(event(1).path("damage").asInt()).isZero();
+        assertThat(event(1).path("shieldAbsorbed").asInt()).isEqualTo(15);
+        assertThat(event(1).path("shieldBroken").asBoolean()).isFalse();
 
         step(action("ATTACK"));
 
@@ -203,6 +242,9 @@ class BattleEngineTest {
         assertThat(player().path("shield").asInt()).isZero();
         assertThat(player().withArray("buffs")).isEmpty();
         assertThat(logs().getLast()).contains("气血 -6", "护盾吸收 9");
+        assertThat(event(1).path("damage").asInt()).isEqualTo(6);
+        assertThat(event(1).path("shieldAbsorbed").asInt()).isEqualTo(9);
+        assertThat(event(1).path("shieldBroken").asBoolean()).isTrue();
         step(action("ATTACK"));
         assertThat(player().path("hp").asInt()).isEqualTo(169);
     }
@@ -219,6 +261,8 @@ class BattleEngineTest {
         assertThat(player().path("hp").asInt()).isEqualTo(200);
         assertThat(player().withArray("buffs")).isEmpty();
         assertThat(player().path("shield").asInt()).isZero();
+        assertThat(event(1).path("shieldAbsorbed").asInt()).isEqualTo(3);
+        assertThat(event(1).path("shieldBroken").asBoolean()).isFalse();
         step(action("ATTACK"));
         assertThat(player().path("hp").asInt()).isEqualTo(195);
     }
@@ -231,6 +275,10 @@ class BattleEngineTest {
 
         assertThat(player().withArray("buffs").get(0).path("attackBonus").asDouble()).isEqualTo(.15);
         assertThat(tonic.path("quantity").asInt()).isEqualTo(1);
+        assertThat(event(0).path("kind").asText()).isEqualTo("USE_ITEM");
+        assertThat(event(0).path("actionCode").asText()).isEqualTo("elixir_minor_tonic");
+        assertThat(event(0).path("buffCode").asText()).isEqualTo("elixir_minor_tonic");
+        assertThat(event(0).path("damage").asInt()).isZero();
         assertThat(enemy().path("hp").asInt()).isEqualTo(10_000);
         step(action("ATTACK"));
         assertThat(enemy().path("hp").asInt()).isEqualTo(9_959); // round(40 * 1.15 - 5) = 41
@@ -256,6 +304,11 @@ class BattleEngineTest {
         assertThat(logs().getFirst()).contains("回春灵符", "恢复气血 +" + recovery);
         assertThat(logs().getLast()).startsWith("妖兽使出");
         assertThat(enemy().path("hp").asInt()).isEqualTo(10_000);
+        assertThat(event(0).path("kind").asText()).isEqualTo("CAST_SKILL");
+        assertThat(event(0).path("actionCode").asText()).isEqualTo("skill_talisman_heal");
+        assertThat(event(0).path("target").asText()).isEqualTo("player");
+        assertThat(event(0).path("healHp").asInt()).isEqualTo(recovery);
+        assertThat(event(0).path("buffCode").isNull()).isTrue();
     }
 
     @Test
@@ -278,6 +331,11 @@ class BattleEngineTest {
         assertThat(enemy().withArray("buffs").get(0).path("damageReduction").asDouble()).isEqualTo(.35);
         assertThat(enemy().withArray("buffs").get(0).path("remainingRounds").asInt()).isEqualTo(1);
         assertThat(logs().getLast()).contains("磐石护体");
+        assertThat(event(1).path("actor").asText()).isEqualTo("enemy");
+        assertThat(event(1).path("target").asText()).isEqualTo("enemy");
+        assertThat(event(1).path("kind").asText()).isEqualTo("CAST_SKILL");
+        assertThat(event(1).path("actionCode").asText()).isEqualTo("mossy_stone_guard");
+        assertThat(event(1).path("buffCode").asText()).isEqualTo("mossy_stone_guard");
         step(action("ATTACK"));
         assertThat(enemy().path("hp").asInt()).isEqualTo(197); // round(29 * .65) = 19
         assertThat(player().path("hp").asInt()).isEqualTo(179);
@@ -293,6 +351,9 @@ class BattleEngineTest {
 
         assertThat(player().path("hp").asInt()).isEqualTo(170); // round(26 * 1.35 - 5) = 30
         assertThat(logs().getLast()).contains("山岩重拳", "气血 -30");
+        assertThat(event(1).path("actionCode").asText()).isEqualTo("stone_fist");
+        assertThat(event(1).path("kind").asText()).isEqualTo("CAST_SKILL");
+        assertThat(event(1).path("damage").asInt()).isEqualTo(30);
         assertThat(enemy().withArray("buffs")).isEmpty();
     }
 
@@ -312,6 +373,15 @@ class BattleEngineTest {
         assertThat(enemy().withArray("buffs").get(0).path("remainingRounds").asInt()).isEqualTo(1);
         assertThat(logs().getFirst()).contains("青冥灵光", "恢复气血 +" + recovery);
         assertThat(logs().getLast()).contains("修士使出", "气血 -0", "护盾吸收 23");
+        assertThat(events()).hasSize(2); // Healing and shielding belong to one executed skill.
+        assertThat(event(0).path("actor").asText()).isEqualTo("enemy");
+        assertThat(event(0).path("target").asText()).isEqualTo("enemy");
+        assertThat(event(0).path("kind").asText()).isEqualTo("CAST_SKILL");
+        assertThat(event(0).path("actionCode").asText()).isEqualTo("azure_spirit_glow");
+        assertThat(event(0).path("healHp").asInt()).isEqualTo(recovery);
+        assertThat(event(0).path("buffCode").asText()).isEqualTo("azure_spirit_glow");
+        assertThat(event(1).path("target").asText()).isEqualTo("enemy");
+        assertThat(event(1).path("shieldAbsorbed").asInt()).isEqualTo(23);
     }
 
     @Test
@@ -325,10 +395,15 @@ class BattleEngineTest {
         assertThat(enemy().path("hp").asInt()).isEqualTo(587);
         assertThat(logs().getFirst()).contains("鹿角剑波", "气血 -83");
         assertThat(logs().getLast()).startsWith("修士使出");
+        assertThat(event(0).path("actionCode").asText()).isEqualTo("antler_sword_wave");
+        assertThat(event(0).path("kind").asText()).isEqualTo("CAST_SKILL");
+        assertThat(event(0).path("target").asText()).isEqualTo("player");
+        assertThat(event(0).path("damage").asInt()).isEqualTo(83);
     }
 
     @Test
     void successfulFleeSkipsBothAttacksAndDoesNotAdvanceRound() {
+        state.putArray("lastTurnEvents").addObject().put("actionCode", "stale");
         player().put("spd", 1);
         ObjectNode flee = action("FLEE");
         engine.validate(state, flee);
@@ -341,6 +416,13 @@ class BattleEngineTest {
         assertThat(enemy().path("hp").asInt()).isEqualTo(10_000);
         assertThat(logs()).hasSize(1);
         assertThat(logs().getFirst()).contains("成功脱身");
+        assertThat(events()).hasSize(1);
+        assertThat(event(0).path("seq").asInt()).isEqualTo(1);
+        assertThat(event(0).path("actor").asText()).isEqualTo("player");
+        assertThat(event(0).path("target").asText()).isEqualTo("player");
+        assertThat(event(0).path("kind").asText()).isEqualTo("FLEE");
+        assertThat(event(0).path("actionCode").asText()).isEqualTo("FLEE");
+        assertThat(event(0).path("fleeSuccess").asBoolean()).isTrue();
     }
 
     @ParameterizedTest
@@ -359,6 +441,121 @@ class BattleEngineTest {
         assertThat(logs()).hasSize(2);
         assertThat(logs().get(speed >= 10 ? 0 : 1)).contains("脱身未成");
         assertThat(logs().get(speed >= 10 ? 1 : 0)).startsWith("妖兽使出");
+        assertThat(events()).hasSize(2);
+        assertThat(event(0).path("seq").asInt()).isEqualTo(1);
+        assertThat(event(1).path("seq").asInt()).isEqualTo(2);
+        assertThat(event(speed >= 10 ? 0 : 1).path("kind").asText()).isEqualTo("FLEE");
+        assertThat(event(speed >= 10 ? 0 : 1).path("fleeSuccess").asBoolean()).isFalse();
+        assertThat(event(speed >= 10 ? 1 : 0).path("actor").asText()).isEqualTo("enemy");
+    }
+
+    @Test
+    void eventsAcceptLegacyStatesExposeCompleteDefaultsAndReplaceOnlyThePreviousTurn() throws IOException {
+        assertThat(state.has("lastTurnEvents")).isFalse();
+
+        step(action("ATTACK"));
+
+        assertThat(event(0)).isEqualTo(json.readTree("""
+                {"seq":1,"actor":"player","target":"enemy","kind":"ATTACK",
+                 "actionCode":"ATTACK","actionName":"普攻","damage":35,"shieldAbsorbed":0,
+                 "shieldBroken":false,"healHp":0,"restoreMp":0,"buffCode":null,
+                 "fleeSuccess":false,"killed":false}
+                """));
+        ArrayNode previous = events();
+        equipSkill("skill_sword_qi");
+
+        step(cast("skill_sword_qi"));
+
+        assertThat(events()).hasSize(2).isNotSameAs(previous);
+        assertThat(event(0).path("seq").asInt()).isEqualTo(1);
+        assertThat(event(0).path("actionCode").asText()).isEqualTo("skill_sword_qi");
+        assertThat(previous.get(0).path("actionCode").asText()).isEqualTo("ATTACK");
+        assertThat(logs()).hasSize(4);
+        assertThat(logs().getFirst()).isEqualTo("修士使出【普攻】，妖兽气血 -35");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"skill_sword_qi, 青锋剑气, 59", "skill_thunder, 九霄引雷诀, 91"})
+    void damagingSkillsExposeTheirConfiguredIdentityAndDamage(String code, String name, int damage) {
+        equipSkill(code);
+
+        step(cast(code));
+
+        assertThat(event(0).path("kind").asText()).isEqualTo("CAST_SKILL");
+        assertThat(event(0).path("actionCode").asText()).isEqualTo(code);
+        assertThat(event(0).path("actionName").asText()).isEqualTo(name);
+        assertThat(event(0).path("target").asText()).isEqualTo("enemy");
+        assertThat(event(0).path("damage").asInt()).isEqualTo(damage);
+        assertThat(event(0).path("killed").asBoolean()).isFalse();
+    }
+
+    @Test
+    void healingPotionEventReportsActualCappedRecoveryBeforeTheCounterattack() {
+        addItem("elixir_hp_small", 1, 2);
+        player().put("hp", 195);
+
+        step(use(1));
+
+        assertThat(event(0).path("healHp").asInt()).isEqualTo(5);
+        assertThat(event(1).path("damage").asInt()).isEqualTo(25);
+        assertThat(player().path("hp").asInt()).isEqualTo(175);
+    }
+
+    @Test
+    void wolfSpecialExposesItsCodeInsteadOfBeingReportedAsAnOrdinaryAttack() {
+        selectMonster("monster_demon_wolf");
+        state.put("round", 3);
+
+        step(action("ATTACK"));
+
+        assertThat(event(1).path("actor").asText()).isEqualTo("enemy");
+        assertThat(event(1).path("kind").asText()).isEqualTo("CAST_SKILL");
+        assertThat(event(1).path("actionCode").asText()).isEqualTo("blood_howl_pounce");
+        assertThat(event(1).path("damage").asInt()).isEqualTo(13);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"10, 15, true", "25, 0, true", "35, 0, false"})
+    void shieldBreakIsRecordedAtImpactIncludingExactDepletion(int shield, int damage, boolean broken) {
+        player().put("shield", shield);
+        player().withArray("buffs").addObject().put("shield", shield).put("remainingRounds", 3);
+
+        step(action("ATTACK"));
+
+        assertThat(event(1).path("damage").asInt()).isEqualTo(damage);
+        assertThat(event(1).path("shieldAbsorbed").asInt()).isEqualTo(Math.min(25, shield));
+        assertThat(event(1).path("shieldBroken").asBoolean()).isEqualTo(broken);
+    }
+
+    @Test
+    void depletingOneShieldDoesNotReportABreakWhileAnotherShieldRemains() {
+        player().put("shield", 30);
+        player().withArray("buffs").addObject().put("shield", 10).put("remainingRounds", 3);
+        player().withArray("buffs").addObject().put("shield", 20).put("remainingRounds", 3);
+
+        step(action("ATTACK"));
+
+        assertThat(event(1).path("shieldAbsorbed").asInt()).isEqualTo(25);
+        assertThat(event(1).path("shieldBroken").asBoolean()).isFalse();
+        assertThat(player().path("shield").asInt()).isEqualTo(5);
+
+        step(action("ATTACK"));
+
+        assertThat(event(1).path("shieldAbsorbed").asInt()).isEqualTo(5);
+        assertThat(event(1).path("shieldBroken").asBoolean()).isTrue();
+        assertThat(event(1).path("damage").asInt()).isEqualTo(20);
+    }
+
+    @Test
+    void lethalFasterEnemyPreventsARejectedFleeFromProducingAnUnexecutedEvent() {
+        player().put("hp", 20).put("spd", 1);
+
+        engine.advance(state, action("FLEE"), monster, .5);
+
+        assertThat(events()).hasSize(1);
+        assertThat(event(0).path("actor").asText()).isEqualTo("enemy");
+        assertThat(event(0).path("killed").asBoolean()).isTrue();
+        assertThat(state.path("status").asText()).isEqualTo("DEFEAT");
     }
 
     @Test
@@ -380,6 +577,9 @@ class BattleEngineTest {
         }
         assertThat(logs().getFirst()).startsWith("修士使出");
         assertThat(logs().getLast()).startsWith("妖兽使出");
+        assertThat(events()).hasSize(2);
+        assertThat(event(0).path("seq").asInt()).isEqualTo(1);
+        assertThat(event(1).path("seq").asInt()).isEqualTo(2);
     }
 
     private void step(ObjectNode action) {
@@ -443,6 +643,8 @@ class BattleEngineTest {
     private ObjectNode action(String type) { return json.createObjectNode().put("actionType", type); }
     private ObjectNode cast(String code) { return action("CAST_SKILL").put("skillCode", code); }
     private ObjectNode use(long id) { return action("USE_ITEM").put("itemId", id); }
+    private ArrayNode events() { return (ArrayNode) state.required("lastTurnEvents"); }
+    private JsonNode event(int index) { return events().required(index); }
     private List<String> logs() {
         return StreamSupport.stream(state.withArray("recentLogs").spliterator(), false)
                 .map(log -> log.path("text").asText()).toList();

@@ -2,14 +2,16 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useBattle } from '../../composables/useBattle'
 import { usePreferences } from '../../composables/usePreferences'
-import type { BattleItem, BattleLog, BattleSkill, BattleSnapshot } from '../../types/battle'
+import type { BattleItem, BattleSide, BattleSkill, BattleSnapshot, BattleUnit } from '../../types/battle'
 import PixelPanel from '../pixel/PixelPanel.vue'
 import PixelButton from '../pixel/PixelButton.vue'
 import BattleUnitCard from './BattleUnitCard.vue'
 import { battleAsset, number, record, text } from './battleSnapshot'
 import { isDeathSnapshot } from '../../services/playerDeath'
 import { useAuthStore } from '../../stores/game'
-import HardcoreNotice from '../HardcoreNotice.vue'
+import BattleVfxLayer from './BattleVfxLayer.vue'
+import { applyImpact, choreography, impactCues, phaseDurations, hitStopMs, preloadBattleVfx, turnEvents, type BattleCue, type Playback } from './battleChoreography'
+import { initializePixelAudio, stopPixelAudio, playCastChime, playSlash, playThunder, playShieldBlock, playHeal, playFlee, playHitLight, playHitHeavy } from '../../services/pixelAudio'
 
 const props = defineProps<{ battleId: string; initialSnapshot?: unknown }>()
 const emit = defineEmits<{ close: [snapshot?: BattleSnapshot]; finished: [snapshot?: BattleSnapshot]; reincarnate: [] }>()
@@ -77,19 +79,24 @@ const proficiency = computed(() => {
   return Object.entries(record(entries)).map(([code, amount]) => code + ' ' + signed(amount))
 })
 
-type Side = 'player' | 'enemy'
-type FeedbackKind = 'damage' | 'heal' | 'mp' | 'shield' | 'buff'
-type FloatCue = { side: Side; label: string; kind: FeedbackKind }
-type Feedback = FloatCue & { key: number; line: number }
-type FeedbackStep = { log: string; actor?: Side; target?: Side; cues: FloatCue[] }
+type Side = BattleSide
+type Feedback = BattleCue & { key: number; line: number }
 const sides: Side[] = ['player', 'enemy']
 const feedback = ref<Feedback[]>([])
-const attacking = ref<Side | ''>('')
+const playback = ref<Playback | null>(null)
 const struck = ref<Side | ''>('')
+const hitFlash = ref(false)
+const dying = ref<Side | ''>('')
+const displayedUnits = ref<Record<Side, BattleUnit> | null>(null)
+const units = computed(() => displayedUnits.value ?? snapshot.value)
+const arenaShake = ref('')
+const ruleText = computed(() => '每个 IP 仅限 1 个存活账号。普通修士战败身亡即永久销号；不敌请及时服药或尝试逃跑，逃跑可能失败。' + (auth.role === 'GM' ? 'GM 默认受战败保号保护；若服务端开启 GM 永久死亡，同样会销号，以实际结算为准。' : '销号后可重新注册。'))
 let feedbackSequence = 0
+let playbackSequence = 0
 let playbackEndsAt = 0
 let activePanel = false
 let closing = false
+let cleanupAudio: (() => void) | undefined
 let previousFocus: HTMLElement | null = null
 let motionQuery: MediaQueryList | undefined
 const timers = new Set<ReturnType<typeof setTimeout>>()
@@ -98,10 +105,12 @@ function later(callback: () => void, delay: number) {
   timers.add(timer)
 }
 function clearAnimations() {
-  timers.forEach(clearTimeout); timers.clear(); playbackEndsAt = 0
-  feedback.value = []; attacking.value = struck.value = ''; activeLog.value = ''; isPresenting.value = false
+  timers.forEach(clearTimeout); timers.clear(); playbackEndsAt = 0; stopPixelAudio()
+  feedback.value = []; playback.value = null; struck.value = dying.value = ''; arenaShake.value = ''; hitFlash.value = false
+  activeLog.value = ''; isPresenting.value = false
+  displayedUnits.value = snapshot.value ? { player: { ...snapshot.value.player }, enemy: { ...snapshot.value.enemy } } : null
 }
-function float(cue: FloatCue) {
+function float(cue: BattleCue) {
   const occupied = new Set(feedback.value.filter(entry => entry.side === cue.side).map(entry => entry.line))
   let line = 0
   while (occupied.has(line)) line++
@@ -109,95 +118,82 @@ function float(cue: FloatCue) {
   feedback.value.push(entry)
   later(() => { feedback.value = feedback.value.filter(value => value.key !== entry.key) }, reducedMotion.value ? 650 : 950)
 }
-function newLogs(state: BattleSnapshot, previous: BattleSnapshot): BattleLog[] {
-  const before = previous.recentLogs, after = state.recentLogs
-  // Match suffix/prefix, including the server's rolling 50-entry window.
-  for (let count = Math.min(before.length, after.length); count > 0; count--) {
-    if (before.slice(-count).every((log, index) => log.round === after[index]?.round && log.text === after[index]?.text)) return after.slice(count)
-  }
-  // A recovery/gap has no reliable boundary. Present only authoritative net deltas.
-  return before.length ? [] : after.filter(log => log.round >= previous.round)
-}
-function namedSide(state: BattleSnapshot, log: string, action: string) {
-  const matches = sides.filter(side => log.startsWith(state[side].name + action))
-  return matches.length === 1 ? matches[0] : undefined
-}
-function feedbackSteps(state: BattleSnapshot, previous: BattleSnapshot): FeedbackStep[] {
-  const steps: FeedbackStep[] = []
-  const covered = { player: { hp: false, mp: false, shield: false }, enemy: { hp: false, mp: false, shield: false } }
-  for (const log of newLogs(state, previous)) {
-    const step: FeedbackStep = { log: log.round + ':' + log.text, cues: [] }
-    const actor = namedSide(state, log.text, '使出【')
-    const hit = log.text.match(/气血 -([0-9]+)(?:（护盾吸收 ([0-9]+)）)?$/)
-    if (actor && hit) {
-      const target = actor === 'player' ? 'enemy' : 'player'
-      if (log.text.includes('】，' + state[target].name + '气血 -')) {
-        step.actor = actor; step.target = target; covered[target].hp = true
-        if (number(hit[1]) > 0) step.cues.push({ side: target, label: '-' + hit[1], kind: 'damage' })
-        if (number(hit[2]) > 0) {
-          covered[target].shield = true
-          step.cues.push({ side: target, label: '护盾吸收 ' + hit[2], kind: 'shield' })
-        }
-      }
+function impact(p: Playback, state: BattleSnapshot) {
+  displayedUnits.value = applyImpact(displayedUnits.value ?? { player: { ...state.player }, enemy: { ...state.enemy } }, p.event, state)
+  impactCues(p.event).forEach(float)
+  if (p.event.damage || p.event.shieldAbsorbed) {
+    if (!p.reduced) {
+      struck.value = p.event.target; hitFlash.value = true
+      arenaShake.value = p.move.shake === 'none' ? '' : 'shake-' + p.move.shake
+      later(() => { hitFlash.value = false }, 80)
+      later(() => { struck.value = ''; arenaShake.value = '' }, p.move.shake === 'heavy' ? 240 : p.move.shake === 'medium' ? 180 : 120)
     }
-    const heal = log.text.match(/恢复气血 [+]([0-9]+)$/)
-    const healed = namedSide(state, log.text, '施展/服用【')
-    if (heal && healed) {
-      covered[healed].hp = true
-      step.cues.push({ side: healed, label: '+' + heal[1] + ' 气血', kind: 'heal' })
-    }
-    const mana = log.text.match(/^服用【.+】，恢复灵力 [+]([0-9]+)$/)
-    if (mana) {
-      covered.player.mp = true
-      step.cues.push({ side: 'player', label: '+' + mana[1] + ' 灵力', kind: 'mp' })
-    }
-    const blessed = log.text.endsWith('】加持。') ? namedSide(state, log.text, '获得【') : undefined
-    if (blessed) step.cues.push({ side: blessed, label: '获得加持', kind: 'buff' })
-    steps.push(step)
+    if (p.event.killed || p.event.kind === 'CAST_SKILL') playHitHeavy(); else playHitLight()
   }
-  const net: FeedbackStep = { log: '', cues: [] }
-  for (const side of sides) {
-    const current = state[side], before = previous[side]
-    const hp = current.hp - before.hp, mp = current.mp - before.mp, shield = current.shield - before.shield
-    if (hp && !covered[side].hp) net.cues.push({ side, label: '气血净 ' + signed(hp), kind: hp < 0 ? 'damage' : 'heal' })
-    if (mp && !covered[side].mp) net.cues.push({ side, label: '灵力净 ' + signed(mp), kind: 'mp' })
-    // A shield may expire or be replaced. Absorption requires an explicit server hit log.
-    if (shield > 0 || (shield < 0 && !covered[side].shield)) net.cues.push({ side, label: '护盾净 ' + signed(shield), kind: 'shield' })
-  }
-  if (net.cues.length) steps.push(net)
-  return steps
+  if (p.event.shieldAbsorbed) playShieldBlock()
+  if (p.event.healHp || p.event.restoreMp) playHeal()
+  if (p.event.buffCode && /shield|glow/.test(p.event.buffCode)) playShieldBlock()
 }
-function present(steps: FeedbackStep[]) {
-  if (!steps.length) return
+function present(state: BattleSnapshot, previous: BattleSnapshot) {
+  const events = turnEvents(state, previous)
+  if (!events.length) { if (!isPresenting.value) displayedUnits.value = { player: { ...state.player }, enemy: { ...state.enemy } }; return }
+  if (!isPresenting.value) displayedUnits.value = { player: { ...previous.player }, enemy: { ...previous.enemy } }
   isPresenting.value = true
-  let cursor = Math.max(0, playbackEndsAt - Date.now()), end = cursor
-  for (const step of steps) {
-    const impactDelay = step.actor && !reducedMotion.value ? 120 : 0
-    later(() => {
-      activeLog.value = step.log
-      if (step.actor && !reducedMotion.value) attacking.value = step.actor
-      later(() => {
-        attacking.value = ''
-        if (step.target && !reducedMotion.value) { struck.value = step.target; later(() => { struck.value = '' }, 180) }
-        step.cues.forEach(float)
-      }, impactDelay)
-    }, cursor)
-    end = Math.max(end, cursor + impactDelay + (step.cues.length ? (reducedMotion.value ? 650 : 950) : 260))
-    cursor += reducedMotion.value ? 300 : step.actor ? 480 : 380
+  let cursor = Math.max(0, playbackEndsAt - Date.now())
+  for (const event of events) {
+    const p: Playback = { event, move: choreography(event), phase: 'CAST', key: ++playbackSequence, reduced: reducedMotion.value, hitStop: false }
+    const begin = cursor
+    const setPhase = (phase: Playback['phase']) => {
+      playback.value = { ...p, phase, hitStop: phase === 'IMPACT' && !p.reduced && (event.damage > 0 || event.shieldAbsorbed > 0) }
+      if (phase === 'CAST') {
+        const log = state.recentLogs.find(log => log.text.includes('【' + event.actionName + '】'))
+        activeLog.value = log ? log.round + ':' + log.text : ''; playCastChime()
+      }
+      if (phase === 'RELEASE') {
+        if (p.move.move === 'thunder') playThunder()
+        else if (p.move.move === 'flee') playFlee()
+        else if (p.move.move === 'melee' || p.move.move === 'projectile') playSlash()
+      }
+      if (phase === 'IMPACT') {
+        impact(p, state)
+        later(() => { if (playback.value?.key === p.key) playback.value = { ...playback.value, hitStop: false } }, hitStopMs)
+      }
+      if (phase === 'FINISH' && event.killed) dying.value = event.target
+    }
+    if (p.reduced) {
+      later(() => setPhase('IMPACT'), begin)
+      cursor += 180
+    } else {
+      later(() => setPhase('CAST'), begin)
+      later(() => setPhase('RELEASE'), begin + phaseDurations.CAST)
+      later(() => setPhase('IMPACT'), begin + phaseDurations.CAST + phaseDurations.RELEASE)
+      later(() => setPhase('FINISH'), begin + phaseDurations.CAST + phaseDurations.RELEASE + phaseDurations.IMPACT + hitStopMs)
+      cursor += Object.values(phaseDurations).reduce((sum, duration) => sum + duration, 0) + hitStopMs
+    }
+    if (event.killed) cursor += p.reduced ? 180 : 350
   }
-  playbackEndsAt = Date.now() + end + 30
-  later(() => { if (Date.now() < playbackEndsAt) return; activeLog.value = ''; isPresenting.value = false }, end + 40)
+  const completeAt = Date.now() + cursor
+  playbackEndsAt = completeAt
+  later(() => {
+    if (playbackEndsAt !== completeAt) return
+    displayedUnits.value = { player: { ...state.player }, enemy: { ...state.enemy } }
+    playback.value = null; activeLog.value = ''; isPresenting.value = false
+  }, cursor)
 }
 watch(snapshot, (state, previous) => {
-  if (!state || !previous || state.battleId !== previous.battleId || state.revision <= previous.revision || isRecovering.value) return
-  present(feedbackSteps(state, previous))
-}, { flush: 'sync' })
+  if (!state) return
+  if (!previous || state.battleId !== previous.battleId) { clearAnimations(); preloadBattleVfx(state); return }
+  // Recovery snapshots reconcile the HUD without replaying an already resolved turn.
+  if (isRecovering.value) { clearAnimations(); return }
+  if (state.revision <= previous.revision) return
+  present(state, previous)
+}, { flush: 'sync', immediate: true })
 watch(() => snapshot.value?.recentLogs, async () => {
   await nextTick(); if (journal.value) journal.value.scrollTop = journal.value.scrollHeight
 }, { immediate: true })
 watch(() => props.battleId, clearAnimations, { flush: 'sync' })
 watch(isRecovering, value => { if (value) clearAnimations() }, { flush: 'sync' })
-watch(connection, value => { if (value !== 'connected') clearAnimations() })
+watch(connection, value => { if (value !== 'connected' && !isFinished.value) clearAnimations() })
 watch(isConsoleBusy, value => { if (value) dismissedHoverSlot.value = hoveredSlot.value }, { flush: 'sync' })
 watch(showResult, async value => {
   if (!value) return
@@ -285,7 +281,11 @@ function containFocus(event: FocusEvent) {
   if (!activePanel || closing || !(target instanceof HTMLElement) || foreignDialog(target)) return
   const scope = focusScope(); if (scope && !scope.contains(target)) scope.focus({ preventScroll: true })
 }
-function updateMotionPreference() { reducedMotion.value = preferences.reduceMotion || !!motionQuery?.matches; if (reducedMotion.value) clearAnimations() }
+function updateMotionPreference() {
+  const reduce = preferences.reduceMotion || !!motionQuery?.matches
+  if (reduce && !reducedMotion.value && isPresenting.value) clearAnimations()
+  reducedMotion.value = reduce
+}
 watch(() => preferences.reduceMotion, updateMotionPreference)
 function restoreFocus() {
   const candidates = [previousFocus, ...document.querySelectorAll<HTMLElement>('.main-stage button:not(:disabled), .main-stage a[href], .navigation a[aria-current="page"]')]
@@ -294,6 +294,7 @@ function restoreFocus() {
   target?.focus({ preventScroll: true })
 }
 onMounted(() => {
+  cleanupAudio = initializePixelAudio()
   activePanel = true
   previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)'); updateMotionPreference()
@@ -302,7 +303,7 @@ onMounted(() => {
   window.addEventListener('keydown', keydown); document.addEventListener('focusin', containFocus)
 })
 onBeforeUnmount(() => {
-  activePanel = false; clearAnimations(); motionQuery?.removeEventListener('change', updateMotionPreference)
+  activePanel = false; clearAnimations(); cleanupAudio?.(); motionQuery?.removeEventListener('change', updateMotionPreference)
   window.removeEventListener('keydown', keydown); document.removeEventListener('focusin', containFocus)
   void nextTick(restoreFocus)
 })
@@ -310,10 +311,11 @@ onBeforeUnmount(() => {
 defineExpose({ reconnect })
 </script>
 <template>
-  <section ref="panel" class="battle-panel" role="dialog" aria-modal="true" :aria-labelledby="showResult ? 'battle-result-title' : 'battle-title'" tabindex="-1" :aria-busy="isRecovering">
+  <section ref="panel" class="battle-panel" :class="{ 'reduce-motion': reducedMotion }" role="dialog" aria-modal="true" :aria-labelledby="showResult ? 'battle-result-title' : 'battle-title'" tabindex="-1" :aria-busy="isRecovering">
     <div class="battle-content" :inert="showResult">
       <header class="battle-heading">
         <div><span class="eyebrow">望尘大陆 · 剑试山海</span><h1 id="battle-title">临阵斗法</h1></div>
+        <span class="battle-rule-pill" :title="ruleText" tabindex="0">望尘法则 · 生死一瞬<span role="tooltip">{{ ruleText }}</span></span>
         <div class="battle-connection" role="status"><i :class="{ online: connection === 'connected' }" aria-hidden="true"></i>{{ isFinished ? '战局已结束' : connectionLabel }}<small v-if="snapshot">第 {{ snapshot.round }} 回合</small></div>
         <button v-if="!isDeath" type="button" class="text-button battle-close" title="收起战场（Esc），未结束的战斗可再次恢复" aria-label="收起战场（Esc）" @click="closePanel">收起 <span aria-hidden="true">×</span></button>
       </header>
@@ -322,23 +324,25 @@ defineExpose({ reconnect })
 
       <template v-if="snapshot">
         <div class="battle-hud">
-          <BattleUnitCard :unit="snapshot.player" />
+          <BattleUnitCard :unit="units!.player" />
           <PixelPanel class="battle-round">
             <small>斗法回合</small><strong>第 {{ snapshot.round }} 回合</strong>
             <div class="battle-order" aria-label="按身法排列；服药优先，实际动作顺序以战报为准"><template v-for="(unit, index) in orderedUnits" :key="unit.unitId"><span v-if="index" aria-hidden="true">›</span><img :src="battleAsset(unit.portrait, 'actors', unit.unitId === snapshot.player.unitId ? 'actor_cultivator_cyan.png' : 'monster_demon_wolf.png')" :alt="unit.name" :title="unit.name + ' · 身法 ' + unit.spd" /></template></div>
             <small>{{ isPresenting ? '战况反馈' : isFinished ? '战局已定' : '身法次序 · 服药优先' }}</small>
           </PixelPanel>
-          <BattleUnitCard :unit="snapshot.enemy" enemy />
+          <BattleUnitCard :unit="units!.enemy" enemy />
         </div>
 
-        <div class="battle-arena" :style="{ backgroundImage: 'url(' + JSON.stringify(battleAsset(snapshot.background, 'scenes', 'scene-explore-wild.webp')) + ')' }">
+        <div class="battle-arena" :class="[arenaShake, { 'hit-stop': playback?.hitStop }]" :data-phase="playback?.phase" :style="{ backgroundImage: 'url(' + JSON.stringify(battleAsset(snapshot.background, 'scenes', 'scene-explore-wild.webp')) + ')' }">
           <span class="battle-arena-caption">{{ isFinished && !isPresenting ? resultTitle : '青锋出鞘 · 生死一瞬' }}</span>
-          <div v-for="side in sides" :key="side" class="battle-actor" :class="['battle-actor-' + side, { attacking: attacking === side, struck: struck === side }]">
+          <div v-for="side in sides" :key="side" class="battle-actor" :class="['battle-actor-' + side, { casting: playback?.event.actor === side && playback.phase === 'CAST', releasing: playback?.event.actor === side && playback.phase === 'RELEASE' && playback.move.move === 'melee', 'impact-hold': playback?.event.actor === side && playback.hitStop && playback.move.move === 'melee', struck: struck === side, 'hit-flash': struck === side && hitFlash, heavy: playback?.move.shake === 'heavy' || playback?.move.shake === 'medium', dying: dying === side && !reducedMotion, 'flee-success': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase !== 'CAST' && playback.event.fleeSuccess, 'flee-blocked': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase === 'RELEASE' && !playback.event.fleeSuccess }]">
             <span v-if="side === 'player' && actionsReady" class="battle-turn-marker" aria-hidden="true">▼</span>
+            <span v-if="units![side].shield > 0" class="battle-shield-aura" aria-hidden="true"><img src="/assets/vfx/vfx_shield_aura.png" alt="" /></span>
             <img :src="battleAsset(snapshot[side].portrait, 'actors', side === 'player' ? 'actor_cultivator_cyan.png' : 'monster_demon_wolf.png')" :alt="snapshot[side].name" />
             <span class="battle-actor-name">{{ snapshot[side].name }}</span>
-            <span v-for="entry in feedback.filter(value => value.side === side)" :key="entry.key" class="battle-float" :class="'float-' + entry.kind" :style="{ '--float-line': entry.line }" aria-hidden="true">{{ entry.label }}</span>
+            <span v-for="entry in feedback.filter(value => value.side === side)" :key="entry.key" class="battle-float" :class="['float-' + entry.kind, { 'float-heavy': entry.heavy }]" :style="{ '--float-line': entry.line }" aria-hidden="true">{{ entry.label }}</span>
           </div>
+          <BattleVfxLayer :playback="playback" />
           <p class="battle-command-hint" role="status" aria-atomic="true">{{ commandHint }}</p>
         </div>
 
@@ -381,7 +385,7 @@ defineExpose({ reconnect })
             <PixelButton type="button" tone="gold" :aria-disabled="!actionsReady" :title="actionBlockReason || '普攻不耗灵力'" aria-keyshortcuts="A" @click="performBasic('attack')"><span>普攻</span><kbd>A</kbd></PixelButton>
             <PixelButton type="button" :aria-disabled="!actionsReady" :title="actionBlockReason || '尝试脱离战斗，是否成功由战况决定'" aria-keyshortcuts="R" @click="performBasic('flee')"><span>逃跑</span><kbd>R</kbd></PixelButton>
             <small>{{ actionBlockReason || '普攻 · 零灵耗' }}</small>
-            <HardcoreNotice compact :gm="auth.role === 'GM'" />
+
           </PixelPanel>
         </div>
       </template>

@@ -47,6 +47,7 @@ public final class BattleEngine {
     }
 
     public void advance(ObjectNode state, JsonNode action, JsonNode monster, double fleeChance) {
+        state.putArray("lastTurnEvents");
         ObjectNode player = unit(state, "player"), enemy = unit(state, "enemy");
         int round = state.path("round").asInt();
         // A cooldown of N blocks the next N actions, including CD 1.
@@ -57,6 +58,7 @@ public final class BattleEngine {
             finishRound(state, player, enemy, round); return;
         }
         if ("FLEE".equals(action.path("actionType").asText()) && roll.random() < fleeChance) {
+            event(state, player, player, "FLEE", "FLEE", "逃跑").put("fleeSuccess", true);
             state.put("status", "FLED"); log(state, "你掠出战圈，成功脱身。"); return;
         }
         boolean first = player.path("spd").asInt() >= enemy.path("spd").asInt();
@@ -76,8 +78,11 @@ public final class BattleEngine {
     private void playerTurn(ObjectNode state, JsonNode action) {
         ObjectNode player = unit(state, "player"), enemy = unit(state, "enemy");
         switch (action.path("actionType").asText()) {
-            case "ATTACK" -> hit(state, player, enemy, 1, "普攻");
-            case "FLEE" -> log(state, "脱身未成，妖兽封住了退路！");
+            case "ATTACK" -> hit(state, player, enemy, 1, "ATTACK", "ATTACK", "普攻");
+            case "FLEE" -> {
+                event(state, player, player, "FLEE", "FLEE", "逃跑");
+                log(state, "脱身未成，妖兽封住了退路！");
+            }
             case "CAST_SKILL" -> {
                 ObjectNode skill = (ObjectNode) skill(state, action.path("skillCode").asText());
                 player.put("mp", player.path("mp").asInt() - skill.path("mpCost").asInt());
@@ -85,8 +90,9 @@ public final class BattleEngine {
                 skill.put("casts", Math.incrementExact(skill.path("casts").asInt()));
                 JsonNode effect = skill.path("effect");
                 if ("DAMAGE".equals(effect.path("type").asText()))
-                    hit(state, player, enemy, skill.path("damageMultiplier").asDouble(), skill.path("name").asText());
-                else apply(state, player, effect, skill.path("code").asText(), skill.path("name").asText());
+                    hit(state, player, enemy, skill.path("damageMultiplier").asDouble(), "CAST_SKILL",
+                            skill.path("code").asText(), skill.path("name").asText());
+                else apply(state, player, effect, "CAST_SKILL", skill.path("code").asText(), skill.path("name").asText());
             }
             case "USE_ITEM" -> {
                 ObjectNode item = (ObjectNode) item(state, action.path("itemId").asLong());
@@ -95,7 +101,7 @@ public final class BattleEngine {
                 for (JsonNode row : state.withArray("items")) if (item.path("itemCode").equals(row.path("itemCode"))) {
                     ((ObjectNode) row).put("used", used).put("remainingCooldown", item.path("combatCooldown").asInt());
                 }
-                apply(state, player, item.path("useEffect"), item.path("itemCode").asText(), item.path("name").asText());
+                apply(state, player, item.path("useEffect"), "USE_ITEM", item.path("itemCode").asText(), item.path("name").asText());
             }
             default -> throw new IllegalStateException("Unvalidated battle action");
         }
@@ -107,14 +113,16 @@ public final class BattleEngine {
         // Special move every third round, otherwise a normal attack.
         JsonNode special = skills.isEmpty() ? null : skills.get(Math.max(0, state.path("round").asInt() / 3 - 1) % skills.size());
         if (state.path("round").asInt() % 3 != 0 || special == null) {
-            hit(state, enemy, unit(state, "player"), 1, "扑击"); return;
+            hit(state, enemy, unit(state, "player"), 1, "ATTACK", "ENEMY_ATTACK", "扑击"); return;
         }
         if ("DAMAGE".equals(special.path("type").asText()))
-            hit(state, enemy, unit(state, "player"), special.path("damageMultiplier").asDouble(1), special.path("name").asText());
-        else apply(state, enemy, special, special.path("code").asText(), special.path("name").asText());
+            hit(state, enemy, unit(state, "player"), special.path("damageMultiplier").asDouble(1), "CAST_SKILL",
+                    special.path("code").asText(), special.path("name").asText());
+        else apply(state, enemy, special, "CAST_SKILL", special.path("code").asText(), special.path("name").asText());
     }
 
-    private void apply(ObjectNode state, ObjectNode target, JsonNode effect, String code, String name) {
+    private void apply(ObjectNode state, ObjectNode target, JsonNode effect, String kind, String code, String name) {
+        ObjectNode event = event(state, target, target, kind, code, name);
         String type = effect.path("type").asText();
         switch (type) {
             case "HEAL", "HEAL_AND_SHIELD" -> {
@@ -122,16 +130,21 @@ public final class BattleEngine {
                 int amount = recovery(effect, target.path("maxHp").asInt(),
                         "HEAL_AND_SHIELD".equals(type) ? "healMaxHpRatio" : "maxHpRatio");
                 target.put("hp", (int) Math.min(target.path("maxHp").asLong(), (long) previous + amount));
+                event.put("healHp", target.path("hp").asInt() - previous);
                 log(state, target.path("name").asText() + "施展/服用【" + name + "】，恢复气血 +" + (target.path("hp").asInt() - previous));
-                if ("HEAL_AND_SHIELD".equals(type)) buff(state, target, effect, code, name);
+                if ("HEAL_AND_SHIELD".equals(type)) {
+                    buff(state, target, effect, code, name); event.put("buffCode", code);
+                }
             }
             case "RESTORE_MP" -> {
                 int previous = target.path("mp").asInt();
                 target.put("mp", (int) Math.min(target.path("maxMp").asLong(), (long) previous
                         + recovery(effect, target.path("maxMp").asInt(), "maxMpRatio")));
+                event.put("restoreMp", target.path("mp").asInt() - previous);
                 log(state, "服用【" + name + "】，恢复灵力 +" + (target.path("mp").asInt() - previous));
             }
             case "ATTACK_BUFF", "DEFENSE_BUFF", "SHIELD_AND_DAMAGE_REDUCTION" -> {
+                event.put("buffCode", code);
                 buff(state, target, effect, code, name); log(state, target.path("name").asText() + "获得【" + name + "】加持。");
             }
             default -> throw new IllegalStateException("未支持的战斗效果 " + type);
@@ -150,7 +163,7 @@ public final class BattleEngine {
         refreshShield(target);
     }
 
-    private void hit(ObjectNode state, ObjectNode actor, ObjectNode target, double multiplier, String name) {
+    private void hit(ObjectNode state, ObjectNode actor, ObjectNode target, double multiplier, String kind, String code, String name) {
         double attack = 1, reduction = 0;
         for (JsonNode buff : actor.withArray("buffs")) attack += buff.path("attackBonus").asDouble();
         for (JsonNode buff : target.withArray("buffs")) reduction = Math.max(reduction, buff.path("damageReduction").asDouble());
@@ -164,8 +177,24 @@ public final class BattleEngine {
         }
         target.put("hp", Math.max(0, target.path("hp").asInt() - damage));
         refreshShield(target);
+        // Damage matches the existing log (after shields, including overkill). Expiry is not a shield break.
+        event(state, actor, target, kind, code, name).put("damage", damage).put("shieldAbsorbed", absorbed)
+                .put("shieldBroken", absorbed > 0 && target.path("shield").asInt() == 0).put("killed", !alive(target));
         log(state, actor.path("name").asText() + "使出【" + name + "】，" + target.path("name").asText()
                 + "气血 -" + damage + (absorbed > 0 ? "（护盾吸收 " + absorbed + "）" : ""));
+    }
+
+    /** One event per executed action, in execution order; sides are independent of unit IDs and names. */
+    private static ObjectNode event(ObjectNode state, ObjectNode actor, ObjectNode target, String kind, String code, String name) {
+        ArrayNode events = state.withArray("lastTurnEvents");
+        int seq = events.size() + 1;
+        return events.addObject().put("seq", seq)
+                .put("actor", actor == unit(state, "player") ? "player" : "enemy")
+                .put("target", target == unit(state, "player") ? "player" : "enemy")
+                .put("kind", kind).put("actionCode", code).put("actionName", name)
+                .put("damage", 0).put("shieldAbsorbed", 0).put("shieldBroken", false)
+                .put("healHp", 0).put("restoreMp", 0).putNull("buffCode")
+                .put("fleeSuccess", false).put("killed", false);
     }
 
     private static void tickCooldowns(ArrayNode rows) {

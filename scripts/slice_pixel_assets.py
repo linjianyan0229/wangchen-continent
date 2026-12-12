@@ -8,7 +8,7 @@ Run from the repository root on Windows (no activation or global install needed)
     .local/pixel-venv/Scripts/python.exe scripts/slice_pixel_assets.py
 
 Paths default to this script's repository, independent of the working directory.
-Repeated runs overwrite only the 38 named outputs; unrelated files are untouched.
+Repeated runs overwrite only the 62 named outputs; unrelated files are untouched.
 NEAREST preserves sprite pixels and binary alpha. Scenes may optionally use
 --scene-resample lanczos. Actor tolerance is Euclidean RGB distance, capped at 28,
 and is always measured against the four original corner colors, never neighbors.
@@ -84,6 +84,16 @@ MEDITATE_ACTOR_NAMES = tuple(f"{name}_meditate" for name in ACTOR_NAMES[:3])
 # Reviewed against the JPEG on light/dark/checkered backgrounds. Higher
 # tolerances eat the cyan boots, white cultivator's hair and elder's black robe.
 MEDITATE_TOLERANCE_CAPS = (8, 10, 8)
+VFX_GROUPS = {
+    "vfx-sword-qi-1x4": ("sword_qi_cast", "sword_qi_release", "sword_qi_impact", "sword_qi_end"),
+    "vfx-thunder-1x4": ("thunder_cast", "thunder_release", "thunder_impact", "thunder_end"),
+    "vfx-qi-shield-1x4": ("shield_cast", "shield_aura", "shield_block", "shield_end"),
+    "vfx-heal-elixir-1x4": ("talisman_cast", "heal_aura", "mana_aura", "buff_aura"),
+    "vfx-monster-skills-1x4": ("wolf_howl_cast", "wolf_claw_slash", "golem_rock_slam", "deer_sword_wave"),
+    "vfx-hit-feedback-1x4": ("basic_slash", "hit_spark", "heavy_hit", "flee_smoke"),
+}
+VFX_NAMES = tuple(f"vfx_{name}" for group in VFX_GROUPS.values() for name in group)
+VFX_SOLID = {"vfx_thunder_release", "vfx_talisman_cast", "vfx_golem_rock_slam", "vfx_flee_smoke"}
 SOURCE_SPECS = tuple(
     (f"scenes/{name}.jpg", size) for name, size in SCENE_SOURCES.items()
 ) + (
@@ -91,7 +101,7 @@ SOURCE_SPECS = tuple(
     ("sprites/sprites-actors-2x3.jpg", (2048, 2048)),
     ("sprites/sprites-actors-meditate-1x3.jpg", (1344, 756)),
     ("sprites/sprites-icons-extra-2x2.jpg", (1024, 1024)),
-)
+) + tuple((f"vfx/{name}.jpg", (1344, 756)) for name in VFX_GROUPS)
 # The source is logically 2x3, but the wolf's tail extends beyond x=682.
 # Shift only the shared lower-row boundary to x=720, in the empty gap before
 # the golem. This keeps the complete tail without importing it into the golem.
@@ -172,6 +182,7 @@ def actor_cell(atlas: Image.Image, index: int) -> Image.Image:
 def remove_external_background(
     cell: Image.Image, tolerance: int = 28, *, clear_edge_fragments: bool = False,
     trim: bool = True, clear_external_specks: bool = False,
+    fixed_seed: tuple[int, int, int] | None = None,
 ) -> Image.Image:
     """Make only edge-connected background transparent using four-way BFS.
 
@@ -195,6 +206,8 @@ def remove_external_background(
             )
         )
     )
+    if fixed_seed is not None:
+        seeds = (fixed_seed,)
     limit = tolerance * tolerance
     visited = bytearray(width * height)
     alpha = bytearray(b"\xff") * (width * height)
@@ -379,6 +392,31 @@ def make_avatar(actor: Image.Image, focus_x: float) -> Image.Image:
     return fit_canvas(portrait, AVATAR_SIZE)
 
 
+def vfx_subject(cell: Image.Image, name: str) -> Image.Image:
+    """Glow unpremultiplication or fixed-black exterior BFS; never key dark interiors."""
+    if name in VFX_SOLID:
+        return remove_external_background(cell, 24, fixed_seed=(0, 0, 0))
+    rgb = cell.convert("RGB")
+    bounds = Image.frombytes("L", rgb.size, bytes(
+        255 if max(pixel) > 12 else 0 for pixel in rgb.getdata()
+    )).getbbox()
+    if bounds is None:
+        raise ValueError(f"{name}: empty glow cell")
+    tight = rgb.crop(bounds)
+    rgba = bytearray()
+    for pixel in tight.getdata():
+        alpha = max(0, min(255, round((max(pixel) - 10) * 255 / 245)))
+        rgba.extend((*[min(255, round(channel * 255 / alpha)) if alpha else 0
+                       for channel in pixel], alpha))
+    return Image.frombytes("RGBA", tight.size, bytes(rgba))
+
+
+def make_vfx(cell: Image.Image, name: str) -> Image.Image:
+    canvas = Image.new("RGBA", (256, 256))
+    canvas.alpha_composite(fit_canvas(vfx_subject(cell, name), (236, 236)), (10, 10))
+    return canvas
+
+
 def asset_specs() -> list[tuple[str, tuple[int, int], bool]]:
     """The complete named output inventory; never glob/delete public assets."""
     specs = [(f"scenes/{name}.webp", SCENE_SIZE, False) for name in SCENE_NAMES]
@@ -388,6 +426,7 @@ def asset_specs() -> list[tuple[str, tuple[int, int], bool]]:
               for name in ACTOR_NAMES + MEDITATE_ACTOR_NAMES]
     specs += [(f"actors/{name.replace('actor_', 'avatar_', 1)}.png", AVATAR_SIZE, True)
               for name in ACTOR_NAMES[:3]]
+    specs += [(f"vfx/{name}.png", (256, 256), True) for name in VFX_NAMES]
     return specs
 
 
@@ -406,6 +445,17 @@ def verify_output(path: Path, size: tuple[int, int], transparent: bool) -> str:
             raise ValueError(f"{path}: transparent assets must be RGBA")
         alpha = saved.getchannel("A")
         histogram = alpha.histogram()
+        if path.parent.name == "vfx":
+            bounds = alpha.getbbox()
+            foreground = size[0] * size[1] - histogram[0]
+            if bounds is None or foreground < 100 or not histogram[0] or alpha.getextrema()[1] < 100:
+                raise ValueError(f"{path}: empty or invalid VFX foreground/alpha")
+            if min(bounds[:2]) < 10 or max(bounds[2:]) > 246:
+                raise ValueError(f"{path}: missing 10px transparent safety border")
+            solid = path.stem in VFX_SOLID
+            if solid == bool(any(histogram[1:255])):
+                raise ValueError(f"{path}: wrong solid/glow alpha mode")
+            return f"{'solid BFS' if solid else 'glow alpha'}; foreground={foreground / 65536:.1%}"
         if not histogram[0] or not histogram[255] or any(histogram[1:255]):
             raise ValueError(f"{path}: expected visible pixels and binary transparency")
         # Portrait shoulders legitimately extend through the bottom corners.
@@ -434,7 +484,7 @@ def build_assets(
     extra_icons = sources["sprites/sprites-icons-extra-2x2.jpg"]
     actors = sources["sprites/sprites-actors-2x3.jpg"]
     meditating = sources["sprites/sprites-actors-meditate-1x3.jpg"]
-    for folder in ("scenes", "icons", "actors"):
+    for folder in ("scenes", "icons", "actors", "vfx"):
         (output_dir / folder).mkdir(parents=True, exist_ok=True)
     outputs: list[tuple[Path, tuple[int, int], bool]] = []
     resample = (
@@ -482,6 +532,12 @@ def build_assets(
         path = output_dir / "actors" / f"{name}.png"
         fit_canvas(actor, ACTOR_SIZE, bottom=True).save(path, optimize=True)
         outputs.append((path, ACTOR_SIZE, True))
+    for group, names in VFX_GROUPS.items():
+        for index, suffix in enumerate(names):
+            name = f"vfx_{suffix}"
+            path = output_dir / "vfx" / f"{name}.png"
+            make_vfx(grid_cell(sources[f"vfx/{group}.jpg"], 1, 4, index), name).save(path, optimize=True)
+            outputs.append((path, (256, 256), True))
     for path, size, transparent in outputs:
         report = verify_output(path, size, transparent)
         print(

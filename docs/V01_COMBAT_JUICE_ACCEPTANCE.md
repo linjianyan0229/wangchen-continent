@@ -1,0 +1,81 @@
+# v0.1.x 洞府对齐与战斗演出验收记录
+
+日期：2026-12-12。依据：`docs/V01_COMBAT_JUICE_PLAN.md`。
+
+本次按切图、洞府对齐、结构化事件、前端演出的顺序完成实现。浏览器通过 Chrome 插件访问本地 `http://127.0.0.1:5182`，后端为 `18082`、隔离数据库为 `combat_juice_test`。角色均为合成验收数据；未修改生产玩家数据。本节记录本地验收，v0.1.2 发布与部署结果在后续发布记录中补充。
+
+## 自动检查
+
+| 检查 | 结果 |
+| --- | --- |
+| `scripts/slice_pixel_assets.py` | 6 组原图切出 24 张 256×256 RGBA；既有素材无变化 |
+| `scripts/verify_pixel_assets.py` | 62/62 通过；20 张 glow alpha、4 张边界 BFS；尺寸、透明边、有效前景、暗部保护和数据绑定通过 |
+| `.\scripts\verify-local.ps1` | 274 单元测试、119 集成测试；失败/错误/跳过均为 0，BUILD SUCCESS |
+| `npm --prefix web run api:check` | 离线 OpenAPI 快照与生成类型一致 |
+| `api:check:live -- --url http://127.0.0.1:18082/v3/api-docs` | 运行中契约一致 |
+| 编排测试 | 全部 15 项动作映射、资源存在、事件归属、旧战报顺序与滚动窗口、命中 HP/MP/护盾、不可变性、逃跑和时长通过 |
+| 面板运行测试 | 15/15；编译实际 script setup，覆盖终局、4410、重复 revision、恢复 HUD、卸载与中途动态偏好 |
+| VFX 真实模板运行测试 | 23/23；15 映射 × 4 阶段、实际资源、实体混合、护盾分层与原生左向素材通过 |
+| Web Audio 测试 | 17/17；8 组音效、可信交互解锁、静音、调度、取消与重挂通过 |
+| `npm --prefix web run test:combat` | 编排检查及上述 55 项运行测试全部通过，0 失败/跳过 |
+| `npm --prefix web run build` | vue-tsc 与 Vite 生产构建通过 |
+| `git diff --check` | 通过 |
+
+后端全测日志：`.local/combat-full-verify.log`；素材校验报告：`.local/combat-juice-assets.json`。`.local` 为忽略目录，不进入交付。
+
+## 浏览器布局验收
+
+三种打坐形象（青衣、白衣、老者）均逐一检查四档尺寸。下表为场景画布坐标系中的测量值，细微差异来自 CSS 子像素取整。
+
+| 视口 | 打坐中心 X / 底缘 Y | 打坐高度 | 探索中心 X / 底缘 Y / 高度 | 横向溢出 |
+| --- | --- | --- | --- | --- |
+| 390×844 | 61.8984% / 72.5000% | 约 31% | 50% / 87.9997% / 41.9975% | 无 |
+| 768×1024 | 61.8999% / 72.4992% | 约 31% | 50% / 87.9963% / 41.9975% | 无 |
+| 1440×900 | 61.9000% / 72.5000% | 约 31% | 50% / 88% / 42% | 无 |
+| 1920×1080 | 61.8995% / 72.5000% | 约 31% | 50% / 87.9983% / 41.9996% | 无 |
+
+打坐截图中三形象均位于石蒲团正中，缩放共用 16:9 投影画布；手机采用 0.60 水平焦点。探索站立锚点四档稳定。战斗四档均无横向溢出，手机和平板允许面板内部纵向滚动。1440×900 时战报面板实测 top=615.61、bottom=880，完整落在首屏；1920×1080 时 bottom=1060。
+
+## 浏览器真实战斗验收
+
+通过正常探索入口随机遭遇妖狼、石傀与灵鹿，使用隔离角色预设数值延长或缩短战斗，未改动正式事件权重或妖兽配置。DOM 采样直接读取渲染状态，未向页面注入游戏状态。
+
+| 内容 | 观察结果 |
+| --- | --- |
+| 普攻、青锋剑气、九霄引雷诀 | CAST → RELEASE → IMPACT → FINISH；普攻桌面突进 56px；闪白、受击、轻中重震屏与命中 VFX 正常 |
+| 八卦护体金光、回春灵符 | 护罩成形、低透明呼吸、灵符 normal 混合、治疗光柱正常 |
+| 回春丹、回灵丹、凝元散 | 完整四阶段；先服药后敌方动作；回血、回蓝与增益飘字均在 IMPACT 出现 |
+| 妖狼扑击、血啸扑咬 | 按真实顺序反击，爪痕及重击反馈正常 |
+| 石傀磐石护体、山岩重拳 | 第 3/6 回合分别触发；岩石帧 normal、护体光与重拳分层正常 |
+| 灵鹿青冥灵光、鹿角剑波 | 第 3/6 回合分别触发；回血与护罩在 IMPACT 同步，左向弹道与命中分层正常 |
+| 护盾吸收与破盾 | 实测护盾 14 被吸收，气血 -18；同一 IMPACT 显示格挡波、碎盾帧与三行飘字；常驻罩同步消失 |
+| 命中同步 | CAST/RELEASE 血蓝保持旧值，IMPACT 更新血蓝并弹数字；结束后对齐权威快照 |
+| 逃跑 | 成功遁雾 normal，四阶段结束后出现离场结果；失败分支由单元/运行测试覆盖 |
+| 致死与结果 | 实测敌方致命雷击、GM 保护战败；均先命中、FINISH/消散，再出现胜负结果，连接关闭不截断 |
+| 操作锁与恢复 | 演出时 aria-disabled=true；收起再开恢复当前 HP/MP，不重播旧回合 |
+| 减少动态 | 设置开启后仅静态 IMPACT 与飘字；角色 transform/animation 均 none，战场无震屏；设置持久化成功 |
+| 音效开关 | UI 开启/关闭、重挂与实战操作无 AudioContext 错误；具体音色和静音调度由 Web Audio mock 测试确认，未做人工听音评分 |
+| 资源与控制台 | 实战所用 VFX、角色、场景正常显示；无 403，浏览器 error 日志为空 |
+
+普通账号永久销号和轮回流程未通过浏览器制造不可逆删除；由本次后端全测、面板永久死亡/4410/重复快照运行测试验证兼容。系统减少动态的中途切换由实际组件运行测试覆盖，浏览器实测的是应用设置开关。
+
+## 验收中修复
+
+- 恢复快照同步展示用 HP/MP/护盾副本，避免恢复后的 HUD 滞后。
+- 演出中开启应用或系统减少动态时，取消剩余动画并同步权威状态。
+- 狼爪、灵鹿剑波原图已朝左，敌方播放保留方向；通用斩击和右向剑气按需要镜像。
+- 保留终局演出直到完成，按 revision 防止重复回合重播；缺少事件的旧快照不继承上一回合事件。
+
+## 修改文件
+
+- `scripts/slice_pixel_assets.py`、`scripts/verify_pixel_assets.py`。
+- `server/src/main/java/com/wangchen/battle/BattleEngine.java`、`BattleRoomManager.java`。
+- `server/src/test/java/com/wangchen/battle/BattleEngineTest.java`。
+- `web/src/views/JourneyView.vue`。
+- `web/src/components/battle/BattlePanel.vue`、`BattleVfxLayer.vue`、`battleChoreography.ts`、`battle.css`、`battleSnapshot.ts`。
+- `web/src/types/battle.ts`、`web/src/services/pixelAudio.ts`、`web/package.json`。
+- `web/scripts/battle-choreography.test.mjs`、`battle-panel.test.mjs`、`battle-vfx.test.mjs`、`pixel-audio.test.mjs`。
+- `web/public/assets/vfx/*.png`（24 张新增成品）。
+- 本验收文档。`assets/pixel/vfx/` 与计划文档为用户提供的输入，原样保留。
+
+发布准备将 Maven、npm、lockfile、OpenAPI 版本同步为 `0.1.2`，离线契约校验和版本一致性校验通过。GitHub CI 已接入 `test:combat`，随主分支及版本发布运行。

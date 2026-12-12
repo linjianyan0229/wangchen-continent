@@ -52,6 +52,8 @@ jobs:
         run: mvn -B -ntp --file server/pom.xml verify -Pintegration
       - name: Install locked frontend dependencies
         run: npm --prefix web ci --no-audit --no-fund
+      - name: Verify combat choreography, VFX, panel and pixel audio
+        run: npm --prefix web run test:combat
       - name: Check committed OpenAPI snapshot and generated types offline
         run: npm --prefix web run api:check
       - name: Check OpenAPI against the built backend

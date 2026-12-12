@@ -1,0 +1,371 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { compileScript, parse } from '@vue/compiler-sfc'
+import ts from 'typescript'
+import * as vue from 'vue'
+
+// Run directly: node web/scripts/battle-panel.test.mjs
+// Compile the real script setup, then mount it with Vue's renderer and lifecycle.
+// Only rendering, transport, audio, and browser APIs are replaced; no source rewriting.
+const panelUrl = new URL('../src/components/battle/BattlePanel.vue', import.meta.url)
+const { descriptor, errors } = parse(await readFile(panelUrl, 'utf8'), { filename: fileURLToPath(panelUrl) })
+assert.deepEqual(errors, [], 'BattlePanel.vue must parse')
+const script = compileScript(descriptor, { id: 'battle-panel-runtime-test' })
+function transpile(source, filename) {
+  const { outputText, diagnostics } = ts.transpileModule(source, {
+    fileName: filename, reportDiagnostics: true,
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+  })
+  assert.deepEqual(diagnostics, [], `${filename} must transpile`)
+  return outputText
+}
+const panelCode = transpile(script.content, fileURLToPath(panelUrl) + '.ts')
+const dependencyCode = Object.fromEntries(await Promise.all(
+  ['battleChoreography', 'battleSnapshot'].map(async name => {
+    const url = new URL(`../src/components/battle/${name}.ts`, import.meta.url)
+    return [name, transpile(await readFile(url, 'utf8'), fileURLToPath(url))]
+  }),
+))
+
+function execute(code, filename, globals, imports = {}) {
+  const exports = {}
+  runInNewContext(code, {
+    ...globals, exports, module: { exports },
+    require(name) {
+      assert.ok(Object.hasOwn(imports, name), `Unexpected runtime import: ${name}`)
+      return imports[name]
+    },
+  }, { filename })
+  return exports
+}
+
+class Clock {
+  now = 1000000
+  sequence = 0
+  executed = 0
+  tasks = new Map()
+  setTimeout = (callback, delay = 0) => {
+    const id = ++this.sequence
+    this.tasks.set(id, { callback, at: this.now + Math.max(0, Number(delay) || 0) })
+    return id
+  }
+  clearTimeout = id => { this.tasks.delete(id) }
+  async advance(duration) {
+    const until = this.now + duration
+    await vue.nextTick()
+    let iterations = 0
+    while (true) {
+      const next = [...this.tasks].filter(([, task]) => task.at <= until)
+        .sort(([a, x], [b, y]) => x.at - y.at || a - b)[0]
+      if (!next) break
+      assert.ok(++iterations < 1000, 'timer queue must settle')
+      const [id, task] = next
+      this.now = task.at
+      this.tasks.delete(id)
+      this.executed++
+      task.callback()
+      await vue.nextTick()
+    }
+    this.now = until
+    await vue.nextTick()
+  }
+}
+
+function eventTarget() {
+  const listeners = new Map()
+  return {
+    addEventListener(type, callback) {
+      if (!listeners.has(type)) listeners.set(type, new Set())
+      listeners.get(type).add(callback)
+    },
+    removeEventListener(type, callback) { listeners.get(type)?.delete(callback) },
+    dispatch(type) { for (const callback of listeners.get(type) ?? []) callback() },
+    listenerCount() { return [...listeners.values()].reduce((sum, entries) => sum + entries.size, 0) },
+  }
+}
+
+// A renderer host for mounting setup only. It creates no DOM or browser instance.
+function hostNode(text = '') { return { text, parent: null, children: [] } }
+const renderer = vue.createRenderer({
+  createElement: () => hostNode(), createText: hostNode, createComment: hostNode,
+  insert(child, parent, anchor = null) {
+    if (child.parent) this.remove(child)
+    const index = anchor ? parent.children.indexOf(anchor) : -1
+    parent.children.splice(index < 0 ? parent.children.length : index, 0, child)
+    child.parent = parent
+  },
+  remove(child) {
+    const index = child.parent?.children.indexOf(child) ?? -1
+    if (index >= 0) child.parent.children.splice(index, 1)
+    child.parent = null
+  },
+  parentNode: node => node.parent,
+  nextSibling: node => node.parent?.children[node.parent.children.indexOf(node) + 1] ?? null,
+  setText(node, text) { node.text = text },
+  setElementText(node, text) { node.text = text },
+  patchProp() {},
+})
+
+function turnEvent(overrides = {}) {
+  return {
+    seq: 1, actor: 'player', target: 'enemy', kind: 'ATTACK', actionCode: 'ATTACK', actionName: '普攻',
+    damage: 30, shieldAbsorbed: 0, shieldBroken: false, healHp: 0, restoreMp: 0,
+    buffCode: null, fleeSuccess: false, killed: false, ...overrides,
+  }
+}
+function snapshot(overrides = {}) {
+  const unit = (unitId, name) => ({
+    unitId, name, portrait: '', hp: 100, maxHp: 100, mp: 40, maxMp: 50,
+    atk: 30, def: 10, spd: 15, shield: 0, buffs: [],
+  })
+  return {
+    battleId: 'panel-test', revision: 1, status: 'ACTIVE', round: 1, regionCode: 'wild', background: '',
+    skills: [], items: [], recentLogs: [], lastTurnEvents: [], rewards: null, updatedAt: 1,
+    ...overrides,
+    player: { ...unit('player', '道友'), ...overrides.player },
+    enemy: { ...unit('enemy', '妖兽'), ...overrides.enemy },
+  }
+}
+const hud = state => Object.fromEntries(['player', 'enemy'].map(side => [side, {
+  hp: state[side].hp, mp: state[side].mp, shield: state[side].shield,
+  buffs: JSON.parse(JSON.stringify(state[side].buffs)),
+}]))
+
+function harness(t, initial = snapshot()) {
+  const clock = new Clock()
+  const input = {
+    snapshot: vue.shallowRef(initial), connection: vue.ref('connected'), error: vue.ref(''),
+    isAwaitingTurn: vue.ref(false), isRecovering: vue.ref(false), sessionMissing: vue.ref(false),
+  }
+  const preferences = vue.reactive({ reduceMotion: false, sound: true })
+  const audio = { calls: [], active: new Set(), stops: 0, initialized: 0, disposed: 0 }
+  const audioApi = {
+    initializePixelAudio() { audio.initialized++; return () => { audio.disposed++; audio.active.clear() } },
+    stopPixelAudio() { audio.stops++; audio.active.clear() },
+  }
+  for (const name of ['playCastChime', 'playSlash', 'playThunder', 'playShieldBlock', 'playHeal', 'playFlee', 'playHitLight', 'playHitHeavy']) {
+    audioApi[name] = () => {
+      audio.calls.push({ name, at: clock.now })
+      audio.active.add(audio.calls.length)
+    }
+  }
+  const media = { ...eventTarget(), matches: false }
+  const window = { ...eventTarget(), matchMedia: () => media }
+  const document = { ...eventTarget(), activeElement: null, querySelectorAll: () => [] }
+  const globals = {
+    window, document, HTMLElement: class HTMLElement {}, Image: class Image {},
+    setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
+    Date: class extends Date {
+      constructor(...args) { super(...(args.length ? args : [clock.now])) }
+      static now() { return clock.now }
+    },
+  }
+  const choreography = execute(dependencyCode.battleChoreography, 'battleChoreography.ts', globals)
+  const battleSnapshot = execute(dependencyCode.battleSnapshot, 'battleSnapshot.ts', globals)
+  const isFinished = vue.computed(() => !!input.snapshot.value && input.snapshot.value.status !== 'ACTIVE')
+  const canAct = vue.computed(() => input.connection.value === 'connected' && !isFinished.value
+    && !input.isRecovering.value && !input.isAwaitingTurn.value)
+  let options, mounted = true
+  const noop = () => true
+  const component = execute(panelCode, fileURLToPath(panelUrl), globals, {
+    vue,
+    '../../composables/useBattle': { useBattle(value) {
+      assert.equal(options, undefined, 'useBattle is invoked once per mount')
+      options = value
+      vue.onBeforeUnmount(() => { input.connection.value = 'closed' })
+      return {
+        ...Object.fromEntries(Object.entries(input).map(([key, value]) => [key, vue.readonly(value)])),
+        isFinished, canAct, attack: noop, flee: noop, castSkill: noop, useItem: noop, reconnect: noop,
+        skillDisabledReason: () => '', itemDisabledReason: () => '',
+      }
+    } },
+    '../../composables/usePreferences': { usePreferences: () => preferences },
+    '../../stores/game': { useAuthStore: () => ({ role: 'PLAYER' }) },
+    '../../services/playerDeath': { isDeathSnapshot: state => state?.status === 'DEFEAT' && state.accountDeleted === true },
+    '../../services/pixelAudio': audioApi,
+    './battleChoreography': choreography, './battleSnapshot': battleSnapshot,
+    ...Object.fromEntries(['../pixel/PixelPanel.vue', '../pixel/PixelButton.vue', './BattleUnitCard.vue', './BattleVfxLayer.vue']
+      .map(name => [name, { render: () => null }])),
+  }).default
+  component.render = () => null
+  const app = renderer.createApp(component, { battleId: initial.battleId, initialSnapshot: initial })
+  app.config.errorHandler = error => { throw error }
+  app.config.warnHandler = message => assert.fail(message)
+  app.mount(hostNode())
+  const state = app._instance.setupState
+  assert.equal(options.battleId(), initial.battleId)
+  assert.equal(audio.initialized, 1, 'real onMounted hook must run')
+  const unmount = () => { if (mounted) { mounted = false; app.unmount() } }
+  t.after(async () => { unmount(); await vue.nextTick() })
+  return {
+    clock, input, state, audio, preferences, media, window, document, unmount,
+    publish(value, connection = value.status === 'ACTIVE' ? 'connected' : 'closed') {
+      // Match useBattle.accept: assign snapshot before notifyFinished closes transport.
+      input.snapshot.value = value
+      input.connection.value = connection
+    },
+    calls(name) { return audio.calls.filter(call => call.name === name).length },
+  }
+}
+
+for (const scenario of [
+  { name: 'victory', status: 'VICTORY', target: 'enemy', connection: 'closed' },
+  { name: 'protected defeat', status: 'DEFEAT', target: 'player', connection: 'closed' },
+  { name: 'permanent death', status: 'DEFEAT', target: 'player', connection: 'closed', accountDeleted: true },
+  { name: '4410 death connection', status: 'DEFEAT', target: 'player', connection: 'dead', accountDeleted: true },
+  { name: 'successful flee', status: 'FLED', connection: 'closed' },
+]) {
+  test(`${scenario.name}: transport closure preserves presentation through result`, async t => {
+    const h = harness(t)
+    const fleeing = scenario.status === 'FLED'
+    const event = fleeing
+      ? turnEvent({ kind: 'FLEE', actionCode: 'FLEE', actionName: '逃跑', target: 'player', damage: 0, fleeSuccess: true })
+      : turnEvent({ actor: scenario.target === 'player' ? 'enemy' : 'player', target: scenario.target, damage: 100, killed: true })
+    const terminal = snapshot({ revision: 2, ...scenario, lastTurnEvents: [event],
+      ...(fleeing ? {} : { [scenario.target]: { hp: 0 } }),
+    })
+    const stops = h.audio.stops
+    h.publish(terminal, scenario.connection)
+    await h.clock.advance(0)
+    assert.equal(h.audio.stops, stops, 'terminal transport closure cannot clear animation/audio')
+    assert.equal(h.state.isPresenting, true)
+    assert.equal(h.state.showResult, false)
+    assert.equal(h.state.playback.phase, 'CAST')
+    assert.equal(h.calls('playCastChime'), 1)
+    if (!fleeing) assert.equal(h.state.units[scenario.target].hp, 100, 'HUD waits for impact')
+    await h.clock.advance(200)
+    assert.equal(h.state.playback.phase, 'RELEASE')
+    assert.equal(h.calls(fleeing ? 'playFlee' : 'playSlash'), 1)
+    await h.clock.advance(240)
+    assert.equal(h.state.playback.phase, 'IMPACT')
+    assert.equal(h.state.showResult, false)
+    assert.ok(h.state.feedback.length > 0, 'impact feedback must run after closure')
+    if (!fleeing) {
+      assert.equal(h.state.units[scenario.target].hp, 0)
+      assert.equal(h.calls('playHitHeavy'), 1)
+    }
+    await h.clock.advance(285)
+    assert.equal(h.state.playback.phase, 'FINISH')
+    if (!fleeing) assert.equal(h.state.dying, scenario.target)
+    await h.clock.advance(2000)
+    assert.equal(h.state.isPresenting, false)
+    assert.equal(h.state.showResult, true)
+    assert.equal(h.state.playback, null)
+    assert.deepEqual(hud(h.state.units), hud(terminal))
+    assert.equal(h.clock.tasks.size, 0)
+  })
+}
+
+for (const at of [0, 440, 2000]) {
+  test(`duplicate revision at ${at}ms does not replay or reset HUD`, async t => {
+    const h = harness(t)
+    const next = snapshot({ revision: 2, enemy: { hp: 70 }, lastTurnEvents: [turnEvent()] })
+    h.publish(next)
+    await h.clock.advance(at)
+    const before = { pending: h.clock.tasks.size, key: h.state.playback?.key, units: hud(h.state.units) }
+    h.publish(structuredClone(next))
+    await vue.nextTick()
+    assert.equal(h.clock.tasks.size, before.pending)
+    assert.equal(h.state.playback?.key, before.key)
+    assert.deepEqual(hud(h.state.units), before.units)
+    await h.clock.advance(10000)
+    assert.equal(h.calls('playCastChime'), 1)
+    assert.equal(h.calls('playSlash'), 1)
+    assert.equal(h.calls('playHitLight'), 1)
+    assert.deepEqual(hud(h.state.units), hud(next))
+    assert.equal(h.state.isPresenting, false)
+    assert.equal(h.clock.tasks.size, 0)
+  })
+}
+
+test('mounting a recovered snapshot with old events updates HUD without replay', async t => {
+  const recovered = snapshot({ revision: 8, player: { hp: 63, mp: 12, shield: 9 }, enemy: { hp: 41 }, lastTurnEvents: [turnEvent()] })
+  const h = harness(t, recovered)
+  await h.clock.advance(10000)
+  assert.deepEqual(hud(h.state.units), hud(recovered))
+  assert.equal(h.state.isPresenting, false)
+  assert.equal(h.state.playback, null)
+  assert.equal(h.audio.calls.length, 0)
+  assert.equal(h.clock.tasks.size, 0)
+})
+
+for (const revision of [2, 8]) {
+  test(`recovery at revision ${revision} cancels playback and reconciles HP/MP/shield/buffs`, async t => {
+    const h = harness(t)
+    h.publish(snapshot({ revision: 2, enemy: { hp: 70 }, lastTurnEvents: [turnEvent()] }))
+    await h.clock.advance(440)
+    assert.ok(h.state.feedback.length > 0)
+    h.input.isRecovering.value = true
+    const calls = h.audio.calls.length
+    const recovered = snapshot({ revision,
+      player: { hp: 63, mp: 12, shield: 9, buffs: [{ code: 'shield', name: '护体' }] },
+      enemy: { hp: 41, mp: 7, shield: 3 }, lastTurnEvents: [turnEvent()],
+    })
+    h.input.snapshot.value = recovered
+    assert.deepEqual(hud(h.state.units), hud(recovered), 'recovery must reconcile even when the revision guard would skip playback')
+    assert.equal(h.state.isPresenting, false)
+    assert.equal(h.state.playback, null)
+    assert.equal(h.state.feedback.length, 0)
+    assert.equal(h.clock.tasks.size, 0)
+    assert.equal(h.audio.active.size, 0)
+    h.input.isRecovering.value = false
+    await h.clock.advance(10000)
+    assert.equal(h.audio.calls.length, calls, 'retained lastTurnEvents cannot replay after recovery')
+    assert.deepEqual(hud(h.state.units), hud(recovered))
+  })
+}
+
+for (const at of [0, 440]) {
+  test(`unmount at ${at}ms cancels delayed phases, feedback, audio, and listeners`, async t => {
+    const h = harness(t)
+    h.publish(snapshot({ revision: 2, enemy: { hp: 70 }, lastTurnEvents: [turnEvent()] }))
+    await h.clock.advance(at)
+    assert.ok(h.clock.tasks.size > 0)
+    assert.ok(h.audio.active.size > 0)
+    assert.equal(h.window.listenerCount() + h.document.listenerCount() + h.media.listenerCount(), 3)
+    const stops = h.audio.stops
+    h.unmount()
+    await vue.nextTick()
+    assert.equal(h.audio.stops, stops + 1)
+    assert.equal(h.audio.disposed, 1)
+    assert.equal(h.audio.active.size, 0)
+    assert.equal(h.clock.tasks.size, 0)
+    assert.equal(h.window.listenerCount() + h.document.listenerCount() + h.media.listenerCount(), 0)
+    assert.equal(h.state.playback, null)
+    assert.equal(h.state.feedback.length, 0)
+    const executed = h.clock.executed, calls = h.audio.calls.length, units = hud(h.state.units)
+    h.input.snapshot.value = snapshot({ revision: 3, player: { hp: 15 }, lastTurnEvents: [turnEvent()] })
+    h.input.isRecovering.value = true
+    h.preferences.reduceMotion = true
+    await h.clock.advance(10000)
+    assert.equal(h.clock.executed, executed, 'no delayed callback survives unmount')
+    assert.equal(h.audio.calls.length, calls, 'no audio can restart after unmount')
+    assert.equal(h.audio.stops, stops + 1, 'component watchers must also be disposed')
+    assert.deepEqual(hud(h.state.units), units)
+    assert.equal(h.clock.tasks.size, 0)
+  })
+}
+
+for (const source of ['preferences', 'system']) {
+  test(`enabling reduced motion mid-playback via ${source} reconciles and cancels remaining work`, async t => {
+    const h = harness(t)
+    const terminal = snapshot({ revision: 2, status: 'VICTORY', enemy: { hp: 0 }, lastTurnEvents: [turnEvent({ damage: 100, killed: true })] })
+    h.publish(terminal)
+    await h.clock.advance(200)
+    const calls = h.audio.calls.length
+    if (source === 'preferences') h.preferences.reduceMotion = true
+    else { h.media.matches = true; h.media.dispatch('change') }
+    await vue.nextTick()
+    assert.equal(h.state.reducedMotion, true)
+    assert.equal(h.state.isPresenting, false)
+    assert.equal(h.state.showResult, true)
+    assert.deepEqual(hud(h.state.units), hud(terminal))
+    assert.equal(h.clock.tasks.size, 0)
+    assert.equal(h.audio.active.size, 0)
+    await h.clock.advance(10000)
+    assert.equal(h.audio.calls.length, calls)
+  })
+}

@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import ts from 'typescript'
+
+async function sourceModule(path) {
+  const code = await readFile(new URL(path, import.meta.url), 'utf8')
+  const js = ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
+  return import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))
+}
+const { actionVfx, applyImpact, turnEvents, choreography, phaseDurations, hitStopMs } = await sourceModule('../src/components/battle/battleChoreography.ts')
+const { normalizeBattle } = await sourceModule('../src/components/battle/battleSnapshot.ts')
+const unit = name => ({ name, unitId: name, hp: 100, maxHp: 100, mp: 100, maxMp: 100, shield: 0, buffs: [] })
+const before = normalizeBattle({ battleId: 'test', revision: 1, round: 1, player: unit('修士'), enemy: unit('妖兽'), recentLogs: [{ round: 1, text: '开战' }] }, 'test')
+const event = { seq: 1, actor: 'player', target: 'enemy', kind: 'CAST_SKILL', actionCode: 'skill_thunder', actionName: '九霄引雷诀', damage: 30, shieldAbsorbed: 10, shieldBroken: true, healHp: 0, restoreMp: 0, buffCode: null, fleeSuccess: false, killed: false }
+const after = normalizeBattle({ ...before, revision: 2, lastTurnEvents: [event], enemy: { ...before.enemy, hp: 70 } }, 'test', before)
+assert.deepEqual(turnEvents(after, before), [event])
+assert.equal(normalizeBattle({ ...after, revision: 3, lastTurnEvents: undefined }, 'test', after).lastTurnEvents, undefined)
+assert.equal(normalizeBattle({ battleId: 'test', revision: 3, status: 'ACTIVE' }, 'test', after).lastTurnEvents, undefined)
+assert.deepEqual(turnEvents({ ...after, lastTurnEvents: [] }, before), [])
+assert.equal(choreography(event).shake, 'heavy')
+assert.equal(Object.keys(actionVfx).length, 15)
+for (const [code, mapping] of Object.entries(actionVfx)) {
+  for (const name of [mapping.cast, mapping.release, mapping.impact, mapping.end].filter(Boolean)) {
+    await readFile(new URL('../public/assets/vfx/' + name + '.png', import.meta.url))
+  }
+  assert.ok(['self', 'melee', 'projectile', 'thunder', 'flee'].includes(mapping.move), code)
+}
+const shown = { player: { ...before.player, hp: 10 }, enemy: { ...before.enemy, shield: 10 } }
+const hit = applyImpact(shown, event, { ...after, skills: [{ code: 'skill_thunder', mpCost: 30 }] })
+assert.equal(hit.enemy.hp, 70); assert.equal(hit.enemy.shield, 0); assert.equal(hit.player.mp, 70)
+assert.equal(shown.enemy.hp, 100, 'presentation never mutates previous authoritative units')
+const healed = applyImpact(shown, { ...event, actor: 'player', target: 'player', kind: 'USE_ITEM', damage: 0, shieldAbsorbed: 0, healHp: 80 }, after)
+assert.equal(healed.player.hp, 90, 'heal is visible before the counterattack')
+const legacy = { ...after, lastTurnEvents: undefined, recentLogs: [...before.recentLogs,
+  { round: 1, text: '修士施展/服用【回春丹】，恢复气血 +30' },
+  { round: 1, text: '妖兽使出【扑击】，修士气血 -20（护盾吸收 8）' }] }
+const fallback = turnEvents(legacy, before)
+assert.equal(fallback[0].actionCode, 'elixir_hp_small'); assert.equal(fallback[0].healHp, 30)
+assert.equal(fallback[1].actionCode, 'ENEMY_ATTACK'); assert.equal(fallback[1].shieldAbsorbed, 8)
+const rolling = { ...before, recentLogs: Array.from({ length: 50 }, (_, i) => ({ round: i, text: 'seed' + i })) }
+const rolled = { ...after, lastTurnEvents: undefined, recentLogs: [...rolling.recentLogs.slice(2), { round: 50, text: '修士使出【青锋剑气】，妖兽气血 -30' }] }
+assert.equal(turnEvents(rolled, rolling)[0].actionCode, 'skill_sword_qi')
+const flee = turnEvents({ ...before, lastTurnEvents: undefined, recentLogs: [...before.recentLogs, { round: 1, text: '你掠出战圈，成功脱身。' }] }, before)
+assert.equal(flee[0].fleeSuccess, true)
+assert.equal(hitStopMs, 65)
+assert.deepEqual(phaseDurations, { CAST: 200, RELEASE: 240, IMPACT: 220, FINISH: 160 })
+console.log('PASS choreography: 15 action mappings, VFX inventory, event ownership, ordered legacy fallback, rolling logs, impact HP/MP/shields, immutability, flee and timing')

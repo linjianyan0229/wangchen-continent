@@ -1,4 +1,4 @@
-import type { BattleBuff, BattleItem, BattlePayload, BattleRewards, BattleSkill, BattleSnapshot, BattleStatus, BattleUnit } from '../../types/battle'
+import type { BattleBuff, BattleItem, BattlePayload, BattleRewards, BattleSkill, BattleSnapshot, BattleStatus, BattleTurnEvent, BattleUnit } from '../../types/battle'
 
 export function record(value: unknown): BattlePayload {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as BattlePayload : {}
@@ -74,6 +74,18 @@ export function normalizeBattle(input: unknown, battleId: string, previous?: Bat
     background: text(merged.background, 'scene-explore-wild.webp'),
     player: unit(row.player, previous?.player, false), enemy: unit(row.enemy, previous?.enemy, true),
     skills, items, rewards,
+    // Events belong only to this revision. Never inherit them from an older snapshot.
+    lastTurnEvents: Array.isArray(row.lastTurnEvents) ? row.lastTurnEvents.map(value => {
+      const event = record(value)
+      return { seq: number(event.seq), actor: event.actor, target: event.target, kind: event.kind,
+        actionCode: text(event.actionCode), actionName: text(event.actionName),
+        damage: Math.max(0, number(event.damage)), shieldAbsorbed: Math.max(0, number(event.shieldAbsorbed)),
+        shieldBroken: event.shieldBroken === true, healHp: Math.max(0, number(event.healHp)),
+        restoreMp: Math.max(0, number(event.restoreMp)), buffCode: typeof event.buffCode === 'string' ? event.buffCode : null,
+        fleeSuccess: event.fleeSuccess === true, killed: event.killed === true }
+    }).filter(event => event.seq > 0 && ['player', 'enemy'].includes(String(event.actor))
+      && ['player', 'enemy'].includes(String(event.target)) && ['ATTACK', 'CAST_SKILL', 'USE_ITEM', 'FLEE'].includes(String(event.kind)))
+      .sort((a, b) => a.seq - b.seq) as BattleTurnEvent[] : undefined,
     recentLogs: list(merged.recentLogs).slice(-50).map(value => {
       const log = record(value)
       return { ...log, round: number(log.round, number(merged.round, 1)), text: typeof value === 'string' ? value : text(log.text) }

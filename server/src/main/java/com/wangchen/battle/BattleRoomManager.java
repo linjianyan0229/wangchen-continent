@@ -226,6 +226,7 @@ public class BattleRoomManager implements BattleActionHandler {
 
     private void expireLocked(BattleSession session) {
         ObjectNode candidate = session.state.deepCopy().put("status", "EXPIRED");
+        candidate.putArray("lastTurnEvents");
         BattleEngine.log(candidate, "久候未动，你已自动撤出战局。");
         transactions.executeWithoutResult(tx -> {
             PlayerEntity player = access.lockPlayer(session.playerId);
@@ -291,6 +292,7 @@ public class BattleRoomManager implements BattleActionHandler {
             }
             return null;
         }, p.getId());
+        state.putArray("lastTurnEvents");
         state.putArray("recentLogs"); state.putNull("rewards"); BattleEngine.log(state, "遭遇【" + monster.path("name").asText() + "】，请下达指令。");
         return state;
     }

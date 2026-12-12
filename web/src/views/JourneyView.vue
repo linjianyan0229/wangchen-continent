@@ -23,6 +23,28 @@ const exploreRegionCode = ref('')
 const rewardNotice = ref(''), rewardKey = ref(0)
 const secretRegion = computed(() => data.bundle?.regions.find(region => region.type === 'SECRET_REALM'))
 const meditateMissing = ref(false)
+const sceneViewport = ref<HTMLElement>()
+const sceneProjection = ref({ width: '100%', height: '100%', left: '0px', top: '0px' })
+let sceneObserver: ResizeObserver | undefined
+function projectScene() {
+  const viewport = sceneViewport.value
+  if (!viewport) return
+  const cw = viewport.clientWidth, ch = viewport.clientHeight
+  if (!cw || !ch) return
+  const scale = Math.max(cw / 1280, ch / 720)
+  const width = Math.ceil(1280 * scale), height = Math.ceil(720 * scale)
+  const focalX = page.value === 'idle' && cw / ch < 1.15 ? .60 : .50
+  sceneProjection.value = { width: width + 'px', height: height + 'px',
+    left: Math.round((cw - width) * focalX) + 'px', top: Math.round((ch - height) * .50) + 'px' }
+}
+watch([sceneViewport, page], () => {
+  sceneObserver?.disconnect()
+  if (sceneViewport.value) {
+    sceneObserver ??= new ResizeObserver(projectScene)
+    sceneObserver.observe(sceneViewport.value)
+    projectScene()
+  }
+}, { flush: 'post' })
 const actorSource = computed(() => '/assets/actors/' + player.value.avatarCode + (page.value === 'idle' && !meditateMissing.value ? '_meditate' : '') + '.png')
 function actorError() { if (page.value === 'idle') meditateMissing.value = true }
 watch(() => player.value.avatarCode, () => { meditateMissing.value = false })
@@ -138,14 +160,14 @@ watch(() => route.path, () => { errorEpoch++; error.value = ''; if (['idle', 'ex
 watch(() => journal.logs.length, async () => { await nextTick(); if (logElement.value) logElement.value.scrollTop = logElement.value.scrollHeight })
 let timer: ReturnType<typeof setInterval>
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 1000); if (!journal.logs.length) journal.log('初入望尘，山海苍茫。你的仙途自此启程。') })
-onBeforeUnmount(() => { disposed = true; regionsRequestSerial++; clearInterval(timer); clearTimeout(rewardTimer) })
+onBeforeUnmount(() => { disposed = true; sceneObserver?.disconnect(); regionsRequestSerial++; clearInterval(timer); clearTimeout(rewardTimer) })
 </script>
 <template><div class="journey-content">
   <div class="stage-title"><div><span class="eyebrow">望尘山海录</span><h1>{{ ({idle: '洞府修行', explore: '外出历练', bag: '储物袋', skills: '功法神通', secret: '太虚剑冢', market: '山下坊市', sect: '仙门故里'} as Record<string,string>)[page] }}</h1></div><span class="chapter">初启之章 <i>◆</i> {{ store.realm?.name }}</span></div>
   <p v-if="error" class="error-banner" role="alert">{{ error }}<button aria-label="关闭提示" @click="error = ''">✕</button></p>
   <template v-if="page === 'idle' || page === 'explore'">
     <div v-if="page === 'explore'" class="region-strip"><button v-for="region in regions" :key="region.code" :disabled="(region.type === 'OPEN_WORLD' && !region.unlocked) || busy || inActiveBattle" :class="{ selected: region.code === (exploreRegionCode || player.idleRegionCode) }" :title="region.reason ?? region.description" @click="region.type === 'SECRET_REALM' ? showSecretPreview() : region.code !== (exploreRegionCode || player.idleRegionCode) && switchRegion(region)"><strong><img v-if="region.type === 'SECRET_REALM'" class="region-type-mark" src="/assets/icons/icon_secret_key.png" alt="秘境" />{{ region.name }}</strong><small>{{ region.code === (exploreRegionCode || player.idleRegionCode) ? '当前所在' : region.type === 'SECRET_REALM' ? '查看预览 · 尚未开放' : region.unlocked ? '移步此地' : `需${realmName(region.requiredRealmOrder)}` }}</small></button></div>
-    <PixelPanel class="scene-panel"><div class="scene" :class="{ 'scene-idle': page === 'idle' }" :style="{ backgroundImage: 'url(' + JSON.stringify(sceneBackground) + ')' }"><div class="scene-vignette"></div><div class="scene-label"><span>{{ page === 'idle' ? '灵泉洞府' : currentRegion?.name }}</span><small>{{ page === 'idle' ? '松风入定 · 静候灵息' : currentRegion?.description }}</small></div><div class="scene-badge">{{ page === 'idle' ? '闭关修行中' : `精力 ${stamina} / ${player.maxStamina}` }}<span class="status-dot"></span></div><img class="scene-actor" :class="{ 'actor-meditating': page === 'idle' && !meditateMissing }" :src="actorSource" :alt="player.daoName" @error="actorError" /><div v-if="rewardNotice" :key="rewardKey" class="reward-float" role="status">{{ rewardNotice }}</div><div v-if="page === 'idle'" class="qi-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="scene-caption"><span>{{ page === 'idle' ? '山中无甲子，寒尽不知年。' : '青石古道，云深处自有机缘。' }}</span><small>{{ page === 'idle' ? `每分钟 ${(idleExpRate * 60).toFixed(1)} 修为 · ${(idleStonesRate * 60).toFixed(1)} 灵石` : recovery }}</small></div></div></PixelPanel>
+    <PixelPanel class="scene-panel"><div ref="sceneViewport" class="scene" :class="{ 'scene-idle': page === 'idle' }"><div class="scene-stage-canvas" :style="sceneProjection"><img class="scene-bg-image" :src="sceneBackground" alt="" /><div class="scene-vignette"></div><div v-if="page === 'idle'" class="actor-ground-shadow" aria-hidden="true"></div><img class="scene-actor" :class="{ 'actor-meditating': page === 'idle' && !meditateMissing }" :src="actorSource" :alt="player.daoName" @error="actorError" /><div v-if="page === 'idle'" class="qi-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><div class="scene-label"><span>{{ page === 'idle' ? '灵泉洞府' : currentRegion?.name }}</span><small>{{ page === 'idle' ? '松风入定 · 静候灵息' : currentRegion?.description }}</small></div><div class="scene-badge">{{ page === 'idle' ? '闭关修行中' : `精力 ${stamina} / ${player.maxStamina}` }}<span class="status-dot"></span></div><div v-if="rewardNotice" :key="rewardKey" class="reward-float" role="status">{{ rewardNotice }}</div><div class="scene-caption"><span>{{ page === 'idle' ? '山中无甲子，寒尽不知年。' : '青石古道，云深处自有机缘。' }}</span><small>{{ page === 'idle' ? `每分钟 ${(idleExpRate * 60).toFixed(1)} 修为 · ${(idleStonesRate * 60).toFixed(1)} 灵石` : recovery }}</small></div></div></PixelPanel>
     <PixelPanel variant="scroll" class="journal-panel"><div class="journal-heading"><h2>历练日志</h2><small>山海有记 · 仙缘留痕</small></div><div ref="logElement" class="journal-entries" aria-live="polite"><p v-for="log in journal.logs" :key="log.id"><time>{{ log.time }}</time><span>{{ log.text }}</span></p></div><div v-if="page === 'idle'" class="idle-summary"><span>已修行 <b>{{ duration }}</b></span><span>待领修为 <b>{{ idleExp }}</b></span><span>待领灵石 <b>{{ idleStones }}</b></span></div><div class="main-actions"><template v-if="page === 'idle'"><PixelButton tone="gold" :disabled="busy || elapsed < 1" @click="settle">{{ busy ? '灵息流转…' : '收功结算' }}</PixelButton><PixelButton :disabled="busy || inActiveBattle" @click="chooseRegion = true">切换挂机地</PixelButton><BreakthroughControl :disabled="busy" @resolved="requestRegionsRefresh" /><PixelButton @click="router.push('/explore')">外出历练 <span>→</span></PixelButton></template><template v-else><PixelButton v-if="inActiveBattle" tone="gold" @click="reopenBattle">返回当前战局</PixelButton><PixelButton v-else tone="gold" :disabled="busy || stamina < (currentRegion?.exploreStaminaCost ?? 1)" @click="explore">{{ busy ? '探寻机缘…' : `点击探索 · ${currentRegion?.exploreStaminaCost ?? 1} 精力` }}</PixelButton><PixelButton @click="router.push('/idle')">返回洞府</PixelButton><small>{{ staminaRecoveryText(player) }}</small></template></div><p v-if="elapsed >= maxOfflineSeconds && page === 'idle'" class="ink-notice">灵气已满，请及时收功。</p></PixelPanel>
   </template>
   <InventoryPanel v-else-if="page === 'bag'" />
@@ -155,8 +177,12 @@ onBeforeUnmount(() => { disposed = true; regionsRequestSerial++; clearInterval(t
   <PixelModal v-if="pending" :title="pending.name ?? '山野奇遇'"><div class="encounter-mark">缘</div><p class="encounter-text">{{ pending.text }}</p><div class="choice-options"><PixelButton v-for="option in pending.choices" :key="option.code" :disabled="busy" @click="choice(option.code)">{{ option.text }}</PixelButton></div><p v-if="error" class="error-text" role="alert">{{ error }}</p><small>此番奇遇已记入行囊，重返山海仍可续缘。</small></PixelModal>
 </div></template>
 <style scoped>
-.scene.scene-idle .scene-actor.actor-meditating { left: 73%; bottom: 15%; height: 47%; max-height: 200px; }
+.scene-stage-canvas { position: absolute; pointer-events: none; }
+.scene-bg-image { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.scene .scene-stage-canvas .scene-actor { left: 50%; top: 88%; bottom: auto; height: 42%; max-height: none; width: auto; transform: translate(-50%, -100%); transform-origin: bottom center; }
+.scene .scene-stage-canvas .scene-actor.actor-meditating { left: 61.9%; top: 72.5%; height: 31%; }
+.scene-stage-canvas .actor-ground-shadow { position: absolute; left: 61.9%; top: 72.3%; width: 10.5%; height: 3.4%; transform: translate(-50%, -50%); background: radial-gradient(ellipse at center, rgba(8,22,18,.58) 0%, rgba(8,22,18,0) 72%); pointer-events: none; }
+.scene .scene-stage-canvas .qi-particles { left: 61.9%; top: 71.5%; bottom: auto; transform: translate(-50%, -100%); }
 .secret-coming { background-size: cover; background-position: center; }
-@media(max-width:700px) { .scene.scene-idle .scene-actor.actor-meditating { left: 71%; bottom: 20%; height: 43%; } }
 @media(max-width:420px) { .main-actions > small { white-space: normal; line-height: 1.8; } }
 </style>

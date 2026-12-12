@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only QA for 38 assets, flood-fill safety and source-specific details.
+"""Read-only QA for 62 assets, flood-fill safety and source-specific details.
 
 Run after slice_pixel_assets.py using .local/pixel-venv/Scripts/python.exe.
 --report writes an optional JSON report; --preview-dir writes inspection PNGs.
@@ -112,6 +112,33 @@ def connected_border_transparency(alpha: Image.Image) -> int:
         if index + width < len(values):
             enqueue(index + width)
     return count
+
+
+def verify_vfx(sources: dict[str, Image.Image], output: Path) -> dict:
+    solid = Image.new("RGB", (48, 48), (0, 0, 0))
+    draw = ImageDraw.Draw(solid)
+    draw.rectangle((8, 8, 39, 39), fill=(100, 80, 70))
+    draw.rectangle((15, 15, 32, 32), fill=(2, 3, 4))
+    # A non-black corner must not become a seed.
+    solid.putpixel((0, 0), (100, 80, 70))
+    cut = slicer.remove_external_background(solid, 24, fixed_seed=(0, 0, 0), trim=False)
+    require(cut.getpixel((0, 24))[3] == 0, "VFX black exterior survived")
+    require(cut.getpixel((20, 20)) == (2, 3, 4, 255), "VFX enclosed shadow was erased/recolored")
+    require(cut.getpixel((0, 0))[3] == 255, "VFX used corner color instead of fixed black")
+    glow = Image.new("RGB", (8, 8))
+    glow.putpixel((3, 3), (100, 50, 20))
+    converted = slicer.vfx_subject(glow, "vfx_hit_spark").getpixel((0, 0))
+    require(converted[3] == round(90 * 255 / 245), "VFX brightness alpha formula changed")
+    require(converted[0] == 255 and converted[1] > 50, "VFX RGB was not unpremultiplied")
+    checks = {}
+    for group, names in slicer.VFX_GROUPS.items():
+        for index, suffix in enumerate(names):
+            name = f"vfx_{suffix}"
+            expected = slicer.make_vfx(slicer.grid_cell(sources[f"vfx/{group}.jpg"], 1, 4, index), name)
+            with Image.open(output / "vfx" / f"{name}.png") as actual:
+                require(actual.tobytes() == expected.tobytes(), f"{name}: incorrect source column or alpha mode")
+            checks[name] = {"column": index, "mode": "solid BFS" if name in slicer.VFX_SOLID else "glow alpha"}
+    return checks
 
 
 def verify_source_actors(sources: dict[str, Image.Image], output: Path) -> dict:
@@ -242,6 +269,14 @@ def verify_bindings(data_dir: Path, output: Path) -> dict:
 
 def preview_assets(output: Path, folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
+    for ground, color in (("light", (222, 214, 189)), ("dark", (20, 28, 35))):
+        sheet = Image.new("RGB", (1024, 1680), color)
+        for index, name in enumerate(slicer.VFX_NAMES):
+            x, y = index % 4 * 256, index // 4 * 280
+            with Image.open(output / "vfx" / f"{name}.png") as sprite:
+                sheet.paste(sprite, (x, y), sprite)
+            ImageDraw.Draw(sheet).text((x + 3, y + 258), name.removeprefix("vfx_"), fill=(90, 110, 120))
+        sheet.save(folder / f"vfx-{ground}.png")
     for ground in ("checker", "light", "dark"):
         color = {"checker": (120, 140, 145), "light": (222, 214, 189),
                  "dark": (31, 43, 47)}[ground]
@@ -282,14 +317,14 @@ def preview_assets(output: Path, folder: Path) -> None:
             scenes.paste(scene.convert("RGB").resize((640, 360), Image.Resampling.NEAREST), (x, y))
             ImageDraw.Draw(scenes).text((x + 3, y + 362), name, fill="white")
     scenes.save(folder / "scenes.png")
-    # Placement reference uses the existing 1280x720 cave: bottom center of
-    # the actor at (794, 520), about 62%/72.2%, with a 176px square canvas.
+    # Same original-image anchor and 31% height as the live scene canvas.
     for name in slicer.MEDITATE_ACTOR_NAMES:
         with Image.open(output / "scenes/scene-cave-idle.webp") as scene:
             cave = scene.convert("RGBA")
         with Image.open(output / "actors" / f"{name}.png") as sprite:
-            actor = sprite.resize((176, 176), Image.Resampling.NEAREST)
-            cave.alpha_composite(actor, (794 - 88, 520 - 176))
+            side = round(720 * .31)
+            actor = sprite.resize((side, side), Image.Resampling.NEAREST)
+            cave.alpha_composite(actor, (round(1280 * .619 - side / 2), round(720 * .725 - side)))
         cave.convert("RGB").save(folder / f"cave-{name}.png")
 
 
@@ -315,7 +350,7 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
                     f"{name}: hidden RGB may leak a dark rectangle under filtering")
             # Every full sprite row/column must expose background somewhere;
             # this catches a retained opaque rectangular source cell.
-            if size == slicer.ACTOR_SIZE:
+            if name.startswith("actors/") and size == slicer.ACTOR_SIZE:
                 for y in range(size[1]):
                     require(alpha.crop((0, y, size[0], y + 1)).histogram()[0] > 0,
                             f"{name}: full-width opaque band")
@@ -323,7 +358,8 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
                     require(alpha.crop((x, 0, x + 1, size[1])).histogram()[0] > 0,
                             f"{name}: full-height opaque band")
             outer = connected_border_transparency(alpha)
-            require(outer / zero_count >= 0.97, f"{name}: unexpected enclosed alpha damage")
+            if name.startswith("actors/"):
+                require(outer / zero_count >= 0.97, f"{name}: unexpected enclosed alpha damage")
             entry.update(alpha_bbox=list(alpha.getbbox()), transparent_pixels=zero_count,
                          border_connected_transparent_pixels=outer, hidden_rgb_zero=True)
         files.append(entry)
@@ -331,12 +367,13 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
     actor_checks = verify_source_actors(sources, output)
     meditate_checks = verify_meditating_actors(sources, output)
     verify_icons_and_scenes(sources, output, scene_resample)
+    vfx_checks = verify_vfx(sources, output)
     bindings = verify_bindings(data_dir, output)
     return {"passed": True,
             "counts": {"scenes": len(slicer.SCENE_NAMES),
                        "icons": len(slicer.ICON_NAMES + slicer.EXTRA_ICON_NAMES),
                        "actors": len(slicer.ACTOR_NAMES + slicer.MEDITATE_ACTOR_NAMES),
-                       "avatars": len(slicer.PORTRAIT_FOCUS_X)},
+                       "avatars": len(slicer.PORTRAIT_FOCUS_X), "vfx": len(slicer.VFX_NAMES)},
             "total_bytes": sum(f["bytes"] for f in files),
             "checks": ["file format and size", "binary alpha", "transparent corners",
                        "bottom centered actors", "zero hidden RGB", "no opaque rectangular bands",
@@ -347,6 +384,7 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
                        "exact icon grid mapping and decorative frames",
                        "lossless scene pixels", "item and region bindings; four region costs = 1"],
             "actor_source_checks": actor_checks, "meditate_source_checks": meditate_checks,
+            "vfx_checks": vfx_checks,
             "bindings": bindings, "scene_resample": scene_resample,
             "sources": [{"path": name, "size": list(size),
                          "sha256": sha256((source / name).read_bytes()).hexdigest()}

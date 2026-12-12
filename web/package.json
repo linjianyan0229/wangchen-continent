@@ -1,7 +1,7 @@
 {
   "name": "wangchen-web",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -9,6 +9,7 @@
     "api:update": "node scripts/openapi.mjs update",
     "api:check": "node scripts/openapi.mjs check",
     "api:check:live": "node scripts/openapi.mjs check --live",
+    "test:combat": "node scripts/battle-choreography.test.mjs && node --test scripts/battle-panel.test.mjs scripts/battle-vfx.test.mjs scripts/pixel-audio.test.mjs",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1"
   },

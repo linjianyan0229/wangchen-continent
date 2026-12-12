@@ -47,6 +47,23 @@ export interface BattleItem extends BattlePayload {
   remainingCooldown: number
 }
 export interface BattleLog extends BattlePayload { round: number; text: string }
+export type BattleSide = 'player' | 'enemy'
+export interface BattleTurnEvent {
+  seq: number
+  actor: BattleSide
+  target: BattleSide
+  kind: BattleActionType
+  actionCode: string
+  actionName: string
+  damage: number
+  shieldAbsorbed: number
+  shieldBroken: boolean
+  healHp: number
+  restoreMp: number
+  buffCode: string | null
+  fleeSuccess: boolean
+  killed: boolean
+}
 export interface BattleRewardItem extends BattlePayload {
   itemCode?: string
   name?: string
@@ -73,6 +90,7 @@ export interface BattleSnapshot extends BattlePayload {
   skills: BattleSkill[]
   items: BattleItem[]
   recentLogs: BattleLog[]
+  lastTurnEvents?: BattleTurnEvent[]
   rewards: BattleRewards | null
   updatedAt: string | number
 }
