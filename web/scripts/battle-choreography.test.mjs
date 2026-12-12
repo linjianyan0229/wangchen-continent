@@ -7,11 +7,11 @@ async function sourceModule(path) {
   const js = ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
   return import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))
 }
-const { actionVfx, applyImpact, turnEvents, choreography, phaseDurations, hitStopMs } = await sourceModule('../src/components/battle/battleChoreography.ts')
+const { actionVfx, applyImpact, impactCues, turnEvents, choreography, phaseDurations, hitStopMs } = await sourceModule('../src/components/battle/battleChoreography.ts')
 const { normalizeBattle } = await sourceModule('../src/components/battle/battleSnapshot.ts')
 const unit = name => ({ name, unitId: name, hp: 100, maxHp: 100, mp: 100, maxMp: 100, shield: 0, buffs: [] })
 const before = normalizeBattle({ battleId: 'test', revision: 1, round: 1, player: unit('修士'), enemy: unit('妖兽'), recentLogs: [{ round: 1, text: '开战' }] }, 'test')
-const event = { seq: 1, actor: 'player', target: 'enemy', kind: 'CAST_SKILL', actionCode: 'skill_thunder', actionName: '九霄引雷诀', damage: 30, shieldAbsorbed: 10, shieldBroken: true, healHp: 0, restoreMp: 0, buffCode: null, fleeSuccess: false, killed: false }
+const event = { seq: 1, actor: 'player', target: 'enemy', kind: 'CAST_SKILL', actionCode: 'skill_thunder', actionName: '九霄引雷诀', dodged: false, crit: false, damage: 30, shieldAbsorbed: 10, shieldBroken: true, healHp: 0, restoreMp: 0, buffCode: null, fleeSuccess: false, killed: false }
 const after = normalizeBattle({ ...before, revision: 2, lastTurnEvents: [event], enemy: { ...before.enemy, hp: 70 } }, 'test', before)
 assert.deepEqual(turnEvents(after, before), [event])
 assert.equal(normalizeBattle({ ...after, revision: 3, lastTurnEvents: undefined }, 'test', after).lastTurnEvents, undefined)
@@ -29,6 +29,22 @@ const shown = { player: { ...before.player, hp: 10 }, enemy: { ...before.enemy, 
 const hit = applyImpact(shown, event, { ...after, skills: [{ code: 'skill_thunder', mpCost: 30 }] })
 assert.equal(hit.enemy.hp, 70); assert.equal(hit.enemy.shield, 0); assert.equal(hit.player.mp, 70)
 assert.equal(shown.enemy.hp, 100, 'presentation never mutates previous authoritative units')
+const oldEvent = { ...event, crit: undefined, dodged: undefined }
+assert.deepEqual(normalizeBattle({ ...before, lastTurnEvents: [oldEvent] }, 'test').lastTurnEvents, [event])
+const dodge = normalizeBattle({ ...before, lastTurnEvents: [{ ...event, dodged: true, crit: true, killed: true }] }, 'test').lastTurnEvents[0]
+assert.equal(dodge.crit, false); assert.equal(dodge.killed, false); assert.equal(dodge.shieldBroken, false)
+assert.equal(choreography(dodge).shake, 'none'); assert.equal(choreography(dodge).impact, undefined)
+assert.deepEqual(impactCues(dodge), [{ side: 'enemy', kind: 'dodge', label: '闪避' }])
+const miss = applyImpact(shown, dodge, { ...after, skills: [{ code: 'skill_thunder', mpCost: 30 }] })
+assert.equal(miss.player.mp, 70); assert.equal(miss.enemy.hp, 100); assert.equal(miss.enemy.shield, 10)
+const crit = { ...event, actionCode: 'ATTACK', kind: 'ATTACK', crit: true }
+assert.equal(choreography(crit).shake, 'heavy')
+assert.deepEqual(impactCues(crit).map(cue => cue.label), ['会心 -30', '护盾吸收 10', '护盾破碎'])
+assert.deepEqual(impactCues({ ...crit, damage: 0, shieldBroken: false }).map(cue => cue.label), ['会心', '护盾吸收 10'])
+const ice = applyImpact({ ...shown, player: { ...shown.player, spiritRoot: 'ICE', maxHp: 200 } },
+  { ...event, actionCode: 'skill_qi_shield', target: 'player', buffCode: 'skill_qi_shield', damage: 0, shieldAbsorbed: 0 },
+  { ...after, skills: [{ code: 'skill_qi_shield', level: 4, mpCost: 20, effect: { shieldMaxHpRatio: .12 } }] })
+assert.equal(ice.player.shield, 33)
 const healed = applyImpact(shown, { ...event, actor: 'player', target: 'player', kind: 'USE_ITEM', damage: 0, shieldAbsorbed: 0, healHp: 80 }, after)
 assert.equal(healed.player.hp, 90, 'heal is visible before the counterattack')
 const legacy = { ...after, lastTurnEvents: undefined, recentLogs: [...before.recentLogs,

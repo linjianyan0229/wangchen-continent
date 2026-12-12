@@ -1,0 +1,94 @@
+[
+  {
+    "code": "recipe_hp_small",
+    "name": "回春丹",
+    "outputItemCode": "elixir_hp_small",
+    "requiredRealmOrder": 1,
+    "spiritStones": 8,
+    "successPercent": 90,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_small",
+    "name": "回灵丹",
+    "outputItemCode": "elixir_mp_small",
+    "requiredRealmOrder": 1,
+    "spiritStones": 10,
+    "successPercent": 90,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_minor_tonic",
+    "name": "凝元散",
+    "outputItemCode": "elixir_minor_tonic",
+    "requiredRealmOrder": 2,
+    "spiritStones": 18,
+    "successPercent": 85,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_breakthrough",
+    "name": "破境丹",
+    "outputItemCode": "elixir_breakthrough",
+    "requiredRealmOrder": 3,
+    "spiritStones": 80,
+    "successPercent": 75,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 4
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 2
+      }
+    ]
+  }
+]

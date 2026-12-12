@@ -26,9 +26,11 @@ public class PlayerAccess {
         return rows.getFirst();
     }
 
-    /** Target lookup for an already authorized GM; this method does not authorize callers. */
+    /** Server-side writers (including battle settlement) serialize mutations without blocking
+     * KEY SHARE from a concurrent listing's proceeds mail. A deleting battle must acquire
+     * its listing locks before DELETE escalates to an exclusive player lock. */
     public PlayerEntity lockPlayer(long playerId) {
-        List<PlayerEntity> rows = jdbc.query("SELECT * FROM players WHERE id = ? FOR UPDATE",
+        List<PlayerEntity> rows = jdbc.query("SELECT * FROM players WHERE id = ? FOR NO KEY UPDATE",
                 (rs, row) -> read(rs), playerId);
         if (rows.isEmpty()) throw new BusinessException(404, "角色不存在");
         return rows.getFirst();
@@ -52,6 +54,10 @@ public class PlayerAccess {
         p.setId(rs.getLong("id")); p.setUserId(rs.getLong("user_id"));
         p.setDaoName(rs.getString("dao_name")); p.setAvatarCode(rs.getString("avatar_code"));
         p.setSectName(rs.getString("sect_name")); p.setSectTitle(rs.getString("sect_title"));
+        p.setAlchemyRank(rs.getString("alchemy_rank"));
+        p.setVitalsUpdatedAt(rs.getTimestamp("vitals_updated_at").toInstant());
+        var mute = rs.getTimestamp("muted_until");
+        if (mute != null) p.setMutedUntil(mute.toInstant());
         p.setSpiritRoot(rs.getString("spirit_root")); p.setRealmCode(rs.getString("realm_code"));
         p.setRealmOrder(rs.getInt("realm_order")); p.setExp(rs.getLong("exp"));
         p.setSpiritStones(rs.getLong("spirit_stones"));

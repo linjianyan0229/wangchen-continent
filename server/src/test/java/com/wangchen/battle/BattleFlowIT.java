@@ -263,6 +263,62 @@ class BattleFlowIT {
     }
 
     @Test
+    void startSettlesOnlyOutOfBattleTicksAndEscapeResetsTheCursorWithoutAwardingCasts() {
+        jdbc.update("UPDATE players SET mp=100 WHERE id=?", playerId);
+        clock.set(NOW.plusSeconds(65));
+        JsonNode initial = start();
+        assertThat(initial.required("player").required("hp").asInt()).isEqualTo(16_000);
+        assertThat(initial.required("player").required("mp").asInt()).isEqualTo(116);
+        assertVitalsPersisted(initial);
+        JsonNode cast = act(initial, "CAST_SKILL", SKILL, null);
+        clock.set(NOW.plusSeconds(155));
+        JsonNode fled = act(cast, "FLEE", null, null);
+        assertThat(fled.required("status").asText()).isEqualTo("FLED");
+        assertThat(player(playerId).get("vitals_updated_at")).isEqualTo(Timestamp.from(NOW.plusSeconds(155)));
+        assertThat(proficiency(SKILL)).isZero();
+        clock.set(NOW.plusSeconds(184));
+        JsonNode next = start();
+        assertThat(next.required("player").required("hp")).isEqualTo(cast.required("player").required("hp"));
+        assertThat(next.required("player").required("mp")).isEqualTo(cast.required("player").required("mp"));
+    }
+
+    @Test
+    void rankUpCommitsWithVictoryAndOnlyAffectsSubsequentBattles() {
+        jdbc.update("UPDATE players SET spirit_root='THUNDER' WHERE id=?", playerId);
+        jdbc.update("UPDATE player_skills SET proficiency=9 WHERE player_id=? AND (skill_code=? OR is_main_cultivation)",
+                playerId, SKILL);
+        ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("maxHp", 100);
+        JsonNode initial = start();
+        assertThat(initial.required("player").required("spiritRoot").asText()).isEqualTo("THUNDER");
+        assertThat(skill(initial, SKILL).required("level").asInt()).isOne();
+        jdbc.execute("ALTER TABLE economy_logs ADD CONSTRAINT reject_rank_up_it CHECK (player_id <> "
+                + playerId + " OR source_type <> 'BATTLE_LOOT')");
+        try {
+            assertThatThrownBy(() -> act(initial, "CAST_SKILL", SKILL, null)).isInstanceOf(DataIntegrityViolationException.class);
+            assertThat(proficiency(SKILL)).isEqualTo(9);
+            assertThat(jdbc.queryForObject("SELECT level FROM player_skills WHERE player_id=? AND skill_code=?",
+                    Integer.class, playerId, SKILL)).isOne();
+            assertThat(current(playerId)).isEqualTo(initial);
+        } finally {
+            jdbc.execute("ALTER TABLE economy_logs DROP CONSTRAINT reject_rank_up_it");
+        }
+        JsonNode victory = act(initial, "CAST_SKILL", SKILL, null);
+        assertThat(victory.required("status").asText()).isEqualTo("VICTORY");
+        assertThat(victory.required("lastTurnEvents").required(0).required("damage").asInt()).isEqualTo(132);
+        assertThat(skill(victory, SKILL).required("level").asInt()).isEqualTo(2);
+        assertThat(skill(victory, SKILL).required("proficiency").asInt()).isEqualTo(10);
+        assertThat(proficiency(SKILL)).isEqualTo(10);
+        assertThat(jdbc.queryForObject("SELECT level FROM player_skills WHERE player_id=? AND skill_code=?",
+                Integer.class, playerId, SKILL)).isEqualTo(2);
+        assertThat(proficiency("cult_basic_breath")).isEqualTo(10);
+        assertThat(jdbc.queryForObject("SELECT level FROM player_skills WHERE player_id=? AND is_main_cultivation",
+                Integer.class, playerId)).isOne();
+        JsonNode next = act(start(), "CAST_SKILL", SKILL, null);
+        assertThat(next.required("lastTurnEvents").required(0).required("damage").asInt()).isEqualTo(143);
+        assertThat(config("skills", SKILL).has("level")).isFalse();
+    }
+
+    @Test
     void victoryCommitsRewardsAndSkillProficiencyOnlyOnceUnderConcurrentAttacks() throws Exception {
         ObjectNode monster = config("monsters", MONSTER);
         ((ObjectNode) monster.required("baseStats")).put("maxHp", 1_000);
@@ -419,6 +475,7 @@ class BattleFlowIT {
         assertThat(expired.required("player")).isEqualTo(active.required("player"));
         assertThat(expired.required("rewards").isNull()).isTrue();
         assertVitalsPersisted(expired);
+        assertThat(player(playerId).get("vitals_updated_at")).isEqualTo(Timestamp.from(NOW.plusSeconds(901)));
         assertThat((Integer) player(playerId).get("version")).isGreaterThan(version);
         assertThat(activeBattleId(playerId)).isNull();
         assertThat(exploreRegionCode()).isEqualTo("mist_bamboo");
@@ -446,13 +503,18 @@ class BattleFlowIT {
         List<Map<String, Object>> inventory = inventory(playerId);
         List<Map<String, Object>> audits = audits(playerId);
         // A fresh instance shares PostgreSQL and services, but none of the old process's room maps.
+        assertThat(committed.get("vitals_updated_at")).isEqualTo(Timestamp.from(NOW));
+        Instant restartTime = NOW.plusSeconds(120);
+        clock.set(restartTime);
         BattleRoomManager restarted = newManager(access);
         assertThat(restarted.current(playerId)).isNull();
         assertThat(activeBattleId(playerId)).isNull();
         assertThat(exploreRegionCode()).isEqualTo("mist_bamboo");
         assertVitalsPersisted(active);
         Map<String, Object> recovered = player(playerId);
+        assertThat(recovered.get("vitals_updated_at")).isEqualTo(Timestamp.from(restartTime));
         Map<String, Object> expected = new LinkedHashMap<>(committed);
+        expected.put("vitals_updated_at", Timestamp.from(restartTime));
         expected.remove("flags"); expected.remove("version");
         Map<String, Object> actual = new LinkedHashMap<>(recovered);
         actual.remove("flags"); actual.remove("version");
@@ -506,12 +568,59 @@ class BattleFlowIT {
         assertThat(proficiency("cult_basic_breath")).isZero();
     }
 
+    private long foundSect() {
+        long sect = jdbc.queryForObject("INSERT INTO sects(name, leader_id) VALUES (?,?) RETURNING id",
+                Long.class, "云山" + playerId, playerId);
+        jdbc.update("INSERT INTO sect_members(sect_id,player_id,role) VALUES(?,?,'LEADER')", sect, playerId);
+        jdbc.update("UPDATE players SET hp=1,def=0 WHERE id=?", playerId);
+        ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("atk", 1000).put("spd", 20000);
+        return sect;
+    }
+
+    @Test
+    void leaderDeathPromotesEarliestTopElderAndPreservesTheirBadge() {
+        long sect = foundSect();
+        long elder = createPlayer(createUser());
+        jdbc.update("UPDATE players SET alchemy_rank='JUNIOR_ALCHEMIST' WHERE id=?", elder);
+        jdbc.update("""
+                INSERT INTO sect_members(sect_id,player_id,role,contribution,joined_at) VALUES
+                (?,?,'DISCIPLE',500,now()), (?,?,'ELDER',30,now()), (?,?,'ELDER',30,now()-interval '1 hour')
+                """, sect, createPlayer(createUser()), sect, createPlayer(createUser()), sect, elder);
+        assertThat(act(start(), "ATTACK", null, null).path("accountDeleted").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT leader_id FROM sects WHERE id=?", Long.class, sect)).isEqualTo(elder);
+        assertThat(player(elder).get("sect_title")).isEqualTo("宗主·初级炼丹师");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM mails WHERE receiver_id=? AND mail_type='SECT_NOTICE'", Long.class, elder)).isOne();
+        assertThat(jdbc.queryForObject("SELECT content FROM chat_messages WHERE channel='SECT' AND target_id=?", String.class, sect))
+                .contains("仙门哀讯", "继任宗主");
+        rooms.afterDeathDelivered(userId, playerId);
+    }
+
+    @Test
+    void finalLeaderDeathDissolvesSectAndClosesApplications() {
+        long sect = foundSect();
+        jdbc.update("INSERT INTO sect_applications(sect_id,player_id) VALUES(?,?)", sect, createPlayer(createUser()));
+        assertThat(act(start(), "ATTACK", null, null).path("accountDeleted").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sects WHERE id=?", Long.class, sect)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sect_applications WHERE sect_id=?", Long.class, sect)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chat_messages WHERE channel='SYSTEM' AND content LIKE ?",
+                Long.class, "%香火断绝%云山" + playerId + "%")).isOne();
+        rooms.afterDeathDelivered(userId, playerId);
+    }
+
     @Test
     void playerDeathAtomicallyDeletesOwnedDataRetainsHistoryAndFreesNameAndIp() {
         String username = jdbc.queryForObject("SELECT username FROM users WHERE id=?", String.class, userId);
         String daoName = (String) player(playerId).get("dao_name");
         jdbc.update("UPDATE users SET registered_ip='198.51.100.7' WHERE id=?", userId);
         jdbc.update("UPDATE players SET hp=1,def=0,spirit_stones=93 WHERE id=?", playerId);
+        jdbc.update("""
+                INSERT INTO market_listings(seller_id,seller_name,item_code,category,quantity,price_stones,expires_at)
+                VALUES(?,?,'mat_spirit_herb','MATERIAL',1,10,now()+interval '1 day')
+                """, playerId, daoName);
+        jdbc.update("""
+                INSERT INTO mails(receiver_id,mail_type,title,content,expires_at,attachments)
+                VALUES(?,'MARKET_PROCEEDS','成交','回款',now()+interval '1 day','{"spiritStones":10,"items":[]}')
+                """, playerId);
         jdbc.update("INSERT INTO player_region_progress(player_id,region_code) VALUES(?,?)", playerId, REGION);
         jdbc.update("INSERT INTO chat_messages(channel,sender_id,sender_name,content) VALUES('WORLD',?,?,'前世留声')", playerId, daoName);
         ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("atk", 1000).put("spd", 20000);
@@ -523,6 +632,9 @@ class BattleFlowIT {
         assertThat(dead.path("player").path("hp").asInt()).isZero();
         assertThat(dead.path("deathSummary").path("daoName").asText()).isEqualTo(daoName);
         assertThat(dead.toString()).doesNotContain("198.51.100.7");
+        assertThat(jdbc.queryForObject("SELECT status FROM market_listings WHERE seller_id=?", String.class, playerId))
+                .isEqualTo("CANCELLED_DEAD");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mails WHERE receiver_id=?", Long.class, playerId)).isZero();
         for (String table : List.of("player_items", "player_skills", "player_region_progress"))
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE player_id=?", Long.class, playerId)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM players WHERE id=?", Long.class, playerId)).isZero();
@@ -993,11 +1105,11 @@ class BattleFlowIT {
     private long createPlayer(long owner) {
         return jdbc.queryForObject("""
                 INSERT INTO players (user_id, dao_name, spirit_root, realm_code, realm_order,
-                    hp, max_hp, mp, max_mp, atk, def, spd, stamina_updated_at, idle_region_code, idle_settled_at)
-                VALUES (?, ?, 'WOOD', 'LIANQI_3', 3, 10000, 100000, 200, 200, 50, 10000, 10000, ?, ?, ?)
+                    hp, max_hp, mp, max_mp, atk, def, spd, stamina_updated_at, idle_region_code, idle_settled_at, vitals_updated_at)
+                VALUES (?, ?, 'WOOD', 'LIANQI_3', 3, 10000, 100000, 200, 200, 50, 10000, 10000, ?, ?, ?, ?)
                 RETURNING id
                 """, Long.class, owner, "bt" + UUID.randomUUID().toString().replace("-", "").substring(0, 16),
-                Timestamp.from(NOW), REGION, Timestamp.from(NOW));
+                Timestamp.from(NOW), REGION, Timestamp.from(NOW), Timestamp.from(NOW));
     }
 
     private long item(long owner, String code, int quantity) {
@@ -1104,8 +1216,9 @@ class BattleFlowIT {
 
     @Configuration
     @EnableTransactionManagement
-    @Import({BattleRoomManager.class, BattleRoll.class, ItemService.class, ExploreService.class,
+    @Import({BattleRoomManager.class, ItemService.class, ExploreService.class,
             PlayerAccess.class, PlayerStatCalculator.class, ItemGrantService.class, PlayerDeathService.class,
+            com.wangchen.sect.SectSupport.class, com.wangchen.mail.MailService.class,
             com.wangchen.chat.SystemMessageService.class, com.wangchen.battle.ws.OnlineSessionRegistry.class,
             com.wangchen.idle.StaminaSettings.class})
     static class Config {
@@ -1148,6 +1261,12 @@ class BattleFlowIT {
         @Bean TransactionTemplate transactions(DataSourceTransactionManager manager) { return new TransactionTemplate(manager); }
         @Bean ObjectMapper mapper() { return new ObjectMapper(); }
         @Bean GameDataRegistry data(ObjectMapper mapper) { return spy(new GameDataRegistry(mapper, new DefaultResourceLoader())); }
+        @Bean BattleRoll battleRoll() {
+            return new BattleRoll() {
+                @Override public double random() { return .5; }
+                @Override public long between(long minimum, long maximum) { return minimum; }
+            };
+        }
         @Bean MutableClock clock() { return new MutableClock(); }
         @Bean TimeProvider time(MutableClock clock) { return new TimeProvider(clock); }
     }

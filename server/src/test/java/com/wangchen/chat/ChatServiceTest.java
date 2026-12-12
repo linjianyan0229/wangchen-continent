@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wangchen.common.BusinessException;
 import com.wangchen.common.GlobalExceptionHandler;
 import com.wangchen.common.TimeProvider;
+import com.wangchen.moderation.ContentModerationService;
+import com.wangchen.moderation.ModerationScene;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerEntity;
 import java.sql.Connection;
@@ -74,10 +76,10 @@ class ChatServiceTest {
             calls.add("time");
             return NOW;
         });
-        when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<Instant>>any(), eq(PLAYER_ID)))
+        when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<Instant>>any(), eq(PLAYER_ID), eq("WORLD")))
                 .thenAnswer(invocation -> {
                     String sql = invocation.getArgument(0);
-                    assertThat(sql).contains("WHERE sender_id = ? AND channel = 'WORLD'",
+                    assertThat(sql).contains("WHERE sender_id = ? AND channel = ?",
                             "ORDER BY created_at DESC, id DESC LIMIT 1");
                     calls.add("latest");
                     if (lastWorldAt.get() == null) return List.of();
@@ -155,8 +157,8 @@ class ChatServiceTest {
     }
 
     @Test
-    void rejectsAllNonWorldChannelsNonObjectPayloadsAndNonTextContent() throws Exception {
-        for (String channel : List.of("SYSTEM", "SECT", "TEAM", "world", "", " WORLD")) {
+    void rejectsUnsupportedChannelsNonObjectPayloadsAndNonTextContent() throws Exception {
+        for (String channel : List.of("SYSTEM", "TEAM", "world", "", " WORLD")) {
             assertCode(() -> chats.send(PLAYER_ID, json.createObjectNode()
                     .put("channel", channel).put("content", "消息")), 40000);
         }
@@ -177,7 +179,7 @@ class ChatServiceTest {
         ChatMessage older = new ChatMessage(7, "WORLD", PLAYER_ID, "青云客", "较早", NOW);
         when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<ChatMessage>>any(),
                 eq("WORLD"), eq(10L), eq(2))).thenAnswer(invocation -> {
-                    assertThat((String) invocation.getArgument(0)).contains("channel = ? AND target_id IS NULL",
+                    assertThat((String) invocation.getArgument(0)).contains("channel = ?", "AND target_id IS NULL",
                             "AND id < ? ORDER BY id DESC LIMIT ?");
                     RowMapper<ChatMessage> mapper = invocation.getArgument(1);
                     return List.of(mapper.mapRow(row(newer), 0), mapper.mapRow(row(older), 1));
@@ -186,7 +188,7 @@ class ChatServiceTest {
         ChatMessage system = new ChatMessage(11, "SYSTEM", null, "天道传闻", "破境成功", NOW);
         when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<ChatMessage>>any(),
                 eq("SYSTEM"), eq(50))).thenAnswer(invocation -> {
-                    assertThat((String) invocation.getArgument(0)).contains("channel = ? AND target_id IS NULL",
+                    assertThat((String) invocation.getArgument(0)).contains("channel = ?", "AND target_id IS NULL",
                             "ORDER BY id DESC LIMIT ?").doesNotContain("id < ?");
                     RowMapper<ChatMessage> mapper = invocation.getArgument(1);
                     return List.of(mapper.mapRow(row(system), 0));
@@ -198,7 +200,7 @@ class ChatServiceTest {
     @Test
     void closedChannelsInvalidLimitsAndInvalidCursorsNeverReadMessages() {
         clearInvocations(jdbc);
-        for (String channel : new String[] {null, "SECT", "TEAM", "world", "SYSTEM OR 1=1", ""}) {
+        for (String channel : new String[] {null, "TEAM", "world", "SYSTEM OR 1=1", ""}) {
             assertCode(() -> chats.history(channel, 50, null), 40000);
         }
         for (int limit : new int[] {Integer.MIN_VALUE, 0, 101, Integer.MAX_VALUE}) {
@@ -328,6 +330,62 @@ class ChatServiceTest {
         }
     }
 
+    @Test
+    void nonMembersCannotSendOrReadEvenWithAnExplicitTarget() {
+        var payload = json.createObjectNode().put("channel", "SECT").put("targetId", 999).put("content", "问道");
+        assertCode(() -> chats.send(PLAYER_ID, payload), 40000);
+        assertCode(() -> chats.history("SECT", 50, null), 40000);
+        assertThat(calls).doesNotContain("latest", "insert");
+        assertThat(saved).isEmpty();
+    }
+
+    @Test
+    void sectUsesCurrentMembershipAndServerIdentityAndChecksModerationBeforePersistence() {
+        var moderation = mock(ContentModerationService.class);
+        var service = new ChatService(access, jdbc, time, moderation);
+        when(jdbc.queryForList(contains("FROM sect_members"), eq(Long.class), eq(PLAYER_ID))).thenReturn(List.of(8L));
+        var payload = json.createObjectNode().put("channel", "SECT").put("targetId", 999).put("sectId", 999)
+                .put("senderId", 999).put("senderName", "伪造").put("content", "  宗门问道  ");
+        ChatMessage sent = service.send(PLAYER_ID, payload);
+        assertThat(sent).isEqualTo(new ChatMessage(1, "SECT", PLAYER_ID, "青云客", "宗门问道", NOW, 8L));
+        verify(moderation).check(USER_ID, PLAYER_ID, ModerationScene.SECT_CHAT, "宗门问道");
+        doThrow(new BusinessException(40020, "违规")).when(moderation)
+                .check(USER_ID, PLAYER_ID, ModerationScene.SECT_CHAT, "加微");
+        assertCode(() -> service.send(PLAYER_ID, payload.put("content", "加微")), 40020);
+        assertThat(saved).containsExactly(sent);
+    }
+
+    @Test
+    void muteUsesNonLoginErrorAndIsCheckedBeforeThrottlingOnBothChannels() {
+        when(jdbc.queryForList(contains("FROM sect_members"), eq(Long.class), eq(PLAYER_ID))).thenReturn(List.of(8L));
+        when(jdbc.queryForObject(contains("muted_until"), eq(Timestamp.class), eq(PLAYER_ID), eq(USER_ID)))
+                .thenReturn(Timestamp.from(NOW.plusSeconds(10)));
+        lastWorldAt.set(NOW);
+        for (String channel : List.of("WORLD", "SECT")) {
+            assertCode(() -> chats.send(PLAYER_ID, json.createObjectNode().put("channel", channel).put("content", "问道")), 40320);
+        }
+        assertThat(calls).doesNotContain("latest", "insert");
+        when(time.now()).thenReturn(NOW.plusSeconds(10));
+        assertThat(chats.send(PLAYER_ID, payload("已解禁")).content()).isEqualTo("已解禁");
+    }
+
+    @Test
+    void sectCursorHistoryUsesOnlyCurrentSectAndKeepsSystemNotices() throws Exception {
+        when(jdbc.queryForList(contains("FROM sect_members"), eq(Long.class), eq(PLAYER_ID)))
+                .thenReturn(List.of(8L), List.of(9L), List.of());
+        var notice = ChatMessagePersistence.sect(jdbc, 8L, null, "山门传音", "仙门哀讯", NOW);
+        assertThat(notice.senderId()).isNull();
+        assertThat(notice.targetId()).isEqualTo(8L);
+        when(jdbc.query(contains("AND target_id = ? AND id < ? ORDER BY id DESC LIMIT ?"),
+                org.mockito.ArgumentMatchers.<RowMapper<ChatMessage>>any(), eq("SECT"), eq(8L), eq(10L), eq(2)))
+                .thenAnswer(call -> List.of(call.<RowMapper<ChatMessage>>getArgument(1).mapRow(row(notice), 0)));
+        assertThat(chats.history("SECT", 2, 10L)).containsExactly(notice);
+        assertThat(chats.history("SECT", 2, null)).isEmpty();
+        verify(jdbc).query(contains("AND target_id = ? ORDER BY id DESC LIMIT ?"),
+                org.mockito.ArgumentMatchers.<RowMapper<ChatMessage>>any(), eq("SECT"), eq(9L), eq(2));
+        assertCode(() -> chats.history("SECT", 2, null), 40000);
+    }
+
     private JsonNode payload(String content) {
         return json.createObjectNode().put("channel", "WORLD").put("content", content);
     }
@@ -341,11 +399,11 @@ class ChatServiceTest {
         when(target.queryForObject(anyString(), org.mockito.ArgumentMatchers.<RowMapper<ChatMessage>>any(),
                 any(Object[].class))).thenAnswer(invocation -> {
                     String sql = invocation.getArgument(0);
-                    assertThat(sql).contains("INSERT INTO chat_messages", "VALUES (?, NULL, ?, ?, ?, ?)",
-                            "RETURNING id, channel, sender_id, sender_name, content, created_at");
+                    assertThat(sql).contains("INSERT INTO chat_messages", "VALUES (?, ?, ?, ?, ?, ?)",
+                            "RETURNING id, channel, sender_id, sender_name, content, created_at, target_id");
                     ChatMessage expected = new ChatMessage(destination.size() + 1, invocation.getArgument(2),
-                            invocation.getArgument(3), invocation.getArgument(4), invocation.getArgument(5),
-                            ((Timestamp) invocation.getArgument(6)).toInstant());
+                            invocation.getArgument(4), invocation.getArgument(5), invocation.getArgument(6),
+                            ((Timestamp) invocation.getArgument(7)).toInstant(), invocation.getArgument(3));
                     RowMapper<ChatMessage> mapper = invocation.getArgument(1);
                     ChatMessage mapped = mapper.mapRow(row(expected), 0);
                     destination.add(mapped);
@@ -359,6 +417,7 @@ class ChatServiceTest {
         when(row.getLong("id")).thenReturn(message.id());
         when(row.getString("channel")).thenReturn(message.channel());
         when(row.getObject("sender_id", Long.class)).thenReturn(message.senderId());
+        when(row.getObject("target_id", Long.class)).thenReturn(message.targetId());
         when(row.getString("sender_name")).thenReturn(message.senderName());
         when(row.getString("content")).thenReturn(message.content());
         when(row.getTimestamp("created_at")).thenReturn(Timestamp.from(message.createdAt()));

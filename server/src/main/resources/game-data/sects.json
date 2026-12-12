@@ -1,0 +1,37 @@
+[
+  {
+    "level": 1,
+    "cost": 0,
+    "cap": 8,
+    "expPercent": 4,
+    "recoveryPercent": 10
+  },
+  {
+    "level": 2,
+    "cost": 400,
+    "cap": 12,
+    "expPercent": 8,
+    "recoveryPercent": 20
+  },
+  {
+    "level": 3,
+    "cost": 1000,
+    "cap": 16,
+    "expPercent": 12,
+    "recoveryPercent": 30
+  },
+  {
+    "level": 4,
+    "cost": 2200,
+    "cap": 20,
+    "expPercent": 16,
+    "recoveryPercent": 40
+  },
+  {
+    "level": 5,
+    "cost": 4500,
+    "cap": 25,
+    "expPercent": 20,
+    "recoveryPercent": 50
+  }
+]

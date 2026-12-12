@@ -27,7 +27,7 @@ public class GlobalExceptionHandler {
         int code = error.getCode();
         HttpStatus status = switch (code) {
             case 401, 40100, 40101 -> HttpStatus.UNAUTHORIZED;
-            case 403, 40300 -> HttpStatus.FORBIDDEN;
+            case 403, 40300, 40320 -> HttpStatus.FORBIDDEN;
             case 404, 40400, 40401 -> HttpStatus.NOT_FOUND;
             case 409, 40900, 40901, 40902 -> HttpStatus.CONFLICT;
             case 429, 42900 -> HttpStatus.TOO_MANY_REQUESTS;

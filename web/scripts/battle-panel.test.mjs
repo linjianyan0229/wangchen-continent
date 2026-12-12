@@ -369,3 +369,54 @@ for (const source of ['preferences', 'system']) {
     assert.equal(h.audio.calls.length, calls)
   })
 }
+
+test('dodge and critical counterattack keep four phases, cues, audio and authoritative HP', async t => {
+  const h = harness(t)
+  h.publish(snapshot({ revision: 2, player: { hp: 55 }, lastTurnEvents: [
+    turnEvent({ dodged: true, damage: 0 }),
+    turnEvent({ seq: 2, actor: 'enemy', target: 'player', actionCode: 'ENEMY_ATTACK', crit: true, damage: 45 }),
+  ] }))
+  for (const [duration, phase] of [[0, 'CAST'], [200, 'RELEASE'], [240, 'IMPACT']]) {
+    await h.clock.advance(duration)
+    assert.equal(h.state.playback.phase, phase)
+  }
+  assert.equal(h.state.dodging, 'enemy')
+  assert.equal(h.state.playback.hitStop, false)
+  assert.equal(h.state.feedback[0].label, '闪避')
+  assert.equal(h.state.arenaShake, '')
+  assert.equal(h.calls('playSlash'), 1)
+  assert.equal(h.calls('playHitLight') + h.calls('playHitHeavy'), 0)
+  await h.clock.advance(285)
+  assert.equal(h.state.playback.phase, 'FINISH')
+  assert.equal(h.state.dodging, null)
+  await h.clock.advance(160 + 440)
+  assert.equal(h.state.playback.phase, 'IMPACT')
+  assert.equal(h.state.playback.hitStop, true)
+  assert.equal(h.state.arenaShake, 'shake-heavy')
+  assert.equal(h.state.feedback.at(-1).label, '会心 -45')
+  assert.equal(h.state.units.player.hp, 55)
+  assert.equal(h.calls('playHitHeavy'), 1)
+  assert.equal(h.calls('playHitLight'), 0)
+  await h.clock.advance(2000)
+  assert.equal(h.state.isPresenting, false)
+  assert.equal(h.clock.tasks.size, 0)
+})
+
+test('reduced motion shows dodge and critical labels without afterimage, flash or shake', async t => {
+  const h = harness(t)
+  h.preferences.reduceMotion = true
+  await vue.nextTick()
+  h.publish(snapshot({ revision: 2, enemy: { hp: 70 }, lastTurnEvents: [
+    turnEvent({ actor: 'enemy', target: 'player', actionCode: 'ENEMY_ATTACK', damage: 0, dodged: true }),
+    turnEvent({ seq: 2, crit: true }),
+  ] }))
+  await h.clock.advance(0)
+  assert.equal(h.state.feedback[0].label, '闪避')
+  assert.equal(h.state.dodging, null)
+  await h.clock.advance(180)
+  assert.equal(h.state.feedback.at(-1).label, '会心 -30')
+  assert.equal(h.state.arenaShake, '')
+  assert.equal(h.state.hitFlash, false)
+  assert.equal(h.state.playback.hitStop, false)
+  assert.equal(h.calls('playHitHeavy'), 1)
+})

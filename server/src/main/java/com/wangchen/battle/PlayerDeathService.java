@@ -25,6 +25,7 @@ public class PlayerDeathService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final TimeProvider time;
+    private final com.wangchen.sect.SectSupport sects;
     private final SystemMessageService messages;
     private final OnlineSessionRegistry sockets;
     private final ApplicationEventPublisher events;
@@ -32,7 +33,8 @@ public class PlayerDeathService {
 
     public PlayerDeathService(JdbcTemplate jdbc, ObjectMapper mapper, TimeProvider time,
                               SystemMessageService messages, OnlineSessionRegistry sockets,
-                              ApplicationEventPublisher events) {
+                              ApplicationEventPublisher events, com.wangchen.sect.SectSupport sects) {
+        this.sects = sects;
         this.jdbc = jdbc; this.mapper = mapper; this.time = time; this.messages = messages;
         this.sockets = sockets; this.events = events;
     }
@@ -63,6 +65,9 @@ public class PlayerDeathService {
                 player.getId(), Math.negateExact(player.getSpiritStones()), mapper.createArrayNode().add(summary).toString(), Timestamp.from(time.now()));
         messages.announce("【道消身陨】" + player.getDaoName() + "（" + realmName + "）于【" + regionName
                 + "】不敌【" + killerName + "】，身死道消，归入轮回。");
+        jdbc.update("UPDATE market_listings SET status='CANCELLED_DEAD', version=version+1 WHERE seller_id=? AND status='ACTIVE'", player.getId());
+        jdbc.update("DELETE FROM mails WHERE receiver_id=?", player.getId());
+        sects.onDeath(player, regionName);
         jdbc.update("DELETE FROM player_items WHERE player_id=?", player.getId());
         jdbc.update("DELETE FROM player_region_progress WHERE player_id=?", player.getId());
         jdbc.update("DELETE FROM player_skills WHERE player_id=?", player.getId());

@@ -165,5 +165,157 @@
       "value": 0.15,
       "durationRounds": 2
     }
+  },
+  {
+    "code": "mat_spirit_dew",
+    "name": "青竹灵露",
+    "category": "MATERIAL",
+    "icon": "icon_mat_spirit_dew.png",
+    "description": "竹叶凝露，调和药性。",
+    "usableInBattle": false
+  },
+  {
+    "code": "mat_earth_ember",
+    "name": "地火赤晶",
+    "category": "MATERIAL",
+    "icon": "icon_mat_earth_ember.png",
+    "description": "凝于地火余烬，可引丹炉真火。",
+    "usableInBattle": false
+  },
+  {
+    "code": "mat_monster_core",
+    "name": "妖兽内丹",
+    "category": "MATERIAL",
+    "icon": "icon_mat_monster_core.png",
+    "description": "妖兽凝结的精纯妖元。",
+    "usableInBattle": false
+  },
+  {
+    "code": "equip_wind_pendant",
+    "name": "清风玉佩",
+    "category": "EQUIP",
+    "icon": "icon_equip_wind_pendant.png",
+    "description": "佩上清风缠绕，步履轻盈。",
+    "usableInBattle": false,
+    "equipSlot": "ACCESSORY",
+    "baseStats": {
+      "spd": 3,
+      "def": 2
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "gale",
+        "name": "疾风",
+        "stat": "spd",
+        "min": 2,
+        "max": 4,
+        "weight": 60
+      },
+      {
+        "code": "ward",
+        "name": "灵护",
+        "stat": "def",
+        "min": 2,
+        "max": 5,
+        "weight": 40
+      }
+    ]
+  },
+  {
+    "code": "equip_azure_jade",
+    "name": "青云灵佩",
+    "category": "EQUIP",
+    "icon": "icon_equip_azure_jade.png",
+    "description": "青云出岫，泽润气海。",
+    "usableInBattle": false,
+    "equipSlot": "ACCESSORY",
+    "baseStats": {
+      "maxMp": 35,
+      "maxHp": 20
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "spirit",
+        "name": "聚灵",
+        "stat": "maxMp",
+        "min": 15,
+        "max": 35,
+        "weight": 60
+      },
+      {
+        "code": "growth",
+        "name": "生息",
+        "stat": "maxHp",
+        "min": 15,
+        "max": 35,
+        "weight": 40
+      }
+    ]
+  },
+  {
+    "code": "equip_ember_orb",
+    "name": "赤炎火珠",
+    "category": "EQUIP",
+    "icon": "icon_equip_ember_orb.png",
+    "description": "火珠内蕴流焰，炽烈不熄。",
+    "usableInBattle": false,
+    "equipSlot": "ARTIFACT",
+    "baseStats": {
+      "atk": 10,
+      "maxHp": 30
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "solar",
+        "name": "焚天",
+        "stat": "atk",
+        "min": 4,
+        "max": 9,
+        "weight": 65
+      },
+      {
+        "code": "magma",
+        "name": "地火",
+        "stat": "maxHp",
+        "min": 20,
+        "max": 45,
+        "weight": 35
+      }
+    ]
+  },
+  {
+    "code": "equip_sword_box",
+    "name": "太虚剑匣",
+    "category": "EQUIP",
+    "icon": "icon_equip_sword_box.png",
+    "description": "匣中剑意流转，隐有风雷声。",
+    "usableInBattle": false,
+    "equipSlot": "ARTIFACT",
+    "baseStats": {
+      "atk": 12,
+      "spd": 4
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "flying",
+        "name": "御剑",
+        "stat": "atk",
+        "min": 5,
+        "max": 10,
+        "weight": 55
+      },
+      {
+        "code": "radiance",
+        "name": "流光",
+        "stat": "spd",
+        "min": 2,
+        "max": 5,
+        "weight": 45
+      }
+    ]
   }
 ]

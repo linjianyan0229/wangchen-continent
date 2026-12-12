@@ -11,6 +11,8 @@ import { api } from '../api'
 import { gameSocket } from '../services/gameSocket'
 import { useChatStore } from '../stores/chat'
 import ChatRoom from '../components/chat/ChatRoom.vue'
+import { sectIdentity } from '../utils/sectIdentity'
+import MailModal from '../components/MailModal.vue'
 import PixelModal from '../components/pixel/PixelModal.vue'
 import { normalizeBattle, record, text } from '../components/battle/battleSnapshot'
 import { usePreferences } from '../composables/usePreferences'
@@ -22,6 +24,20 @@ const chat = useChatStore()
 const chatOpen = ref(false), gmOpen = ref(false)
 const profileOpen = ref(false), settingsOpen = ref(false), moreOpen = ref(false), mailOpen = ref(false)
 const preferences = usePreferences()
+const mailPending = ref(false)
+let mailRevision = 0
+function updateCounts(value: unknown) {
+  mailRevision++
+  const counts = record(value)
+  mailPending.value = Number(counts.unreadCount) > 0 || Number(counts.unclaimedCount) > 0
+}
+async function fetchCounts() {
+  const revision = ++mailRevision
+  try {
+    const data = await api('/mails')
+    if (revision === mailRevision && shellActive) updateCounts(data)
+  } catch { /* Retry on reconnect or opening the inbox. */ }
+}
 const chatDrawer = ref<HTMLElement>(), chatTrigger = ref<HTMLButtonElement>()
 const mainStage = ref<HTMLElement>()
 const compact = ref(window.innerWidth < 1024)
@@ -143,6 +159,8 @@ onMounted(() => {
   window.addEventListener('keydown', drawerKey)
   window.addEventListener('resize', resize)
   unsubscribeBattle = gameSocket.subscribe(message => {
+    if (message.type === 'MAIL_NOTIFY') updateCounts(message.payload)
+    if (message.type === 'SECT_UPDATE') void store.refresh().catch(() => {})
     if (message.type !== 'BATTLE_UPDATE') return
     const state = normalizeBattle(message.payload, text(record(message.payload).battleId))
     if (!state) return
@@ -152,9 +170,10 @@ onMounted(() => {
     if (!hasPlayerDied() && state.status !== 'ACTIVE') void store.refresh().catch(() => {})
   })
   unsubscribeBattleStatus = gameSocket.onStatusChange(status => {
-    if (shellActive && status === 'connected') void restoreBattle()
+    if (shellActive && status === 'connected') { void restoreBattle(); void fetchCounts() }
   })
   startConnection()
+  void fetchCounts()
   void restoreBattle()
 })
 onBeforeUnmount(() => {
@@ -176,7 +195,7 @@ const navs = [
   { path: 'idle', label: '洞府修行', icon: 'alchemy_furnace' }, { path: 'explore', label: '外出历练', icon: 'skill_sword_qi' },
   { path: 'bag', label: '储物袋', icon: 'storage_bag' }, { path: 'skills', label: '功法神通', icon: 'skill_scroll' },
   { path: 'ranking', label: '天骄榜', icon: 'rank_trophy' },
-  { path: 'secret', label: '秘境组队', icon: 'secret_key' }, { path: 'market', label: '坊市', icon: 'spirit_stone' }, { path: 'sect', label: '宗门', icon: 'sect_token' },
+  { path: 'secret', label: '秘境组队', icon: 'secret_key' }, { path: 'market', label: '坊市', icon: 'market_scale' }, { path: 'sect', label: '宗门', icon: 'sect_token' },
 ]
 async function logout() { if (hasPlayerDied() || waitingForFinalBattle.value) return; stopConnection(); await auth.logout().catch(() => {}); await router.push('/login') }
 async function reincarnate() {
@@ -199,19 +218,24 @@ async function reincarnate() {
     <div class="top-resources"><div><img src="/assets/icons/icon_spirit_stone.png" alt="" /><span>灵石 <strong>{{ store.player.spiritStones.toLocaleString() }}</strong></span></div><div :title="staminaHint"><span class="stamina-symbol">◇</span><span>精力 <strong>{{ displayedStamina }}<small> / {{ store.player.maxStamina }}</small></strong></span></div></div>
     <div class="topbar-actions">
       <button ref="chatTrigger" class="mobile-chat pixel-button" aria-label="打开传音" aria-controls="game-chat" :aria-expanded="chatOpen" :title="'在线道友 ' + chat.online.count" @click="chatOpen = true">传音 {{ chat.online.count > 99 ? '99+' : chat.online.count }}</button>
-      <button class="utility-button mail-entry" aria-label="查看山门飞书预告" title="山门飞书" @click="mailOpen = true">✉</button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
+      <button class="utility-button mail-entry" :class="{ 'has-mail': mailPending }" :aria-label="mailPending ? '山门飞书，有新信或附件' : '山门飞书'" title="山门飞书" @click="mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /></button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" :class="{ 'mobile-mail': mailPending }" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
     </div>
   </header>
-  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>初启之章</span><small>v0.1 · 山门初开</small></div></aside>
+  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.2 · 仙门同修</small></div></aside>
   <section ref="mainStage" class="main-stage"><div v-if="!playerDeath && chat.connection === 'unauthenticated'" class="error-banner" role="alert"><template v-if="waitingForFinalBattle">会话已中断，正在等候最终战况，请留在此处。</template><template v-else>会话已失效，请重新登录。<button @click="logout">返回山门</button></template></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><RouterView v-if="!playerDeath" /></section>
   <div v-if="chatOpen" class="chat-drawer-backdrop" aria-hidden="true" @click="chatOpen = false"></div>
   <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :role="compact && chatOpen ? 'dialog' : undefined" :aria-modal="compact && chatOpen ? true : undefined" aria-label="山海传音"><ChatRoom :open="chatOpen" @close="chatOpen = false" /><PixelPanel class="journey-note"><div class="eyebrow">修行手札</div><h3>道心如水，静待潮生。</h3><p>洞府所得可收功领取；修为积累，仙途渐进。</p></PixelPanel></aside>
   <button class="mobile-more" aria-label="打开山海行囊" @click="moreOpen = true"><span aria-hidden="true">◇</span>山海</button>
-  <PixelModal v-if="moreOpen" title="山海行囊" dismissible @close="moreOpen = false"><p class="detail-muted">卷中山海，随心前往。</p><nav class="more-links" aria-label="更多山海入口"><RouterLink v-for="nav in navs.slice(4)" :key="nav.path" :to="'/' + nav.path"><img :src="'/assets/icons/icon_' + nav.icon + '.png'" alt="" /><span>{{ nav.label }}</span><small>{{ nav.path === 'ranking' ? '在世修士 · 实时仙榜' : nav.path === 'secret' ? 'v0.3 · 组队破阵' : 'v0.2 · 静候新篇' }}</small></RouterLink></nav><button class="pixel-button more-settings" @click="moreOpen = false; settingsOpen = true">修行设置</button></PixelModal>
-  <PixelModal v-if="profileOpen" title="修士命簿" dismissible @close="profileOpen = false"><div class="profile-heading"><img :src="'/assets/actors/' + store.player.avatarCode + '.png'" alt="修士形象" /><div><h3>{{ store.player.daoName }}</h3><p>{{ store.realm?.name }} · {{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</p><p>{{ store.player.sectName || '散修' }} - {{ store.player.sectTitle || '无门无派' }}</p><small>身在 {{ store.player.unlockedRegions.find(region => region.code === store.player!.idleRegionCode)?.name ?? '灵泉洞府' }} 修行</small></div></div><dl class="profile-stats"><div v-for="entry in [{label:'气血',value:store.player.hp + ' / ' + store.player.maxHp},{label:'灵力',value:store.player.mp + ' / ' + store.player.maxMp},{label:'攻击',value:store.player.atk},{label:'防御',value:store.player.def},{label:'身法',value:store.player.spd},{label:'精力',value:displayedStamina + ' / ' + store.player.maxStamina}]" :key="entry.label"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl><p class="detail-muted">{{ staminaHint }}</p></PixelModal>
-  <PixelModal v-if="settingsOpen" title="修行设置" dismissible @close="settingsOpen = false"><div class="settings-options"><label><span><strong>像素音效</strong><small>按键与指令的轻声反馈</small></span><input v-model="preferences.sound" type="checkbox" /></label><label><span><strong>减少动态效果</strong><small>关闭灵气、闪光与界面过渡；始终遵循系统偏好</small></span><input v-model="preferences.reduceMotion" type="checkbox" /></label></div><div class="shortcut-guide"><h3>临阵指令</h3><p><kbd>1–4</kbd> 神通　<kbd>Q W E</kbd> 丹药</p><p><kbd>A</kbd> 普攻　<kbd>R</kbd> 逃跑　<kbd>Esc</kbd> 收起</p><small>输入文字或打开其他弹窗时不会触发战斗快捷键。</small></div><button v-if="auth.role === 'GM'" class="pixel-button more-settings" @click="settingsOpen = false; gmOpen = true">天机阁 · GM 调试</button><button class="pixel-button more-settings" @click="settingsOpen = false; mailOpen = true">山门飞书 · v0.2 预告</button></PixelModal>
-  <PixelModal v-if="mailOpen" title="山门飞书" dismissible @close="mailOpen = false"><div class="feature-letter"><span aria-hidden="true">✉</span><h3>鸿雁未至，山海有期。</h3><p>飞书将在 v0.2 开放，届时可在此查收仙门来信与机缘赠礼。</p></div></PixelModal>
+  <PixelModal v-if="moreOpen" title="山海行囊" dismissible @close="moreOpen = false"><p class="detail-muted">卷中山海，随心前往。</p><nav class="more-links" aria-label="更多山海入口"><RouterLink v-for="nav in navs.slice(4)" :key="nav.path" :to="'/' + nav.path"><img :src="'/assets/icons/icon_' + nav.icon + '.png'" alt="" /><span>{{ nav.label }}</span><small>{{ nav.path === 'ranking' ? '在世修士 · 实时仙榜' : nav.path === 'secret' ? 'v0.3 · 组队破阵' : nav.path === 'market' ? '寄售珍宝 · 一口价' : '同门共修 · 灵脉供奉' }}</small></RouterLink></nav><button class="pixel-button more-settings" @click="moreOpen = false; settingsOpen = true">修行设置</button></PixelModal>
+  <PixelModal v-if="profileOpen" title="修士命簿" dismissible @close="profileOpen = false"><div class="profile-heading"><img :src="'/assets/actors/' + store.player.avatarCode + '.png'" alt="修士形象" /><div><h3>{{ store.player.daoName }}</h3><p>{{ store.realm?.name }} · {{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</p><p>{{ sectIdentity(store.player) }}</p><small>身在 {{ store.player.unlockedRegions.find(region => region.code === store.player!.idleRegionCode)?.name ?? '灵泉洞府' }} 修行</small></div></div><dl class="profile-stats"><div v-for="entry in [{label:'气血',value:store.player.hp + ' / ' + store.player.maxHp},{label:'灵力',value:store.player.mp + ' / ' + store.player.maxMp},{label:'攻击',value:store.player.atk},{label:'防御',value:store.player.def},{label:'身法',value:store.player.spd},{label:'精力',value:displayedStamina + ' / ' + store.player.maxStamina}]" :key="entry.label"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl><p class="detail-muted">{{ staminaHint }}</p></PixelModal>
+  <PixelModal v-if="settingsOpen" title="修行设置" dismissible @close="settingsOpen = false"><div class="settings-options"><label><span><strong>像素音效</strong><small>按键与指令的轻声反馈</small></span><input v-model="preferences.sound" type="checkbox" /></label><label><span><strong>动态场景视频</strong><small>省流或减少动态效果时使用静图</small></span><input v-model="preferences.dynamicVideo" type="checkbox" /></label><label><span><strong>减少动态效果</strong><small>关闭灵气、闪光与界面过渡；始终遵循系统偏好</small></span><input v-model="preferences.reduceMotion" type="checkbox" /></label></div><div class="shortcut-guide"><h3>临阵指令</h3><p><kbd>1–4</kbd> 神通　<kbd>Q W E</kbd> 丹药</p><p><kbd>A</kbd> 普攻　<kbd>R</kbd> 逃跑　<kbd>Esc</kbd> 收起</p><small>输入文字或打开其他弹窗时不会触发战斗快捷键。</small></div><button v-if="auth.role === 'GM'" class="pixel-button more-settings" @click="settingsOpen = false; gmOpen = true">天机阁 · GM 调试</button><button class="pixel-button more-settings" @click="settingsOpen = false; mailOpen = true">山门飞书{{ mailPending ? ' · 有新信或附件' : '' }}</button></PixelModal>
+  <MailModal v-if="mailOpen" @counts="updateCounts" @close="mailOpen = false" />
   <GmPanel v-if="gmOpen && auth.role === 'GM'" @close="gmOpen = false" />
   <BattlePanel v-if="battleOpen && battle" :battle-id="battle.battleId" :initial-snapshot="battle" @close="closeBattle" @finished="battleFinished" @reincarnate="reincarnate" />
 </main></template>
-<style scoped>.battle-return { width: 100%; flex-shrink: 0; color: #f5d487; border-color: #ba9653; background: #433222; margin-bottom: 8px; padding: 10px; }.chat-drawer-backdrop{display:none}@media(max-width:1023px){.chat-drawer-backdrop{display:block;position:fixed;inset:0;z-index:49;background:#0009}.chat-sidebar{bottom:0;width:min(380px,96vw);padding:12px 12px max(12px,env(safe-area-inset-bottom));height:100dvh;box-sizing:border-box;z-index:50}.chat-sidebar .journey-note{display:none}}</style>
+<style scoped>
+.mail-entry img { width: 26px; vertical-align: middle; image-rendering: pixelated; }
+.has-mail, .mobile-mail { position: relative; }
+.has-mail::after, .mobile-mail::after { content: ''; position: absolute; top: 0; right: 0; border: 1px solid #ffe2ac; width: 9px; height: 9px; background: #d3422f; border-radius: 50%; }
+@media(min-width:1024px) { .mobile-mail::after { display: none; } }
+.battle-return { width: 100%; flex-shrink: 0; color: #f5d487; border-color: #ba9653; background: #433222; margin-bottom: 8px; padding: 10px; }.chat-drawer-backdrop{display:none}@media(max-width:1023px){.chat-drawer-backdrop{display:block;position:fixed;inset:0;z-index:49;background:#0009}.chat-sidebar{bottom:0;width:min(380px,96vw);padding:12px 12px max(12px,env(safe-area-inset-bottom));height:100dvh;box-sizing:border-box;z-index:50}.chat-sidebar .journey-note{display:none}}</style>

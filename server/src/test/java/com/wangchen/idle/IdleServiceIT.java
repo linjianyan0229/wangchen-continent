@@ -142,6 +142,35 @@ class IdleServiceIT {
                 Timestamp.from(NOW.minusSeconds(26)), Timestamp.from(NOW.minusSeconds(1_000)));
     }
 
+    @Test
+    void recoveryCarriesRemainderAndSkipsCombat() {
+        jdbc.update("UPDATE players SET hp=10,mp=5,vitals_updated_at=? WHERE id=?", Timestamp.from(NOW.minusSeconds(59)), playerId);
+        authenticated(service::settle);
+        authenticated(service::settle);
+        assertVitals(14, 8);
+        now.set(NOW.plusSeconds(1));
+        authenticated(service::settle);
+        assertVitals(18, 11);
+        jdbc.update("UPDATE players SET flags='{\"inBattle\":true}'::jsonb WHERE id=?", playerId);
+        now.set(NOW.plusSeconds(61));
+        authenticated(service::settle);
+        assertVitals(18, 11);
+    }
+
+    @Test
+    void maxVeinChangesBothRecoveryAndCultivation() {
+        long id = jdbc.queryForObject("INSERT INTO sects(name,leader_id,level,spirit_vein_level) VALUES(?, ?, 5, 5) RETURNING id", Long.class, "灵脉" + playerId, playerId);
+        jdbc.update("INSERT INTO sect_members(sect_id,player_id,role) VALUES(?,?,'LEADER')", id, playerId);
+        jdbc.update("UPDATE players SET hp=10,mp=5,vitals_updated_at=? WHERE id=?", Timestamp.from(NOW.minusSeconds(20)), playerId);
+        assertThat(authenticated(service::settle).rewards()).isEqualTo(new IdleResult.Rewards(144, 15));
+        assertVitals(14, 8);
+    }
+
+    private void assertVitals(int hp, int mp) {
+        assertThat(jdbc.queryForMap("SELECT hp,mp FROM players WHERE id=?", playerId))
+                .containsEntry("hp", hp).containsEntry("mp", mp);
+    }
+
     @AfterAll
     void removeOnlyTheOwnedSchema() {
         if (rootJdbc != null && schema != null) {

@@ -54,6 +54,8 @@ public class PlayerStatCalculator {
             JsonNode bonus = configuration.require("skills", main.getFirst()).path("passiveBonus");
             for (String field : FIELDS) add(values, field, bonus.path(field + "Flat").asLong(0));
         }
+        String root = jdbc.queryForObject("SELECT spirit_root FROM players WHERE id=?", String.class, playerId);
+        for (String field : FIELDS) values.put(field, rootStat(root, field, values.get(field)));
         try {
             return new Stats(Math.toIntExact(values.get("maxHp")), Math.toIntExact(values.get("maxMp")),
                     Math.toIntExact(values.get("atk")), Math.toIntExact(values.get("def")), Math.toIntExact(values.get("spd")));
@@ -76,6 +78,17 @@ public class PlayerStatCalculator {
         player.setHp(hp); player.setMaxHp(stats.maxHp()); player.setMp(mp); player.setMaxMp(stats.maxMp());
         player.setAtk(stats.atk()); player.setDef(stats.def()); player.setSpd(stats.spd());
         return stats;
+    }
+
+    static long rootStat(String root, String field, long base) {
+        if ("WIND".equals(root) && field.equals("spd")) return base + 2;
+        int percent = switch (root + ":" + field) {
+            case "METAL:atk" -> 3;
+            case "EARTH:def" -> 6;
+            case "WATER:maxMp" -> 8;
+            default -> 0;
+        };
+        return percent == 0 || base == 0 ? base : base + Math.max(1, Math.round(base * (percent / 100.0)));
     }
 
     private static void add(Map<String, Long> values, String field, long value) {

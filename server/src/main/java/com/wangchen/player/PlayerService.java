@@ -6,6 +6,8 @@ import com.wangchen.auth.UserEntity;
 import com.wangchen.auth.UserMapper;
 import com.wangchen.common.BusinessException;
 import com.wangchen.common.TimeProvider;
+import com.wangchen.moderation.ContentModerationService;
+import com.wangchen.moderation.ModerationScene;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.skill.CultivationEffects;
 import com.wangchen.idle.IdleService;
@@ -29,6 +31,7 @@ import java.util.Set;
 
 @Service
 public class PlayerService {
+    private final ContentModerationService moderation;
     private static final Set<String> AVATARS = Set.of(
             "actor_cultivator_cyan", "actor_cultivator_white", "actor_cultivator_elder");
     private static final List<String> SPIRIT_ROOTS = List.of(
@@ -57,10 +60,19 @@ public class PlayerService {
                 new StaminaSettings(StaminaRecovery.SECONDS_PER_POINT));
     }
 
-    @Autowired
     public PlayerService(PlayerMapper playerMapper, UserMapper userMapper, JdbcTemplate jdbc,
                          TimeProvider timeProvider, GameDataRegistry gameData, CultivationEffects cultivation,
                          StaminaSettings staminaSettings) {
+        this(playerMapper, userMapper, jdbc, timeProvider, gameData, cultivation, staminaSettings,
+                new ContentModerationService(jdbc, timeProvider));
+    }
+
+    @Autowired
+    public PlayerService(PlayerMapper playerMapper, UserMapper userMapper, JdbcTemplate jdbc,
+                         TimeProvider timeProvider, GameDataRegistry gameData, CultivationEffects cultivation,
+                         StaminaSettings staminaSettings,
+                         ContentModerationService moderation) {
+        this.moderation = moderation;
         this.playerMapper = playerMapper;
         this.userMapper = userMapper;
         this.jdbc = jdbc;
@@ -87,6 +99,7 @@ public class PlayerService {
             throw new BusinessException(409, "该账号已有角色");
         }
 
+        moderation.check(userId, null, ModerationScene.DAO_NAME, daoName);
         JsonNode realm = gameData.require("realms", "LIANQI_1");
         gameData.require("regions", "wild_bluestone");
         for (StartingItem item : STARTING_ITEMS) {
@@ -109,14 +122,15 @@ public class PlayerService {
         player.setStamina(100);
         player.setMaxStamina(100);
         player.setStaminaUpdatedAt(now);
+        player.setVitalsUpdatedAt(now);
         JsonNode stats = realm.path("baseStats");
         player.setMaxHp(requiredInt(stats, "maxHp", 1));
         player.setHp(player.getMaxHp());
-        player.setMaxMp(requiredInt(stats, "maxMp", 0));
+        player.setMaxMp(Math.toIntExact(PlayerStatCalculator.rootStat(player.getSpiritRoot(), "maxMp", requiredInt(stats, "maxMp", 0))));
         player.setMp(player.getMaxMp());
-        player.setAtk(requiredInt(stats, "atk", 0));
-        player.setDef(requiredInt(stats, "def", 0));
-        player.setSpd(requiredInt(stats, "spd", 1));
+        player.setAtk(Math.toIntExact(PlayerStatCalculator.rootStat(player.getSpiritRoot(), "atk", requiredInt(stats, "atk", 0))));
+        player.setDef(Math.toIntExact(PlayerStatCalculator.rootStat(player.getSpiritRoot(), "def", requiredInt(stats, "def", 0))));
+        player.setSpd(Math.toIntExact(PlayerStatCalculator.rootStat(player.getSpiritRoot(), "spd", requiredInt(stats, "spd", 1))));
         player.setIdleRegionCode("wild_bluestone");
         player.setIdleSettledAt(now);
         player.setFlags(Map.of());
@@ -134,10 +148,12 @@ public class PlayerService {
         return snapshot(player);
     }
 
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Map<String, Object> me() {
         long userId = StpUtil.getLoginIdAsLong();
         requireActiveUser(userId);
+        var ids = jdbc.queryForList("SELECT id FROM players WHERE user_id=? FOR NO KEY UPDATE", Long.class, userId);
+        if (!ids.isEmpty()) Vitals.settle(jdbc, ids.getFirst(), timeProvider.now());
         PlayerEntity player = playerMapper.selectByUserId(userId);
         if (player == null) {
             throw new BusinessException(404, "尚未创建角色");
@@ -192,6 +208,9 @@ public class PlayerService {
         result.put("avatarCode", player.getAvatarCode());
         result.put("sectName", player.getSectName());
         result.put("sectTitle", player.getSectTitle());
+        result.put("alchemyRank", player.getAlchemyRank());
+        result.put("vitalsUpdatedAt", player.getVitalsUpdatedAt());
+        result.put("mutedUntil", player.getMutedUntil());
         result.put("spiritRoot", player.getSpiritRoot());
         result.put("realmCode", player.getRealmCode());
         result.put("realmOrder", player.getRealmOrder());

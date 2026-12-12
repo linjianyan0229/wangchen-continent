@@ -19,6 +19,15 @@ import static org.mockito.Mockito.*;
 
 class PlayerStatCalculatorTest {
     @Test
+    void spiritTraitsRoundOnceAndOnlyChangeMatchingAttributes() {
+        assertThat(PlayerStatCalculator.rootStat("METAL", "atk", 14)).isEqualTo(15);
+        assertThat(PlayerStatCalculator.rootStat("WATER", "maxMp", 80)).isEqualTo(86);
+        assertThat(PlayerStatCalculator.rootStat("EARTH", "def", 25)).isEqualTo(27);
+        assertThat(PlayerStatCalculator.rootStat("WIND", "spd", 12)).isEqualTo(14);
+        assertThat(PlayerStatCalculator.rootStat("WIND", "atk", 12)).isEqualTo(12);
+    }
+
+    @Test
     void reloadingBetweenRealmAndEquipmentReadsCannotMixTwoConfigurationVersions() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         Map<String, byte[]> files = new LinkedHashMap<>();

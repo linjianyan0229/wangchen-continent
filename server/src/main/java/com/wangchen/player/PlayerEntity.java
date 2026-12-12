@@ -28,6 +28,15 @@ public class PlayerEntity {
     private String sectTitle = DEFAULT_SECT_TITLE;
     @TableField("spirit_root")
     private String spiritRoot;
+    private String alchemyRank = "NONE";
+    private Instant vitalsUpdatedAt;
+    private Instant mutedUntil;
+    public String getAlchemyRank() { return alchemyRank; }
+    public void setAlchemyRank(String rank) { this.alchemyRank = rank; }
+    public Instant getVitalsUpdatedAt() { return vitalsUpdatedAt; }
+    public void setVitalsUpdatedAt(Instant at) { this.vitalsUpdatedAt = at; }
+    public Instant getMutedUntil() { return mutedUntil; }
+    public void setMutedUntil(Instant until) { this.mutedUntil = until; }
     @TableField("realm_code")
     private String realmCode;
     @TableField("realm_order")

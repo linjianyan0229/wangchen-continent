@@ -4,13 +4,13 @@ import { hasPlayerDied } from './services/playerDeath'
 export class ApiError extends Error {
   constructor(public status: number, public code: number, message: string) { super(message) }
 }
-export async function api<T = unknown>(...[path, body]: ApiArguments): Promise<T> {
+export async function api<T = unknown>(...[path, body, method]: ApiArguments): Promise<T> {
   const token = localStorage.getItem('wangchen-token')
   if (hasPlayerDied() && !path.startsWith('/auth/')) throw new ApiError(401, 401, '此世仙途已终，请轮回重修。')
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
+      method: method ?? (body === undefined ? 'GET' : 'POST'),
       headers: { 'Content-Type': 'application/json', ...(token ? { satoken: token } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })

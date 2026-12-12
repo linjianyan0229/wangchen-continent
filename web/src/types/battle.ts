@@ -13,6 +13,7 @@ export interface BattleBuff extends BattlePayload {
 }
 export interface BattleUnit extends BattlePayload {
   unitId: string
+  spiritRoot?: string
   name: string
   portrait: string
   hp: number
@@ -30,6 +31,8 @@ export interface BattleSkill extends BattlePayload {
   name: string
   icon: string
   slot: number
+  level?: number
+  proficiency?: number
   mpCost: number
   /** Configured duration; readiness is determined by remainingCooldown. */
   cooldown: number
@@ -55,6 +58,8 @@ export interface BattleTurnEvent {
   kind: BattleActionType
   actionCode: string
   actionName: string
+  dodged: boolean
+  crit: boolean
   damage: number
   shieldAbsorbed: number
   shieldBroken: boolean

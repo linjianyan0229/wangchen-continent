@@ -1,6 +1,13 @@
-import { reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
-const preferences = reactive({ sound: false, reduceMotion: false })
+const systemMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
+const connection = typeof navigator === 'undefined' ? undefined :
+  (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection
+const reduced = ref(systemMotion?.matches ?? false)
+const savingData = ref(connection?.saveData ?? false)
+const preferences = reactive({ sound: false, reduceMotion: false,
+  dynamicVideo: typeof matchMedia === 'function' && !matchMedia('(max-width: 767px), (pointer: coarse)').matches })
+export const sceneVideoEnabled = computed(() => preferences.dynamicVideo && !preferences.reduceMotion && !reduced.value && !savingData.value)
 let audio: AudioContext | null = null
 let initialized = false
 
@@ -10,9 +17,12 @@ export function usePreferences() { return preferences }
 export function initializePreferences() {
   if (initialized) return
   initialized = true
+  systemMotion?.addEventListener?.('change', e => { reduced.value = e.matches })
+  connection?.addEventListener('change', () => { savingData.value = !!connection.saveData })
   try {
     const saved = JSON.parse(localStorage.getItem('wangchen-preferences') ?? '{}')
     preferences.sound = saved.sound === true
+    if (typeof saved.dynamicVideo === 'boolean') preferences.dynamicVideo = saved.dynamicVideo
     preferences.reduceMotion = saved.reduceMotion === true
   } catch { /* Defaults also work when storage is unavailable. */ }
   watch(preferences, value => {

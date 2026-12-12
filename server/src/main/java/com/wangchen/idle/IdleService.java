@@ -130,6 +130,7 @@ public class IdleService {
         if (now.isBefore(player.getIdleSettledAt())) {
             throw new BusinessException(409, "服务时间早于上次结算，请稍后重试");
         }
+        com.wangchen.player.Vitals.settle(jdbc, player.getId(), now);
         long deltaSec = Math.min(Duration.between(player.getIdleSettledAt(), now).getSeconds(),
                 MAX_OFFLINE_SECONDS);
         BigDecimal expMultiplier = cultivationEffects.idleExpMultiplier(player.getId());

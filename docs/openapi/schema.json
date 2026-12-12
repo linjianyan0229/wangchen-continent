@@ -1,6 +1,279 @@
 {
   "components": {
     "schemas": {
+      "AlchemyBrewRequest": {
+        "properties": {
+          "recipeCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AlchemyBrewResult": {
+        "properties": {
+          "critical": {
+            "type": "boolean"
+          },
+          "effectiveSuccessPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "exp": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "outputItemCode": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "recipeCode": {
+            "type": "string"
+          },
+          "spiritStones": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "AlchemyFeedback": {
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AlchemyGrade": {
+        "properties": {
+          "alchemyRank": {
+            "type": "string"
+          },
+          "cooldownUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "equationScore": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "examId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "generalScore": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AlchemyFeedback"
+            },
+            "type": "array"
+          },
+          "totalScore": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AlchemyMaterial": {
+        "properties": {
+          "itemCode": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AlchemyPaper": {
+        "properties": {
+          "examId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/AlchemyQuestion"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AlchemyQuestion": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AlchemyRecipe": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "critPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "effectiveSuccessPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "materials": {
+            "items": {
+              "$ref": "#/components/schemas/AlchemyMaterial"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "outputItemCode": {
+            "type": "string"
+          },
+          "requiredRealmOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "spiritStones": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "successPercent": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AlchemyStatus": {
+        "properties": {
+          "activeExamId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "alchemyRank": {
+            "type": "string"
+          },
+          "cooldownUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AlchemySubmission": {
+        "properties": {
+          "answers": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "examId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAlchemyBrewResult": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AlchemyBrewResult"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAlchemyGrade": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AlchemyGrade"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAlchemyPaper": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AlchemyPaper"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAlchemyStatus": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AlchemyStatus"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseIdleResult": {
         "properties": {
           "code": {
@@ -9,6 +282,39 @@
           },
           "data": {
             "$ref": "#/components/schemas/IdleResult"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseInbox": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Inbox"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListAlchemyRecipe": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AlchemyRecipe"
+            },
+            "type": "array"
           },
           "message": {
             "type": "string"
@@ -27,6 +333,39 @@
               "$ref": "#/components/schemas/ChatMessage"
             },
             "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListListing": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Listing"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListing": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Listing"
           },
           "message": {
             "type": "string"
@@ -78,6 +417,21 @@
         },
         "type": "object"
       },
+      "ApiResponsePage": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseRankingResponse": {
         "properties": {
           "code": {
@@ -86,6 +440,51 @@
           },
           "data": {
             "$ref": "#/components/schemas/RankingResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseResult": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseSectMe": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SectMe"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseSectPage": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SectPage"
           },
           "message": {
             "type": "string"
@@ -102,6 +501,21 @@
           "data": {},
           "message": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Attachments": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoredItem"
+            },
+            "type": "array"
+          },
+          "spiritStones": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -128,6 +542,10 @@
           },
           "senderName": {
             "type": "string"
+          },
+          "targetId": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -264,6 +682,37 @@
         },
         "type": "object"
       },
+      "Inbox": {
+        "properties": {
+          "mails": {
+            "items": {
+              "$ref": "#/components/schemas/Mail"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unclaimedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unreadCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ItemRequest": {
         "properties": {
           "itemId": {
@@ -273,6 +722,123 @@
         "type": "object"
       },
       "JsonNode": {},
+      "ListRequest": {
+        "properties": {
+          "itemId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "priceStones": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Listing": {
+        "properties": {
+          "buyerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "itemCode": {
+            "type": "string"
+          },
+          "itemSnapshot": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "priceStones": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sellerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "soldAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "taxStones": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Mail": {
+        "properties": {
+          "attachments": {
+            "$ref": "#/components/schemas/Attachments"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "isClaimed": {
+            "type": "boolean"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "mailType": {
+            "enum": [
+              "SYSTEM",
+              "MARKET_PROCEEDS",
+              "MARKET_RETURN",
+              "SECT_NOTICE"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MainRequest": {
         "properties": {
           "skillCode": {
@@ -317,6 +883,29 @@
           },
           "regionCode": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Page": {
+        "properties": {
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/Listing"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -390,6 +979,23 @@
         },
         "type": "object"
       },
+      "Result": {
+        "properties": {
+          "affected": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unclaimedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unreadCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Rewards": {
         "properties": {
           "exp": {
@@ -398,6 +1004,254 @@
           },
           "spiritStones": {
             "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SectApplication": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "daoName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "realmCode": {
+            "type": "string"
+          },
+          "realmOrder": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SectApply": {
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SectCheckin": {
+        "properties": {
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SectMe": {
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/SectApplication"
+            },
+            "type": "array"
+          },
+          "checkedInToday": {
+            "type": "boolean"
+          },
+          "contribution": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "exp": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "funds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastCheckinDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/SectMember"
+            },
+            "type": "array"
+          },
+          "notice": {
+            "type": "string"
+          },
+          "pendingSectIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "role": {
+            "type": "string"
+          },
+          "sect": {
+            "$ref": "#/components/schemas/SectSummary"
+          },
+          "spiritStones": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SectMember": {
+        "properties": {
+          "alchemyRank": {
+            "type": "string"
+          },
+          "avatarCode": {
+            "type": "string"
+          },
+          "contribution": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "customTitle": {
+            "type": "string"
+          },
+          "daoName": {
+            "type": "string"
+          },
+          "joinedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "realmCode": {
+            "type": "string"
+          },
+          "realmOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SectPage": {
+        "properties": {
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sects": {
+            "items": {
+              "$ref": "#/components/schemas/SectSummary"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SectReview": {
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "SectRole": {
+        "properties": {
+          "role": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SectSettings": {
+        "properties": {
+          "joinMode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SectSummary": {
+        "properties": {
+          "expPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "joinMode": {
+            "type": "string"
+          },
+          "leaderId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "leaderName": {
+            "type": "string"
+          },
+          "level": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "memberCap": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "memberCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextUpgradeCost": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "recoveryPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "spiritVeinLevel": {
+            "format": "int32",
             "type": "integer"
           }
         },
@@ -422,6 +1276,21 @@
         },
         "type": "object"
       },
+      "StoredItem": {
+        "properties": {
+          "extraData": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "itemCode": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SwitchRegionRequest": {
         "properties": {
           "regionCode": {
@@ -442,10 +1311,130 @@
   "info": {
     "description": "修仙冒险、战斗、天骄榜、聊天与管理接口。先登录，复制 tokenValue 到 Authorize 的 satoken 字段。",
     "title": "望尘大陆 API",
-    "version": "0.1.3"
+    "version": "0.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/alchemy/brew": {
+      "post": {
+        "operationId": "brew",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlchemyBrewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAlchemyBrewResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "alchemy-controller"
+        ]
+      }
+    },
+    "/api/alchemy/exam/start": {
+      "post": {
+        "operationId": "start",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAlchemyPaper"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "alchemy-controller"
+        ]
+      }
+    },
+    "/api/alchemy/exam/submit": {
+      "post": {
+        "operationId": "submit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlchemySubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAlchemyGrade"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "alchemy-controller"
+        ]
+      }
+    },
+    "/api/alchemy/recipes": {
+      "get": {
+        "operationId": "recipes",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAlchemyRecipe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "alchemy-controller"
+        ]
+      }
+    },
+    "/api/alchemy/status": {
+      "get": {
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAlchemyStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "alchemy-controller"
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login",
@@ -548,7 +1537,7 @@
     },
     "/api/chat/history": {
       "get": {
-        "operationId": "history",
+        "operationId": "history_1",
         "parameters": [
           {
             "in": "query",
@@ -893,7 +1882,7 @@
     },
     "/api/item": {
       "get": {
-        "operationId": "list_3",
+        "operationId": "list_6",
         "responses": {
           "200": {
             "content": {
@@ -1003,7 +1992,7 @@
     },
     "/api/items": {
       "get": {
-        "operationId": "list_2",
+        "operationId": "list_5",
         "responses": {
           "200": {
             "content": {
@@ -1113,6 +2102,341 @@
         ]
       }
     },
+    "/api/mails": {
+      "get": {
+        "operationId": "list_4",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseInbox"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "mail-controller"
+        ]
+      }
+    },
+    "/api/mails/claim-all": {
+      "post": {
+        "operationId": "claimAll",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "mail-controller"
+        ]
+      }
+    },
+    "/api/mails/cleanup": {
+      "delete": {
+        "operationId": "cleanup",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "mail-controller"
+        ]
+      }
+    },
+    "/api/mails/{id}/claim": {
+      "post": {
+        "operationId": "claim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "mail-controller"
+        ]
+      }
+    },
+    "/api/mails/{id}/read": {
+      "post": {
+        "operationId": "read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "mail-controller"
+        ]
+      }
+    },
+    "/api/market/history": {
+      "get": {
+        "operationId": "history",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListListing"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "market-controller"
+        ]
+      }
+    },
+    "/api/market/listings": {
+      "get": {
+        "operationId": "browse",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "default": "ALL",
+              "enum": [
+                "ALL",
+                "ELIXIR",
+                "EQUIP",
+                "MATERIAL",
+                "TOKEN"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "LATEST",
+              "enum": [
+                "LATEST",
+                "PRICE_ASC",
+                "PRICE_DESC"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "market-controller"
+        ]
+      },
+      "post": {
+        "operationId": "list_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListing"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "market-controller"
+        ]
+      }
+    },
+    "/api/market/listings/{id}/buy": {
+      "post": {
+        "operationId": "buy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListing"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "market-controller"
+        ]
+      }
+    },
+    "/api/market/listings/{id}/cancel": {
+      "post": {
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListing"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "market-controller"
+        ]
+      }
+    },
+    "/api/market/my-listings": {
+      "get": {
+        "operationId": "mine",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListListing"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "market-controller"
+        ]
+      }
+    },
     "/api/player/breakthrough": {
       "post": {
         "operationId": "breakthrough",
@@ -1165,7 +2489,7 @@
     },
     "/api/player/create": {
       "post": {
-        "operationId": "create",
+        "operationId": "create_1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1195,7 +2519,7 @@
     },
     "/api/player/me": {
       "get": {
-        "operationId": "me",
+        "operationId": "me_1",
         "responses": {
           "200": {
             "content": {
@@ -1245,9 +2569,360 @@
         ]
       }
     },
+    "/api/sects": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectPage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/me": {
+      "delete": {
+        "operationId": "disband",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      },
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/me/applications/{appId}/review": {
+      "post": {
+        "operationId": "review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "appId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/me/checkin": {
+      "post": {
+        "operationId": "checkin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectCheckin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/me/leave": {
+      "post": {
+        "operationId": "leave",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/me/members/{playerId}": {
+      "delete": {
+        "operationId": "kick",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "playerId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/me/members/{playerId}/role": {
+      "post": {
+        "operationId": "role",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "playerId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectRole"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/me/settings": {
+      "put": {
+        "operationId": "settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/me/upgrade-vein": {
+      "post": {
+        "operationId": "upgradeVein",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/{id}/apply": {
+      "post": {
+        "operationId": "apply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectApply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectMe"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-controller"
+        ]
+      }
+    },
     "/api/skill": {
       "get": {
-        "operationId": "list_1",
+        "operationId": "list_3",
         "responses": {
           "200": {
             "content": {
@@ -1327,7 +3002,7 @@
     },
     "/api/skills": {
       "get": {
-        "operationId": "list",
+        "operationId": "list_2",
         "responses": {
           "200": {
             "content": {

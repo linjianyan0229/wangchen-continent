@@ -10,7 +10,7 @@
   </parent>
   <groupId>com.wangchen</groupId>
   <artifactId>wangchen-server</artifactId>
-  <version>0.1.3</version>
+  <version>0.2.0</version>
   <name>望尘大陆</name>
   <description>小圈子多人在线像素风文字修仙游戏</description>
   <properties>

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 const base = process.env.STATIC_BASE_URL || process.env.SMOKE_BASE_URL
 assert(base && /^https?:\/\//.test(base), 'Set STATIC_BASE_URL or SMOKE_BASE_URL to the deployment')
 const publicDir = fileURLToPath(new URL('../web/public/', import.meta.url))
-const mimeTypes = { '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }
+const mimeTypes = { '.mp4': 'video/mp4', '.webm': 'video/webm', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 
 async function files(directory, prefix = '') {

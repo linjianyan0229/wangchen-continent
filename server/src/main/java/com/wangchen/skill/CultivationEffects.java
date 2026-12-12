@@ -2,6 +2,7 @@ package com.wangchen.skill;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.wangchen.gamedata.GameDataRegistry;
+import com.wangchen.sect.SectSupport;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -19,6 +20,13 @@ public class CultivationEffects {
     }
 
     public BigDecimal idleExpMultiplier(long playerId) {
+        int vein = SectSupport.vein(jdbc, playerId);
+        BigDecimal multiplier = mainMultiplier(playerId);
+        if (vein == 0) return multiplier;
+        return multiplier.multiply(BigDecimal.valueOf(100L + SectSupport.level(vein).expPercent(), 2));
+    }
+
+    private BigDecimal mainMultiplier(long playerId) {
         List<String> main = jdbc.query("""
                 SELECT skill_code FROM player_skills
                 WHERE player_id = ? AND is_main_cultivation = TRUE

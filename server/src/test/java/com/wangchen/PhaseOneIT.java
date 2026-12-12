@@ -48,7 +48,8 @@ class PhaseOneIT {
             "jdbc:postgresql://127.0.0.1:55432/wangchen_test";
     private static final List<String> BUSINESS_TABLES = List.of(
             "users", "players", "player_items", "player_region_progress",
-            "player_skills", "chat_messages", "economy_logs");
+            "player_skills", "chat_messages", "economy_logs", "mails", "market_listings",
+            "sects", "sect_members", "sect_applications", "alchemy_exams", "moderation_logs");
     private static final Map<String, Integer> STARTING_ITEMS = Map.of(
             "elixir_hp_small", 5, "elixir_mp_small", 3, "elixir_breakthrough", 1);
 
@@ -91,7 +92,7 @@ class PhaseOneIT {
                     }
                 }
                 statement.execute("""
-                        TRUNCATE TABLE public.economy_logs, public.chat_messages,
+                        TRUNCATE TABLE public.market_listings, public.moderation_logs, public.economy_logs, public.chat_messages,
                             public.player_skills, public.player_region_progress,
                             public.player_items, public.players, public.users
                         RESTART IDENTITY CASCADE
@@ -414,7 +415,7 @@ class PhaseOneIT {
         assertThat(player.path("idleExpPerSec").decimalValue()).isEqualByComparingTo("0.126");
         long thunder = itemId(player,"book_thunder_skill");
         expectJson(post("/api/item/use",Map.of("itemId",thunder),session),HttpStatus.FORBIDDEN);
-        jdbc.update("UPDATE players SET hp=20,mp=5 WHERE id=?",playerId);
+        jdbc.update("UPDATE players SET spirit_root='THUNDER',max_mp=80,atk=14,def=8,spd=12,hp=20,mp=5 WHERE id=?",playerId);
         success(post("/api/items/"+itemId(player,"elixir_hp_small")+"/use",Map.of(),session));
         success(post("/api/items/"+itemId(player,"elixir_mp_small")+"/use",Map.of(),session));
         long sword=itemId(player,"equip_jade_sword");

@@ -129,7 +129,7 @@ class PhaseFourIT {
         // No identity reset: stale in-memory tokens/battle results cannot alias a later player.
         jdbc.execute("TRUNCATE TABLE " + SCHEMA + ".economy_logs, " + SCHEMA + ".chat_messages, "
                 + SCHEMA + ".player_skills, " + SCHEMA + ".player_region_progress, "
-                + SCHEMA + ".player_items, " + SCHEMA + ".players, " + SCHEMA + ".users");
+                + SCHEMA + ".player_items, " + SCHEMA + ".players, " + SCHEMA + ".users, " + SCHEMA + ".market_listings, " + SCHEMA + ".moderation_logs CASCADE");
         clock.set(NOW);
         sockets = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
         alice = createAccount("甲"); bob = createAccount("乙");
@@ -154,6 +154,59 @@ class PhaseFourIT {
         verifyConnection();
         assertThat(SCHEMA).matches("phase_four_test_[a-f0-9]{32}");
         jdbc.execute("DROP SCHEMA " + SCHEMA + " CASCADE");
+    }
+
+    @Autowired private com.wangchen.mail.MailService mail;
+
+    @Test
+    void mailNotificationIsPrivateAndOnlyFiresOnCommit() throws Exception {
+        var a = open(alice);
+        var b = open(bob);
+        new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+            mail.sendNotice(alice.playerId(), "撤回", "此信不得送达");
+            tx.setRollbackOnly();
+        });
+        mail.send(alice.playerId(), com.wangchen.mail.MailService.Type.MARKET_PROCEEDS,
+                "灵石到账", "请查收", new com.wangchen.mail.MailService.Attachments(95, List.of()));
+        JsonNode payload = a.type("MAIL_NOTIFY").required("payload");
+        assertThat(payload.required("latestTitle").asText()).isEqualTo("灵石到账");
+        assertThat(payload.required("unreadCount").asInt()).isOne();
+        assertThat(payload.required("unclaimedCount").asInt()).isOne();
+        b.barrier();
+        assertThat(b.frames()).noneMatch(f -> "MAIL_NOTIFY".equals(f.path("type").asText()));
+    }
+
+    @Test
+    void blockedWorldMessageCannotLeakToHistoryOrOtherConnections() throws Exception {
+        var a = open(alice);
+        var b = open(bob);
+        rejected(a, Map.of("channel", "WORLD", "content", "w w w . demo 点 c o m"), 40020);
+        b.barrier();
+        assertThat(b.frames()).noneMatch(PhaseFourIT::isMessage);
+        assertThat(countMessages("WORLD")).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM moderation_logs WHERE player_id=? AND category='LINK'",
+                Integer.class, alice.playerId())).isOne();
+    }
+
+    @Test
+    void sectChatIgnoresSpoofedTargetsAndStopsAtMembershipBoundary() throws Exception {
+        Account other = createAccount("丙");
+        long ours = jdbc.queryForObject("INSERT INTO sects(name,leader_id) VALUES('青云门',?) RETURNING id", Long.class, alice.playerId());
+        long theirs = jdbc.queryForObject("INSERT INTO sects(name,leader_id) VALUES('紫霄宫',?) RETURNING id", Long.class, other.playerId());
+        jdbc.update("INSERT INTO sect_members(sect_id,player_id,role) VALUES(?,?,'LEADER'),(?,?,'DISCIPLE'),(?,?,'LEADER')",
+                ours, alice.playerId(), ours, bob.playerId(), theirs, other.playerId());
+        var a = open(alice); var b = open(bob); var c = open(other);
+        rejected(a, Map.of("channel", "SECT", "content", "demo点com"), 40020);
+        a.send("CHAT_SEND", "private-sect", Map.of("channel", "SECT", "targetId", theirs, "content", "同门共修"));
+        JsonNode saved = b.type("CHAT_MSG").required("payload");
+        assertThat(saved.path("content").asText()).isEqualTo("同门共修");
+        assertThat(elements(history(bob, "SECT", 50, null))).containsExactly(saved);
+        assertThat(history(other, "SECT", 50, null).isEmpty()).isTrue();
+        c.barrier();
+        assertThat(c.frames()).noneMatch(PhaseFourIT::isMessage);
+        jdbc.update("DELETE FROM sect_members WHERE player_id=?", bob.playerId());
+        assertThat(get("/api/chat/history?channel=SECT", bob).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        rejected(b, Map.of("channel", "SECT", "content", "旧宗门"), 40000);
     }
 
     @Test
@@ -341,6 +394,15 @@ class PhaseFourIT {
         JsonNode firstTurn = attack(a, initial, "before-reconnect");
         assertThat(firstTurn.path("status").asText()).isEqualTo("ACTIVE");
         assertThat(firstTurn.path("revision").asLong()).isEqualTo(1);
+        JsonNode exchange = firstTurn.required("lastTurnEvents");
+        assertThat(exchange).hasSize(2);
+        assertThat(exchange.required(0).required("actor").asText()).isEqualTo("player");
+        assertThat(exchange.required(1).required("actor").asText()).isEqualTo("enemy");
+        for (JsonNode hit : exchange) {
+            assertThat(hit.required("damage").asInt()).isPositive();
+            assertThat(hit.required("dodged").booleanValue()).isFalse();
+            assertThat(hit.required("crit").booleanValue()).isFalse();
+        }
         a.close();
         PhaseFourWsPeer resumed = open(alice);
         assertThat(resumed.type("BATTLE_UPDATE").path("payload")).isEqualTo(firstTurn);
@@ -364,13 +426,16 @@ class PhaseFourIT {
         var blocked = post("/api/auth/register", credentials("duplicate_ip_" + UUID.randomUUID().toString().substring(0,8)), null);
         assertThat(blocked.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(blocked.getBody().path("message").asText()).contains("IP");
-        jdbc.update("UPDATE players SET hp=1,def=0,spd=1,spirit_stones=41 WHERE id=?", alice.playerId());
+        jdbc.update("UPDATE players SET hp=1,def=0,spd=1,spirit_stones=41,vitals_updated_at=? WHERE id=?",
+                java.sql.Timestamp.from(clock.instant()), alice.playerId());
         JsonNode initial = json.valueToTree(new TransactionTemplate(transactionManager).execute(status ->
                 battles.start(alice.playerId(), "wild_bluestone", "monster_demon_wolf", gameData.bundle())));
         PhaseFourWsPeer a = open(alice), tab = open(alice), b = open(bob);
         a.type("BATTLE_UPDATE"); tab.type("BATTLE_UPDATE");
         JsonNode death = attack(a, initial, "permanent-death");
         assertThat(death.path("accountDeleted").asBoolean()).isTrue();
+        assertThat(death.required("lastTurnEvents")).hasSize(1);
+        assertThat(death.required("lastTurnEvents").required(0).required("actor").asText()).isEqualTo("enemy");
         assertThat(death.path("deathSummary").path("daoName").asText()).isEqualTo(alice.daoName());
         assertThat(tab.type("BATTLE_UPDATE").path("payload")).isEqualTo(death);
         assertThat(b.type("SYSTEM_BROADCAST").path("payload").path("content").asText()).contains("道消身陨", alice.daoName());
@@ -421,26 +486,19 @@ class PhaseFourIT {
     }
 
     @Test
-    void realBattleRareDropCommitsInventoryAuditAndOneSystemBroadcastToTheOtherAccount() throws Exception {
+    void realBattleRareDropsCommitOneAuditAndOneBroadcastPerItemToTheOtherAccount() throws Exception {
         JsonNode initial = startBattle(true);
         PhaseFourWsPeer a = open(alice), b = open(bob);
         JsonNode victory = attack(a, initial, "rare-victory");
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
-        JsonNode message = b.type("SYSTEM_BROADCAST").path("payload");
-        assertSystemMessage(message, alice.daoName());
-        String itemName = gameData.require("items", "equip_jade_sword").path("name").asText();
-        assertThat(message.path("content").asText()).contains(itemName);
-        assertThat(elements(history(bob, "SYSTEM", 50, null))).containsExactly(message);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM player_items WHERE player_id=? AND item_code='equip_jade_sword'",
-                Long.class, alice.playerId())).isEqualTo(1);
+        assertRareDropsAndBroadcasts(b);
         assertThat(audits("BATTLE_LOOT")).isEqualTo(1);
-        b.barrier();
-        assertThat(b.frames().stream().filter(frame -> "SYSTEM_BROADCAST".equals(frame.path("type").asText())).count())
-                .isEqualTo(1);
         a.send("BATTLE_ACTION", "repeat-victory", attackRequest(initial));
         assertThat(a.error("repeat-victory").path("payload").path("code").asInt()).isIn(409, 40900);
         b.barrier();
-        assertThat(countMessages("SYSTEM")).isEqualTo(1);
+        assertThat(countMessages("SYSTEM")).isEqualTo(2);
+        assertThat(b.frames().stream().filter(frame -> "SYSTEM_BROADCAST".equals(frame.path("type").asText())).count())
+                .isEqualTo(2);
         assertThat(audits("BATTLE_LOOT")).isEqualTo(1);
     }
 
@@ -463,9 +521,25 @@ class PhaseFourIT {
         assertNoSystemFrames(a, b);
         assertThat(success(get("/api/battle/current", alice))).isEqualTo(initial);
         assertThat(attack(a, initial, "retry-loot").path("status").asText()).isEqualTo("VICTORY");
-        assertSystemMessage(b.type("SYSTEM_BROADCAST").path("payload"), alice.daoName());
+        assertRareDropsAndBroadcasts(b);
         assertThat(audits("BATTLE_LOOT")).isEqualTo(1);
-        assertThat(countMessages("SYSTEM")).isEqualTo(1);
+    }
+
+    private void assertRareDropsAndBroadcasts(PhaseFourWsPeer peer) throws Exception {
+        List<JsonNode> messages = List.of(peer.type("SYSTEM_BROADCAST").required("payload"),
+                peer.type("SYSTEM_BROADCAST").required("payload"));
+        for (JsonNode message : messages) assertSystemMessage(message, alice.daoName());
+        for (String code : List.of("equip_jade_sword", "equip_wind_pendant")) {
+            String name = gameData.require("items", code).required("name").asText();
+            assertThat(messages.stream().filter(m -> m.required("content").asText().contains(name)).count()).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_items WHERE player_id=? AND item_code=?",
+                    Long.class, alice.playerId(), code)).isEqualTo(1);
+        }
+        peer.barrier();
+        assertThat(peer.frames().stream().filter(frame -> "SYSTEM_BROADCAST".equals(frame.path("type").asText())).count())
+                .isEqualTo(2);
+        assertThat(countMessages("SYSTEM")).isEqualTo(2);
+        assertThat(elements(history(bob, "SYSTEM", 50, null))).containsExactlyElementsOf(messages);
     }
 
     @Test
@@ -527,7 +601,7 @@ class PhaseFourIT {
             }
         }
         assertThat(drops.isEmpty()).as("real monster config contains the requested drop category").isFalse();
-        if (rare) assertThat(drops.toString()).contains("equip_jade_sword");
+        if (rare) assertThat(drops.toString()).contains("equip_jade_sword", "equip_wind_pendant");
         wolf.set("drops", drops); bundle.put("monsters", monsters);
         return json.readTree(json.writeValueAsString(new TransactionTemplate(transactionManager).execute(status ->
                 battles.start(alice.playerId(), "wild_bluestone", "monster_demon_wolf", bundle))));

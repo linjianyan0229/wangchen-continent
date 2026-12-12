@@ -40,6 +40,7 @@ public class ExploreService {
     private final ItemGrantService itemGrants;
     private final StaminaSettings staminaSettings;
     private BattleRoomManager battles;
+    @Autowired(required = false) private com.wangchen.chat.SystemMessageService messages;
     @Value("${wangchen.battle.enabled:false}") private boolean combatEnabled;
 
     public ExploreService(JdbcTemplate jdbc, GameDataRegistry gameData, TimeProvider time, ObjectMapper mapper) {
@@ -111,6 +112,7 @@ public class ExploreService {
         requireNoBattle(player);
         List<Progress> progress = progress(player.id());
         Instant now = time.now();
+        com.wangchen.player.Vitals.settle(jdbc, player.id(), now);
         Progress pending = pending(progress);
         if (pending != null) {
             // Resume the stored event without spending stamina or rerolling its rewards.
@@ -309,7 +311,8 @@ public class ExploreService {
             if (quantity <= 0) throw new IllegalStateException("无效的奖励物品数量");
             RewardItem previous = items.get(code);
             items.put(code, new RewardItem(code, category, previous == null ? quantity
-                    : Math.addExact(previous.quantity(), quantity)));
+                    : Math.addExact(previous.quantity(), quantity), row.path("broadcast").asBoolean()
+                    || previous != null && previous.broadcast()));
         }
         return new Rewards(exp, stones, List.copyOf(items.values()));
     }
@@ -322,6 +325,11 @@ public class ExploreService {
                 """, exp, stones, player.id());
         for (RewardItem item : rewards.items()) {
             itemGrants.grant(player.id(), item.code(), item.quantity(), now);
+            if (item.broadcast() && messages != null) {
+                String name = jdbc.queryForObject("SELECT dao_name FROM players WHERE id=?", String.class, player.id());
+                messages.announce("【奇遇得宝】道友【" + name + "】历练时寻得【"
+                        + gameData.require("items", item.code()).path("name").asText() + "】！");
+            }
         }
         jdbc.update("""
                 INSERT INTO economy_logs (player_id, source_type, delta_stones, item_changes, created_at)
@@ -409,7 +417,7 @@ public class ExploreService {
 
     private record Progress(String regionCode, boolean secretUnlocked, int exploreCount, JsonNode pendingEvent) { }
 
-    private record RewardItem(String code, String category, int quantity) { }
+    private record RewardItem(String code, String category, int quantity, boolean broadcast) { }
 
     private record Rewards(long exp, long stones, List<RewardItem> items) {
         List<Map<String, Object>> itemChanges() {

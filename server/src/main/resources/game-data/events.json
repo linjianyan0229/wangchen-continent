@@ -43,7 +43,12 @@
     "rewards": {
       "exp": 30,
       "spiritStones": 0,
-      "items": [{ "itemCode": "book_talisman_heal", "quantity": 1 }]
+      "items": [
+        {
+          "itemCode": "book_talisman_heal",
+          "quantity": 1
+        }
+      ]
     }
   },
   {
@@ -107,7 +112,12 @@
         "rewards": {
           "exp": 38,
           "spiritStones": 0,
-          "items": [{ "itemCode": "equip_jade_sword", "quantity": 1 }]
+          "items": [
+            {
+              "itemCode": "equip_jade_sword",
+              "quantity": 1
+            }
+          ]
         }
       },
       {
@@ -191,6 +201,10 @@
         {
           "itemCode": "mat_spirit_herb",
           "quantity": 1
+        },
+        {
+          "itemCode": "mat_spirit_dew",
+          "quantity": 1
         }
       ]
     }
@@ -223,7 +237,12 @@
         "rewards": {
           "exp": 70,
           "spiritStones": 12,
-          "items": [{ "itemCode": "book_azure_cultivation", "quantity": 1 }]
+          "items": [
+            {
+              "itemCode": "book_azure_cultivation",
+              "quantity": 1
+            }
+          ]
         }
       },
       {
@@ -293,6 +312,10 @@
         {
           "itemCode": "mat_spirit_herb",
           "quantity": 2
+        },
+        {
+          "itemCode": "mat_earth_ember",
+          "quantity": 1
         }
       ]
     }
@@ -442,5 +465,123 @@
     "choices": [],
     "monsterCode": "monster_spirit_deer",
     "minRealmOrder": 4
+  },
+  {
+    "code": "find_wind_pendant",
+    "name": "遗宝·清风玉佩",
+    "regionCode": "mist_bamboo",
+    "type": "GATHER",
+    "weight": 1,
+    "text": "循着一缕灵光，你寻得了清风玉佩。佩上清风缠绕，步履轻盈。",
+    "choices": [],
+    "rewards": {
+      "exp": 20,
+      "spiritStones": 0,
+      "items": [
+        {
+          "itemCode": "equip_wind_pendant",
+          "quantity": 1,
+          "broadcast": true
+        }
+      ]
+    }
+  },
+  {
+    "code": "find_azure_jade",
+    "name": "遗宝·青云灵佩",
+    "regionCode": "mist_bamboo",
+    "type": "GATHER",
+    "weight": 1,
+    "text": "循着一缕灵光，你寻得了青云灵佩。青云出岫，泽润气海。",
+    "choices": [],
+    "rewards": {
+      "exp": 20,
+      "spiritStones": 0,
+      "items": [
+        {
+          "itemCode": "equip_azure_jade",
+          "quantity": 1,
+          "broadcast": true
+        }
+      ]
+    }
+  },
+  {
+    "code": "find_ember_orb",
+    "name": "遗宝·赤炎火珠",
+    "regionCode": "crimson_ridge",
+    "type": "GATHER",
+    "weight": 1,
+    "text": "循着一缕灵光，你寻得了赤炎火珠。火珠内蕴流焰，炽烈不熄。",
+    "choices": [],
+    "rewards": {
+      "exp": 20,
+      "spiritStones": 0,
+      "items": [
+        {
+          "itemCode": "equip_ember_orb",
+          "quantity": 1,
+          "broadcast": true
+        }
+      ]
+    }
+  },
+  {
+    "code": "find_sword_box",
+    "name": "遗宝·太虚剑匣",
+    "regionCode": "crimson_ridge",
+    "type": "GATHER",
+    "weight": 1,
+    "text": "循着一缕灵光，你寻得了太虚剑匣。匣中剑意流转，隐有风雷声。",
+    "choices": [],
+    "rewards": {
+      "exp": 20,
+      "spiritStones": 0,
+      "items": [
+        {
+          "itemCode": "equip_sword_box",
+          "quantity": 1,
+          "broadcast": true
+        }
+      ]
+    }
+  },
+  {
+    "code": "wild_spirit_dew",
+    "name": "竹露收集",
+    "regionCode": "wild_bluestone",
+    "type": "GATHER",
+    "weight": 12,
+    "text": "青竹低垂，晨露滴入玉瓶。",
+    "choices": [],
+    "rewards": {
+      "exp": 10,
+      "spiritStones": 1,
+      "items": [
+        {
+          "itemCode": "mat_spirit_dew",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "wild_earth_ember",
+    "name": "岩缝火砾",
+    "regionCode": "wild_bluestone",
+    "type": "GATHER",
+    "weight": 12,
+    "text": "拨开岩砾，寻得一枚温热的赤晶。",
+    "choices": [],
+    "rewards": {
+      "exp": 10,
+      "spiritStones": 1,
+      "items": [
+        {
+          "itemCode": "mat_earth_ember",
+          "quantity": 1
+        }
+      ]
+    }
   }
 ]

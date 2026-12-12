@@ -310,3 +310,17 @@ test('fatal impact uses heavy feedback and distinct keyed phases replace old ima
   await h.show(null)
   assert.equal(h.frames().length, 0)
 })
+
+test('dodge keeps release without hit frames; critical attacks emit exactly one heavy burst', async t => {
+  const h = harness(t)
+  await h.show(playback('skill_thunder', 'RELEASE', { dodged: true, damage: 0 }))
+  assert.deepEqual(h.frames().map(frameName), ['vfx_thunder_release'])
+  for (const phase of ['IMPACT', 'FINISH']) {
+    await h.show(playback('skill_thunder', phase, { dodged: true, damage: 0 }))
+    assert.equal(h.frames().length, 0)
+  }
+  for (const code of ['ATTACK', 'ENEMY_ATTACK', 'blood_howl_pounce', 'skill_thunder']) {
+    await h.show(playback(code, 'IMPACT', { crit: true }))
+    assert.equal(h.frames().filter(node => frameName(node) === 'vfx_heavy_hit').length, 1, code)
+  }
+})

@@ -59,6 +59,39 @@
           1,
           1
         ]
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "chance": 0.18,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "chance": 0.12,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "chance": 0.45,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_wind_pendant",
+        "chance": 0.016,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
       }
     ]
   },
@@ -131,6 +164,31 @@
           1,
           1
         ]
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "chance": 0.38,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "chance": 0.6,
+        "quantityRange": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemCode": "equip_ember_orb",
+        "chance": 0.018,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
       }
     ]
   },
@@ -214,6 +272,40 @@
           1,
           1
         ]
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "chance": 0.45,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "chance": 0.85,
+        "quantityRange": [
+          2,
+          3
+        ]
+      },
+      {
+        "itemCode": "equip_azure_jade",
+        "chance": 0.04,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_sword_box",
+        "chance": 0.018,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
       }
     ]
   }

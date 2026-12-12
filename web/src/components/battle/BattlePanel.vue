@@ -118,9 +118,14 @@ function float(cue: BattleCue) {
   feedback.value.push(entry)
   later(() => { feedback.value = feedback.value.filter(value => value.key !== entry.key) }, reducedMotion.value ? 650 : 950)
 }
+const dodging = computed(() => {
+  const frame = playback.value
+  return frame?.phase === 'IMPACT' && frame.event.dodged && !frame.reduced ? frame.event.target : null
+})
 function impact(p: Playback, state: BattleSnapshot) {
   displayedUnits.value = applyImpact(displayedUnits.value ?? { player: { ...state.player }, enemy: { ...state.enemy } }, p.event, state)
   impactCues(p.event).forEach(float)
+  if (p.event.dodged) return
   if (p.event.damage || p.event.shieldAbsorbed) {
     if (!p.reduced) {
       struck.value = p.event.target; hitFlash.value = true
@@ -128,7 +133,7 @@ function impact(p: Playback, state: BattleSnapshot) {
       later(() => { hitFlash.value = false }, 80)
       later(() => { struck.value = ''; arenaShake.value = '' }, p.move.shake === 'heavy' ? 240 : p.move.shake === 'medium' ? 180 : 120)
     }
-    if (p.event.killed || p.event.kind === 'CAST_SKILL') playHitHeavy(); else playHitLight()
+    if (p.event.crit || p.event.killed || p.event.kind === 'CAST_SKILL') playHitHeavy(); else playHitLight()
   }
   if (p.event.shieldAbsorbed) playShieldBlock()
   if (p.event.healHp || p.event.restoreMp) playHeal()
@@ -144,7 +149,7 @@ function present(state: BattleSnapshot, previous: BattleSnapshot) {
     const p: Playback = { event, move: choreography(event), phase: 'CAST', key: ++playbackSequence, reduced: reducedMotion.value, hitStop: false }
     const begin = cursor
     const setPhase = (phase: Playback['phase']) => {
-      playback.value = { ...p, phase, hitStop: phase === 'IMPACT' && !p.reduced && (event.damage > 0 || event.shieldAbsorbed > 0) }
+      playback.value = { ...p, phase, hitStop: phase === 'IMPACT' && !event.dodged && !p.reduced && (event.damage > 0 || event.shieldAbsorbed > 0) }
       if (phase === 'CAST') {
         const log = state.recentLogs.find(log => log.text.includes('【' + event.actionName + '】'))
         activeLog.value = log ? log.round + ':' + log.text : ''; playCastChime()
@@ -217,7 +222,7 @@ function itemReason(item?: BattleItem) {
 }
 function skillTitle(skill?: BattleSkill) {
   if (!skill) return '此槽尚未装配神通，可在功法神通页装配后用于下一场战斗。'
-  return [skill.description, skill.mpCost + ' MP · 冷却 ' + skill.cooldown + ' 回合', skillReason(skill) || '可施展'].filter(Boolean).join(' · ')
+  return [skill.description, `第 ${skill.level ?? 1} 重 · 熟练度 ${skill.proficiency ?? 0}`, skill.mpCost + ' MP · 冷却 ' + skill.cooldown + ' 回合', skillReason(skill) || '可施展'].filter(Boolean).join(' · ')
 }
 function itemTitle(item?: BattleItem) {
   if (!item) return '行囊中暂无此类战斗丹药；获得后自动映射至此快捷位。'
@@ -335,9 +340,10 @@ defineExpose({ reconnect })
 
         <div class="battle-arena" :class="[arenaShake, { 'hit-stop': playback?.hitStop }]" :data-phase="playback?.phase" :style="{ backgroundImage: 'url(' + JSON.stringify(battleAsset(snapshot.background, 'scenes', 'scene-explore-wild.webp')) + ')' }">
           <span class="battle-arena-caption">{{ isFinished && !isPresenting ? resultTitle : '青锋出鞘 · 生死一瞬' }}</span>
-          <div v-for="side in sides" :key="side" class="battle-actor" :class="['battle-actor-' + side, { casting: playback?.event.actor === side && playback.phase === 'CAST', releasing: playback?.event.actor === side && playback.phase === 'RELEASE' && playback.move.move === 'melee', 'impact-hold': playback?.event.actor === side && playback.hitStop && playback.move.move === 'melee', struck: struck === side, 'hit-flash': struck === side && hitFlash, heavy: playback?.move.shake === 'heavy' || playback?.move.shake === 'medium', dying: dying === side && !reducedMotion, 'flee-success': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase !== 'CAST' && playback.event.fleeSuccess, 'flee-blocked': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase === 'RELEASE' && !playback.event.fleeSuccess }]">
+          <div v-for="side in sides" :key="side" class="battle-actor" :class="['battle-actor-' + side, { casting: playback?.event.actor === side && playback.phase === 'CAST', releasing: playback?.event.actor === side && playback.phase === 'RELEASE' && playback.move.move === 'melee', 'impact-hold': playback?.event.actor === side && playback.hitStop && playback.move.move === 'melee', dodging: dodging === side, struck: struck === side, 'hit-flash': struck === side && hitFlash, heavy: playback?.move.shake === 'heavy' || playback?.move.shake === 'medium', dying: dying === side && !reducedMotion, 'flee-success': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase !== 'CAST' && playback.event.fleeSuccess, 'flee-blocked': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase === 'RELEASE' && !playback.event.fleeSuccess }]">
             <span v-if="side === 'player' && actionsReady" class="battle-turn-marker" aria-hidden="true">▼</span>
             <span v-if="units![side].shield > 0" class="battle-shield-aura" aria-hidden="true"><img src="/assets/vfx/vfx_shield_aura.png" alt="" /></span>
+            <img v-if="dodging === side" class="battle-afterimage" aria-hidden="true" alt="" :src="battleAsset(snapshot[side].portrait, 'actors', side === 'player' ? 'actor_cultivator_cyan.png' : 'monster_demon_wolf.png')" />
             <img :src="battleAsset(snapshot[side].portrait, 'actors', side === 'player' ? 'actor_cultivator_cyan.png' : 'monster_demon_wolf.png')" :alt="snapshot[side].name" />
             <span class="battle-actor-name">{{ snapshot[side].name }}</span>
             <span v-for="entry in feedback.filter(value => value.side === side)" :key="entry.key" class="battle-float" :class="['float-' + entry.kind, { 'float-heavy': entry.heavy }]" :style="{ '--float-line': entry.line }" aria-hidden="true">{{ entry.label }}</span>

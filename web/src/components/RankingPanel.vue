@@ -6,6 +6,7 @@ import { usePlayerStore } from '../stores/game'
 import { usePlayerAction } from '../composables/usePlayerAction'
 import { battleAsset } from './battle/battleSnapshot'
 import { hasPlayerDied } from '../services/playerDeath'
+import { sectIdentity as sect } from '../utils/sectIdentity'
 import PixelPanel from './pixel/PixelPanel.vue'
 import PixelButton from './pixel/PixelButton.vue'
 
@@ -16,7 +17,6 @@ const now = ref(Date.now()), nextRefresh = ref(0)
 const cooldown = computed(() => Math.max(0, Math.ceil((nextRefresh.value - now.value) / 1000)))
 const updated = computed(() => result.value && Number.isFinite(Date.parse(result.value.updatedAt))
   ? new Date(result.value.updatedAt).toLocaleString('zh-CN', { hour12: false }) : '尚未更新')
-const sect = (entry: RankingEntry) => (entry.sectName || '散修') + ' - ' + (entry.sectTitle || '无门无派')
 let disposed = false
 let timer: ReturnType<typeof setInterval> | undefined
 async function refresh() {

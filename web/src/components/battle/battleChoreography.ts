@@ -4,7 +4,7 @@ export type BattlePhase = 'CAST' | 'RELEASE' | 'IMPACT' | 'FINISH'
 export type Shake = 'none' | 'light' | 'medium' | 'heavy'
 export type Move = 'melee' | 'projectile' | 'thunder' | 'self' | 'flee'
 export interface Choreography { cast?: string; release?: string; impact?: string; end?: string; move: Move; shake: Shake }
-export interface BattleCue { side: BattleSide; label: string; kind: 'damage' | 'heal' | 'mp' | 'shield' | 'buff'; heavy?: boolean }
+export interface BattleCue { side: BattleSide; label: string; kind: 'damage' | 'dodge' | 'crit' | 'heal' | 'mp' | 'shield' | 'buff'; heavy?: boolean }
 export interface Playback { event: BattleTurnEvent; phase: BattlePhase; move: Choreography; key: number; reduced: boolean; hitStop: boolean }
 const v = (name: string) => 'vfx_' + name
 export const actionVfx: Record<string, Choreography> = {
@@ -30,11 +30,14 @@ export const hitStopMs = 65
 export function choreography(event: BattleTurnEvent): Choreography {
   const base = actionVfx[event.actionCode] ?? (event.actor === event.target
     ? { release: v('buff_aura'), move: 'self' as const, shake: 'none' as const } : actionVfx.ATTACK!)
-  return { ...base, shake: event.killed ? 'heavy' : base.shake }
+  if (event.dodged) return { ...base, impact: undefined, end: undefined, shake: 'none' }
+  return { ...base, shake: event.crit || event.killed ? 'heavy' : base.shake }
 }
 export function impactCues(event: BattleTurnEvent): BattleCue[] {
+  if (event.dodged) return [{ side: event.target, label: '闪避', kind: 'dodge' }]
   const cues: BattleCue[] = []
-  if (event.damage) cues.push({ side: event.target, label: '-' + event.damage, kind: 'damage', heavy: event.killed || event.kind === 'CAST_SKILL' })
+  if (event.crit) cues.push({ side: event.target, label: event.damage ? '会心 -' + event.damage : '会心', kind: 'crit', heavy: true })
+  else if (event.damage) cues.push({ side: event.target, label: '-' + event.damage, kind: 'damage', heavy: event.killed || event.kind === 'CAST_SKILL' })
   if (event.shieldAbsorbed) cues.push({ side: event.target, label: '护盾吸收 ' + event.shieldAbsorbed, kind: 'shield' })
   if (event.shieldBroken) cues.push({ side: event.target, label: '护盾破碎', kind: 'shield' })
   if (event.healHp) cues.push({ side: event.target, label: '+' + event.healHp + ' 气血', kind: 'heal' })
@@ -52,7 +55,7 @@ const names: Record<string, string> = {
 function eventBase(actor: BattleSide, target: BattleSide, code: string, name: string): BattleTurnEvent {
   return { seq: 0, actor, target, actionCode: code, actionName: name,
     kind: code === 'FLEE' ? 'FLEE' : code.startsWith('elixir_') ? 'USE_ITEM' : /^(ATTACK|ENEMY_ATTACK)$/.test(code) ? 'ATTACK' : 'CAST_SKILL',
-    damage: 0, shieldAbsorbed: 0, shieldBroken: false, healHp: 0, restoreMp: 0, buffCode: null, fleeSuccess: false, killed: false }
+    dodged: false, crit: false, damage: 0, shieldAbsorbed: 0, shieldBroken: false, healHp: 0, restoreMp: 0, buffCode: null, fleeSuccess: false, killed: false }
 }
 /** Match the rolling log window by suffix/prefix. Never replay a whole recovered history. */
 export function turnEvents(state: BattleSnapshot, previous: BattleSnapshot): BattleTurnEvent[] {
@@ -75,9 +78,16 @@ export function turnEvents(state: BattleSnapshot, previous: BattleSnapshot): Bat
     }
     if (!name) continue
     const code = names[name] ?? state.skills.find(skill => skill.name === name)?.code ?? state.items.find(item => item.name === name)?.itemCode ?? 'UNKNOWN'
+    if (text.includes('闪避了【')) {
+      const event = eventBase(actor === 'player' ? 'enemy' : 'player', actor, code, name)
+      event.dodged = true
+      events.push(event)
+      continue
+    }
     const hit = text.match(/气血 -([0-9]+)(?:（护盾吸收 ([0-9]+)）)?$/)
     const target = hit ? actor === 'player' ? 'enemy' : 'player' : actor
     const event = eventBase(actor, target, code, name)
+    event.crit = !!hit && text.includes('会心一击！')
     event.damage = Number(hit?.[1] ?? 0); event.shieldAbsorbed = Number(hit?.[2] ?? 0)
     event.shieldBroken = event.shieldAbsorbed > 0 && state[target].shield === 0
     event.healHp = Number(text.match(/恢复气血 [+]([0-9]+)/)?.[1] ?? 0)
@@ -102,15 +112,18 @@ export function turnEvents(state: BattleSnapshot, previous: BattleSnapshot): Bat
 export function applyImpact(units: Record<BattleSide, BattleUnit>, event: BattleTurnEvent, state: BattleSnapshot) {
   const result = { player: { ...units.player }, enemy: { ...units.enemy } }
   const target = result[event.target], actor = result[event.actor]
+  if (event.kind === 'CAST_SKILL' && event.actor === 'player') actor.mp = Math.max(0, actor.mp - (state.skills.find(skill => skill.code === event.actionCode)?.mpCost ?? 0))
+  if (event.dodged) return result
   target.hp = Math.max(0, Math.min(target.maxHp, target.hp - event.damage + event.healHp))
   target.mp = Math.min(target.maxMp, target.mp + event.restoreMp)
   target.shield = Math.max(0, target.shield - event.shieldAbsorbed)
-  if (event.kind === 'CAST_SKILL' && event.actor === 'player') actor.mp = Math.max(0, actor.mp - (state.skills.find(skill => skill.code === event.actionCode)?.mpCost ?? 0))
   if (event.buffCode) {
     const skill = state.skills.find(skill => skill.code === event.buffCode)
     const effect = skill?.effect as { shieldMaxHpRatio?: number } | undefined
     const ratio = effect?.shieldMaxHpRatio ?? (event.buffCode === 'azure_spirit_glow' ? .08 : event.buffCode === 'skill_qi_shield' ? .12 : 0)
-    target.shield = Math.max(target.shield, Math.floor(target.maxHp * ratio))
+    const rankPercent = 100 + 8 * (Math.min(4, skill?.level ?? 1) - 1)
+    const rootPercent = target.spiritRoot === 'ICE' ? 112 : 100
+    target.shield = Math.max(target.shield, Math.floor(target.maxHp * ratio * rankPercent * rootPercent / 10000))
     target.buffs = state[event.target].buffs.length ? state[event.target].buffs : target.buffs
   }
   return result

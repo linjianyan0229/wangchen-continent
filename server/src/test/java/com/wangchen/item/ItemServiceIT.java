@@ -85,7 +85,7 @@ class ItemServiceIT {
         Map<String, Object> before = player();
         assertThat(asUser(() -> service.use(hp))).containsKey("message");
         int maxHp = (int) before.get("max_hp");
-        assertThat(player()).containsEntry("hp", Math.min(maxHp, 10 + 60 + (int) (maxHp * 0.2)))
+        assertThat(player()).containsEntry("hp", Math.min(maxHp, 10 + (60 + maxHp / 5) * 110 / 100))
                 .containsEntry("mp", 5);
         assertThat(row(hp)).containsEntry("quantity", 1).containsEntry("version", 1);
         long mp = item("elixir_mp_small", 1);

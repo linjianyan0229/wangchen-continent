@@ -5,6 +5,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wangchen.common.BusinessException;
 import com.wangchen.common.TimeProvider;
+import com.wangchen.moderation.ContentModerationService;
+import com.wangchen.moderation.ModerationScene;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.item.ItemGrantService;
 import com.wangchen.idle.StaminaRecovery;
@@ -27,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class GmService {
+    private final ContentModerationService moderation;
     private static final Logger log = LoggerFactory.getLogger(GmService.class);
     private static final long MAX_RESOURCE_GRANT = 1_000_000_000L;
     private final JdbcTemplate jdbc;
@@ -42,9 +45,17 @@ public class GmService {
         this(jdbc, players, items, registry, mapper, time, new StaminaSettings(StaminaRecovery.SECONDS_PER_POINT));
     }
 
-    @Autowired
     public GmService(JdbcTemplate jdbc, PlayerAccess players, ItemGrantService items,
                      GameDataRegistry registry, ObjectMapper mapper, TimeProvider time, StaminaSettings staminaSettings) {
+        this(jdbc, players, items, registry, mapper, time, staminaSettings,
+                new ContentModerationService(jdbc, time));
+    }
+
+    @Autowired
+    public GmService(JdbcTemplate jdbc, PlayerAccess players, ItemGrantService items,
+                     GameDataRegistry registry, ObjectMapper mapper, TimeProvider time, StaminaSettings staminaSettings,
+                     ContentModerationService moderation) {
+        this.moderation = moderation;
         this.jdbc = jdbc;
         this.players = players;
         this.items = items;
@@ -109,7 +120,14 @@ public class GmService {
         if (request == null || request.playerId() <= 0) throw new BusinessException(400, "请选择有效角色");
         String sectName = sectText(request.sectName(), PlayerEntity.DEFAULT_SECT_NAME, 16, "宗门");
         String sectTitle = sectText(request.sectTitle(), PlayerEntity.DEFAULT_SECT_TITLE, 12, "身份");
+        moderation.check(actorUserId, null, ModerationScene.GM_SECT_NAME, sectName);
+        moderation.check(actorUserId, null, ModerationScene.GM_SECT_TITLE, sectTitle);
         PlayerEntity player = players.lockPlayer(request.playerId());
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT alchemy_rank <> 'NONE' OR EXISTS (SELECT 1 FROM sect_members WHERE player_id=players.id)
+                FROM players WHERE id=?
+                """, Boolean.class, player.getId())))
+            throw new BusinessException(409, "此身份由宗门或丹道资质维护，无法直接覆盖");
         Instant now = time.now();
         String audit = json(List.of(Map.of("actorUserId", actorUserId, "action", "PLAYER_SECT",
                 "before", Map.of("sectName", player.getSectName(), "sectTitle", player.getSectTitle()),
@@ -142,7 +160,7 @@ public class GmService {
     public Map<String, Object> reload() {
         long actorUserId = requireGm();
         try {
-            String versionHash = registry.reload();
+            String versionHash = moderation.reloadWith(registry::reload);
             log.info("GM 配置重载：actorUserId={} versionHash={}", actorUserId, versionHash);
             return Map.of("versionHash", versionHash);
         } catch (IllegalStateException | IllegalArgumentException error) {

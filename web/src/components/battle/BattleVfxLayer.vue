@@ -7,13 +7,14 @@ const frames = computed(() => {
   const p = props.playback
   if (!p) return []
   const { event, phase, move } = p
+  if (event.dodged && (phase === 'IMPACT' || phase === 'FINISH')) return []
   const target = move.move === 'self' || move.move === 'flee' ? event.actor : event.target
   const main = phase === 'CAST' ? move.cast : phase === 'RELEASE' ? move.release : phase === 'IMPACT' ? move.impact ?? (event.actor === event.target ? move.release : undefined) : move.end
   const result: { name: string; side: BattleSide; extra?: string }[] = []
   if (main) result.push({ name: main, side: phase === 'CAST' ? event.actor : target })
   if (phase === 'IMPACT') {
     if (event.damage > 0 || event.shieldAbsorbed > 0) {
-      const generic = event.killed || event.kind === 'CAST_SKILL' ? 'vfx_heavy_hit' : 'vfx_hit_spark'
+      const generic = event.crit || event.killed || event.kind === 'CAST_SKILL' ? 'vfx_heavy_hit' : 'vfx_hit_spark'
       if (generic !== main) result.push({ name: generic, side: target, extra: 'feedback' })
       if (event.actionCode === 'skill_sword_qi') result.push({ name: 'vfx_hit_spark', side: target, extra: 'feedback' })
     }

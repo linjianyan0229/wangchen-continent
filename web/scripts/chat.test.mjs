@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import { runInNewContext } from 'node:vm'
+import * as pinia from 'pinia'
+import ts from 'typescript'
+import * as vue from 'vue'
+
+async function source(path) {
+  const text = await readFile(new URL('../src/' + path, import.meta.url), 'utf8')
+  return ts.transpileModule(text, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+}
+const [types, socket, chat] = await Promise.all(['types/chat.ts', 'services/gameSocket.ts', 'stores/chat.ts'].map(source))
+const drain = () => new Promise(resolve => setImmediate(resolve))
+const ok = data => ({ code: 0, data })
+const member = id => ok({ sect: id ? { id, name: `宗门${id}` } : null })
+const message = (id, targetId, channel = 'SECT', senderId = 42) => ({
+  id, channel, targetId, senderId, senderName: senderId == null ? '宗门' : '青云', content: `传音${id}`, createdAt: '2026-12-10T12:00:00Z',
+})
+const ids = (h, channel = 'SECT') => Array.from(h.store.channels[channel].messages, row => row.id)
+function deferred() {
+  let resolve
+  const promise = new Promise(done => { resolve = done })
+  return { promise, resolve }
+}
+
+// Exercise the real Pinia store and socket dispatcher. A delayed fetch can still resolve after abort.
+async function setup(t, sectId = null, rows = []) {
+  let ws, serial = 0, now = 100000
+  const sent = [], requests = []
+  const h = { sent, requests, me: () => member(sectId), history: () => ok(rows), advance: ms => { now += ms } }
+  class Socket {
+    static OPEN = 1
+    static CLOSED = 3
+    constructor() { ws = this; this.readyState = Socket.OPEN }
+    send(data) { sent.push(JSON.parse(data)) }
+    close() { this.readyState = Socket.CLOSED }
+  }
+  const noop = () => {}
+  const env = {
+    AbortController, URL, URLSearchParams, WebSocket: Socket, Date: { now: () => now },
+    window: { location: { href: 'http://localhost/' }, addEventListener: noop, removeEventListener: noop },
+    navigator: { onLine: true }, crypto: { randomUUID: () => String(++serial) }, localStorage: { getItem: () => 'token' },
+    setTimeout: noop, clearTimeout: noop, setInterval: noop, clearInterval: noop,
+    async fetch(path, { signal }) {
+      const url = new URL(path, 'http://localhost/'), query = url.searchParams
+      requests.push({ path: url.pathname, query, signal })
+      const body = url.pathname === '/api/sects/me' ? await h.me()
+        : url.pathname === '/api/chat/online' ? ok({ count: 0, players: [] })
+        : query.get('channel') === 'SECT' ? await h.history(query) : ok([])
+      return { ok: body.code === 0, status: body.code === 0 ? 200 : 400, json: async () => body }
+    },
+  }
+  function load(code, deps = {}) {
+    const exports = {}
+    runInNewContext(code, { ...env, exports, require: name => ({ vue, pinia, ...deps })[name] })
+    return exports
+  }
+  const services = load(socket, {
+    './playerDeath': { hasPlayerDied: () => false, holdBattleForDeath: () => false }, '../components/battle/battleSnapshot': {},
+  })
+  const { gameSocket } = services
+  const { useChatStore } = load(chat, {
+    '../types/chat': load(types), '../services/gameSocket': services, './game': { usePlayerStore: () => ({ player: { id: 42 } }) },
+  })
+  h.store = useChatStore(pinia.createPinia())
+  h.receive = (type, payload, reqId) => ws.onmessage({ data: JSON.stringify({ type, payload, reqId }) })
+  h.update = (reason, id) => h.receive('SECT_UPDATE', { reason, sectId: id })
+  h.disconnect = () => ws.onclose({ code: 1006 })
+  h.reconnect = () => { gameSocket.reconnect(); ws.onopen() }
+  t.after(() => { h.store.stop(); gameSocket.stop() })
+  gameSocket.start('token')
+  ws.onopen()
+  h.store.start()
+  await drain()
+  return h
+}
+
+test('入宗后仅合并同宗历史与实时消息，宗门讣告不进入系统频道', async t => {
+  const h = await setup(t)
+  h.store.selected = 'SECT'
+  assert.equal(h.store.send('未入宗'), false)
+  assert.equal(h.requests.some(r => r.query.get('channel') === 'SECT'), false)
+  const page = deferred()
+  h.me = () => member(7)
+  h.history = () => page.promise
+  h.update('JOINED', 7)
+  await drain()
+  assert.equal(h.store.sectName, '宗门7')
+  h.receive('CHAT_MSG', message(5, 7))
+  h.receive('CHAT_MSG', message(6, 8))
+  h.receive('CHAT_MSG', message(7, undefined))
+  h.receive('CHAT_MSG', message(8, 7, 'WORLD'))
+  h.receive('CHAT_MSG', message(9, 7, 'SECT', null))
+  page.resolve(ok([message(1, 7), message(2, 8), message(3, undefined), message(4, null, 'WORLD'), message(5, 7)]))
+  await drain()
+  assert.deepEqual(ids(h), [1, 5, 9])
+  assert.equal(h.store.channels.SECT.messages.at(-1).senderId, null)
+  assert.deepEqual(ids(h, 'WORLD'), [])
+  assert.deepEqual(ids(h, 'SYSTEM'), [])
+  assert.equal(h.store.latestBroadcast, null)
+  h.receive('SYSTEM_BROADCAST', message(10, null, 'SYSTEM', null))
+  assert.equal(h.store.latestBroadcast.id, 10)
+  assert.deepEqual(ids(h, 'SYSTEM'), [10])
+})
+
+test('翻页只用本宗游标；踢出后丢弃迟到历史、旧归属和发送结果，重连重新确认', async t => {
+  const h = await setup(t, 7, Array.from({ length: 50 }, (_, i) => message(51 + i, 7)))
+  h.store.selected = 'SECT'
+  assert.equal(h.store.send('旧宗传音'), true)
+  const old = deferred(), checking = deferred()
+  h.history = () => old.promise
+  const older = h.store.loadHistory('SECT', 'older')
+  const request = h.requests.at(-1)
+  assert.equal(request.path, '/api/chat/history')
+  assert.equal(request.query.get('beforeId'), '51')
+  assert.equal(request.query.get('limit'), '50')
+  h.me = () => checking.promise
+  h.update('KICKED', 7)
+  assert.equal(request.signal.aborted, true)
+  assert.deepEqual(ids(h), [])
+  assert.equal(h.store.send('等待确认'), false)
+  h.me = () => member(8)
+  h.history = () => ok([message(101, 8)])
+  h.update('JOINED', 8)
+  await drain()
+  checking.resolve(member(7))
+  old.resolve(ok([message(40, 7)]))
+  await older
+  h.receive('ERROR', { code: 40000, message: '尚未加入宗门' }, h.sent[0].reqId)
+  h.receive('CHAT_MSG', message(102, 7))
+  await drain()
+  assert.equal(h.store.sectId, 8)
+  assert.deepEqual(ids(h), [101])
+  assert.equal(h.store.sendError, '')
+  const stale = deferred()
+  h.history = () => stale.promise
+  const reload = h.store.loadHistory('SECT')
+  h.disconnect()
+  assert.deepEqual(ids(h), [])
+  h.history = () => ok([message(103, 8)])
+  h.reconnect()
+  await drain()
+  stale.resolve({ code: 40000, message: '尚未加入宗门' })
+  await reload
+  assert.equal(h.store.sectId, 8)
+  assert.deepEqual(ids(h), [103])
+  h.me = () => member(null)
+  h.update('DISBANDED', 8)
+  await drain()
+  assert.equal(h.store.sectId, null)
+  assert.deepEqual(ids(h), [])
+  assert.equal(h.store.send('解散后'), false)
+})
+
+test('同宗刷新与分页去重，当前历史返回无宗门 40000 时立即清空', async t => {
+  const h = await setup(t, 7, Array.from({ length: 50 }, (_, i) => message(51 + i, 7)))
+  h.history = query => ok(query.has('beforeId') ? [message(50, 7), message(51, 7)] : [message(101, 7)])
+  await h.store.loadHistory('SECT', 'older')
+  h.update('PROMOTED', 7)
+  await drain()
+  assert.deepEqual(ids(h), Array.from({ length: 52 }, (_, i) => i + 50))
+  h.history = () => ({ code: 40000, message: '尚未加入宗门' })
+  await h.store.loadHistory('SECT')
+  assert.equal(h.store.sectId, null)
+  assert.deepEqual(ids(h), [])
+})
+
+test('发言仅携带频道与正文，分频道限频，审核 40020 和禁言 40320 不登出', async t => {
+  const h = await setup(t, 7)
+  const { store } = h
+  store.selected = 'SYSTEM'
+  assert.equal(store.send('只读'), false)
+  store.selected = 'SECT'
+  assert.equal(store.send('  同门  '), true)
+  assert.deepEqual(h.sent[0].payload, { channel: 'SECT', content: '同门' })
+  assert.equal(h.sent[0].type, 'CHAT_SEND')
+  h.receive('CHAT_MSG', message(1, 7), h.sent[0].reqId)
+  assert.equal(store.delivery, '')
+  assert.equal(store.send('重复'), false)
+  store.selected = 'WORLD'
+  assert.equal(store.send('道友'), true)
+  h.receive('ERROR', { code: 40020, message: '已被山门禁制拦截。' }, h.sent[1].reqId)
+  assert.match(store.sendError, /山门禁制/)
+  assert.deepEqual(ids(h, 'WORLD'), [])
+  h.advance(1500)
+  assert.equal(store.send('再次传音'), true)
+  h.receive('ERROR', { code: 40320, message: '已被山门禁言，剩余 35 秒后解禁。' }, h.sent[2].reqId)
+  assert.equal(store.connected, true)
+  assert.equal(store.mutedUntil, 136500)
+  h.advance(34999)
+  assert.equal(store.send('世界'), false)
+  store.selected = 'SECT'
+  assert.equal(store.send('宗门'), false)
+  assert.equal(h.sent.length, 3)
+  h.advance(1)
+  assert.equal(store.send('解禁后'), true)
+})

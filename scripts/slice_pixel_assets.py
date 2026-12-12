@@ -8,7 +8,7 @@ Run from the repository root on Windows (no activation or global install needed)
     .local/pixel-venv/Scripts/python.exe scripts/slice_pixel_assets.py
 
 Paths default to this script's repository, independent of the working directory.
-Repeated runs overwrite only the 62 named outputs; unrelated files are untouched.
+Repeated runs overwrite only the 77 named outputs; unrelated files are untouched.
 NEAREST preserves sprite pixels and binary alpha. Scenes may optionally use
 --scene-resample lanczos. Actor tolerance is Euclidean RGB distance, capped at 28,
 and is always measured against the four original corner colors, never neighbors.
@@ -42,6 +42,9 @@ SCENE_SOURCES = {
     "scene-mist-bamboo": (1344, 756),
     "scene-crimson-ridge": (1344, 756),
     "scene-secret-sword-tomb": (1344, 756),
+    "scene-market-street": (1344, 756),
+    "scene-sect-hall": (1344, 756),
+    "scene-alchemy-room": (1344, 756),
     "scene-ranking-hall": (1344, 756),
 }
 SCENE_NAMES = tuple(SCENE_SOURCES)
@@ -71,6 +74,14 @@ EXTRA_ICON_NAMES = (
     "icon_book_azure",
     "icon_book_thunder",
 )
+V02_ATLASES = (
+    ("sprites/sprites-v02-icons-2x4.jpg", 2, 4, (
+        "icon_equip_wind_pendant", "icon_equip_azure_jade", "icon_equip_ember_orb", "icon_equip_sword_box",
+        "icon_mail_scroll", "icon_sect_vein", "icon_market_scale", "icon_alchemy_pillbox")),
+    ("sprites/sprites-v02-alchemy-1x4.jpg", 1, 4, (
+        "icon_mat_spirit_dew", "icon_mat_earth_ember", "icon_mat_monster_core", "icon_badge_alchemist_jr")),
+)
+ALL_ICONS = ICON_NAMES + EXTRA_ICON_NAMES + tuple(n for *_, names in V02_ATLASES for n in names)
 ACTOR_NAMES = (
     "actor_cultivator_cyan",
     "actor_cultivator_white",
@@ -101,7 +112,7 @@ SOURCE_SPECS = tuple(
     ("sprites/sprites-actors-2x3.jpg", (2048, 2048)),
     ("sprites/sprites-actors-meditate-1x3.jpg", (1344, 756)),
     ("sprites/sprites-icons-extra-2x2.jpg", (1024, 1024)),
-) + tuple((f"vfx/{name}.jpg", (1344, 756)) for name in VFX_GROUPS)
+) + tuple((path, (1344, 756)) for path, *_ in V02_ATLASES) + tuple((f"vfx/{name}.jpg", (1344, 756)) for name in VFX_GROUPS)
 # The source is logically 2x3, but the wolf's tail extends beyond x=682.
 # Shift only the shared lower-row boundary to x=720, in the empty gap before
 # the golem. This keeps the complete tail without importing it into the golem.
@@ -421,7 +432,7 @@ def asset_specs() -> list[tuple[str, tuple[int, int], bool]]:
     """The complete named output inventory; never glob/delete public assets."""
     specs = [(f"scenes/{name}.webp", SCENE_SIZE, False) for name in SCENE_NAMES]
     specs += [(f"icons/{name}.png", ICON_SIZE, False)
-              for name in ICON_NAMES + EXTRA_ICON_NAMES]
+              for name in ALL_ICONS]
     specs += [(f"actors/{name}.png", ACTOR_SIZE, True)
               for name in ACTOR_NAMES + MEDITATE_ACTOR_NAMES]
     specs += [(f"actors/{name.replace('actor_', 'avatar_', 1)}.png", AVATAR_SIZE, True)
@@ -509,6 +520,12 @@ def build_assets(
         path = output_dir / "icons" / f"{name}.png"
         icon.resize(ICON_SIZE, Image.Resampling.NEAREST).save(path, optimize=True)
         outputs.append((path, ICON_SIZE, False))
+    for source, rows, columns, names in V02_ATLASES:
+        for index, name in enumerate(names):
+            icon = trim_icon_margin(grid_cell(sources[source], rows, columns, index))
+            path = output_dir / "icons" / f"{name}.png"
+            icon.resize(ICON_SIZE, Image.Resampling.NEAREST).save(path, optimize=True)
+            outputs.append((path, ICON_SIZE, False))
     for index, name in enumerate(ACTOR_NAMES):
         actor = remove_external_background(
             actor_cell(actors, index),

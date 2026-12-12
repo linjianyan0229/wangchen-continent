@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only QA for 62 assets, flood-fill safety and source-specific details.
+"""Read-only QA for v0.2 assets, flood-fill safety and source-specific details.
 
 Run after slice_pixel_assets.py using .local/pixel-venv/Scripts/python.exe.
 --report writes an optional JSON report; --preview-dir writes inspection PNGs.
@@ -222,6 +222,7 @@ def verify_meditating_actors(sources: dict[str, Image.Image], output: Path) -> d
 def verify_icons_and_scenes(sources: dict[str, Image.Image], output: Path,
                            scene_resample: str) -> None:
     for source_name, rows, columns, names in (
+        *slicer.V02_ATLASES,
         ("sprites/sprites-icons-4x4.jpg", 4, 4, slicer.ICON_NAMES),
         ("sprites/sprites-icons-extra-2x2.jpg", 2, 2, slicer.EXTRA_ICON_NAMES),
     ):
@@ -250,6 +251,10 @@ def verify_bindings(data_dir: Path, output: Path) -> dict:
         "secret_sword_tomb": "scenes/scene-secret-sword-tomb.webp",
     }
     expected_items = {
+        **{code: f"icon_{code}.png" for code in (
+            "mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
+            "equip_azure_jade", "equip_ember_orb", "equip_sword_box",
+        )},
         "elixir_minor_tonic": "icon_elixir_tonic.png",
         "book_azure_cultivation": "icon_book_azure.png",
         "book_thunder_skill": "icon_book_thunder.png",
@@ -294,9 +299,9 @@ def preview_assets(output: Path, folder: Path) -> None:
                 canvas.paste(enlarged, (x, y), enlarged)
             draw.text((x + 4, y + 518), name, fill="white")
         canvas.save(folder / f"actors-{ground}.png")
-    icons = Image.new("RGB", (768, 1080), (35, 45, 48))
+    icons = Image.new("RGB", (768, 1728), (35, 45, 48))
     draw = ImageDraw.Draw(icons)
-    for index, name in enumerate(slicer.ICON_NAMES + slicer.EXTRA_ICON_NAMES):
+    for index, name in enumerate(slicer.ALL_ICONS):
         x, y = index % 4 * 192, index // 4 * 216
         with Image.open(output / "icons" / f"{name}.png") as icon:
             icons.paste(icon.resize((192, 192), Image.Resampling.NEAREST), (x, y))
@@ -310,7 +315,7 @@ def preview_assets(output: Path, folder: Path) -> None:
             avatars.paste(enlarged, (index * 192, 0), enlarged)
         ImageDraw.Draw(avatars).text((index * 192 + 2, 196), name, fill="white")
     avatars.save(folder / "avatars.png")
-    scenes = Image.new("RGB", (1280, 1140), (35, 45, 48))
+    scenes = Image.new("RGB", (1280, 1900), (35, 45, 48))
     for index, name in enumerate(slicer.SCENE_NAMES):
         with Image.open(output / "scenes" / f"{name}.webp") as scene:
             x, y = index % 2 * 640, index // 2 * 380
@@ -331,7 +336,8 @@ def preview_assets(output: Path, folder: Path) -> None:
 def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "nearest") -> dict:
     sources = slicer.load_sources(source)
     verify_flood_safety()
-    specs = slicer.asset_specs()
+    import encode_scene_videos as media
+    specs = slicer.asset_specs() + [(media.POSTER, slicer.SCENE_SIZE, False)]
     missing = [name for name, _, _ in specs if not (output / name).is_file()]
     require(not missing, "Missing output image(s): " + ", ".join(missing)
             + "; run scripts/slice_pixel_assets.py first")
@@ -368,10 +374,16 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
     meditate_checks = verify_meditating_actors(sources, output)
     verify_icons_and_scenes(sources, output, scene_resample)
     vfx_checks = verify_vfx(sources, output)
+    for stem in media.LIMITS:
+        for ext in ('webm', 'mp4'):
+            path = output / 'video' / f'{stem}.{ext}'
+            media.verify_video(path)
+            files.append({'path': 'video/' + path.name, 'bytes': path.stat().st_size,
+                          'size': [1280, 720], 'sha256': sha256(path.read_bytes()).hexdigest()})
     bindings = verify_bindings(data_dir, output)
     return {"passed": True,
-            "counts": {"scenes": len(slicer.SCENE_NAMES),
-                       "icons": len(slicer.ICON_NAMES + slicer.EXTRA_ICON_NAMES),
+            "counts": {"videos": 8, "posters": 1, "scenes": len(slicer.SCENE_NAMES),
+                       "icons": len(slicer.ALL_ICONS),
                        "actors": len(slicer.ACTOR_NAMES + slicer.MEDITATE_ACTOR_NAMES),
                        "avatars": len(slicer.PORTRAIT_FOCUS_X), "vfx": len(slicer.VFX_NAMES)},
             "total_bytes": sum(f["bytes"] for f in files),

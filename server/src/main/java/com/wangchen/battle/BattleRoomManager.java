@@ -75,6 +75,8 @@ public class BattleRoomManager implements BattleActionHandler {
             throw new IllegalStateException("Battle creation must share the exploration transaction");
         PlayerEntity player = access.lockPlayer(playerId);
         access.requireNoBattle(player);
+        com.wangchen.player.Vitals.settle(jdbc, playerId, time.now());
+        player = access.lockPlayer(playerId);
         if (playerBattleIndex.containsKey(playerId)) throw new BusinessException(409, "正在战斗中");
         JsonNode monster = require(bundle, "monsters", monsterCode);
         boolean regionMatches = false;
@@ -189,9 +191,9 @@ public class BattleRoomManager implements BattleActionHandler {
             }
             ArrayNode proficiencyChanges = mapper.createArrayNode();
             for (JsonNode skill : state.withArray("skills")) if (skill.path("casts").asInt() > 0)
-                grantProficiency(session, skill.path("code").asText(), skill.path("casts").asInt(), proficiencyChanges);
+                grantProficiency(session, skill.path("code").asText(), skill.path("casts").asInt(), proficiencyChanges, (ObjectNode) skill);
             for (String code : jdbc.queryForList("SELECT skill_code FROM player_skills WHERE player_id=? AND is_main_cultivation=true", String.class, player.getId()))
-                grantProficiency(session, code, 1, proficiencyChanges);
+                grantProficiency(session, code, 1, proficiencyChanges, null);
             ObjectNode result = state.putObject("rewards").put("exp", expGain).put("spiritStones", stoneGain);
             result.set("items", mapper.valueToTree(loot));
             result.set("skillProficiency", proficiencyChanges);
@@ -203,15 +205,30 @@ public class BattleRoomManager implements BattleActionHandler {
         if (!"ACTIVE".equals(state.path("status").asText())) clearFlag(player.getId(), state.path("battleId").asText());
     }
 
-    private void grantProficiency(BattleSession session, String code, int amount, ArrayNode changes) {
-        Integer previous = jdbc.queryForObject("SELECT proficiency FROM player_skills WHERE player_id=? AND skill_code=?",
-                Integer.class, session.playerId, code);
-        int gained = Math.min(amount, Integer.MAX_VALUE - previous);
-        if (gained <= 0) return;
-        jdbc.update("UPDATE player_skills SET proficiency=proficiency+? WHERE player_id=? AND skill_code=?",
-                gained, session.playerId, code);
-        changes.addObject().put("skillCode", code).put("name", require(session.bundle, "skills", code).path("name").asText(code))
-                .put("gained", gained);
+    private record SkillProgress(int level, int proficiency) {}
+
+    static int combatLevel(int proficiency) {
+        if (proficiency >= 80) return 4;
+        if (proficiency >= 30) return 3;
+        return proficiency >= 10 ? 2 : 1;
+    }
+
+    private void grantProficiency(BattleSession session, String code, int amount, ArrayNode changes, ObjectNode combatSkill) {
+        SkillProgress previous = jdbc.queryForObject("""
+                SELECT level, proficiency FROM player_skills WHERE player_id=? AND skill_code=? FOR UPDATE
+                """, (rs, row) -> new SkillProgress(rs.getInt("level"), rs.getInt("proficiency")), session.playerId, code);
+        int gained = Math.min(amount, Integer.MAX_VALUE - previous.proficiency());
+        int proficiency = previous.proficiency() + gained;
+        int level = previous.level();
+        if (combatSkill != null) {
+            level = Math.max(level, combatLevel(proficiency));
+            combatSkill.put("level", level).put("proficiency", proficiency);
+        }
+        if (gained == 0 && level == previous.level()) return;
+        jdbc.update("UPDATE player_skills SET proficiency=?, level=? WHERE player_id=? AND skill_code=?",
+                proficiency, level, session.playerId, code);
+        if (gained > 0) changes.addObject().put("skillCode", code)
+                .put("name", require(session.bundle, "skills", code).path("name").asText(code)).put("gained", gained);
     }
 
     private void publish(BattleSession session, ObjectNode candidate) {
@@ -260,7 +277,10 @@ public class BattleRoomManager implements BattleActionHandler {
     }
 
     private void clearFlag(long id, String battleId) {
-        jdbc.update("UPDATE players SET flags=flags-'activeBattleId',version=version+1 WHERE id=? AND flags->>'activeBattleId'=?", id, battleId);
+        jdbc.update("""
+                UPDATE players SET flags=flags-'activeBattleId', vitals_updated_at=?, version=version+1
+                WHERE id=? AND flags->>'activeBattleId'=?
+                """, Timestamp.from(time.now()), id, battleId);
     }
 
     private ObjectNode initialState(String id, PlayerEntity p, String region, JsonNode monster, Map<String, Object> bundle) {
@@ -268,6 +288,7 @@ public class BattleRoomManager implements BattleActionHandler {
                 .put("round", 1).put("regionCode", region).put("background", require(bundle, "regions", region).path("background").asText())
                 .put("updatedAt", time.now().toString());
         ObjectNode player = state.putObject("player").put("unitId", "player").put("name", p.getDaoName())
+                .put("spiritRoot", p.getSpiritRoot())
                 .put("portrait", "actors/" + p.getAvatarCode() + ".png").put("hp", p.getHp()).put("maxHp", p.getMaxHp())
                 .put("mp", p.getMp()).put("maxMp", p.getMaxMp()).put("atk", p.getAtk()).put("def", p.getDef()).put("spd", p.getSpd()).put("shield", 0);
         player.putArray("buffs");
@@ -278,10 +299,17 @@ public class BattleRoomManager implements BattleActionHandler {
                 .put("mp", 0).put("maxMp", 0).put("atk", base.path("atk").asInt()).put("def", base.path("def").asInt()).put("spd", base.path("spd").asInt()).put("shield", 0);
         enemy.putArray("buffs");
         ArrayNode skills = state.putArray("skills");
-        jdbc.query("SELECT skill_code,combat_slot FROM player_skills WHERE player_id=? AND combat_slot IS NOT NULL ORDER BY combat_slot", (rs, row) -> {
+        jdbc.query("""
+                SELECT skill_code, combat_slot, level, proficiency FROM player_skills
+                WHERE player_id=? AND combat_slot IS NOT NULL ORDER BY combat_slot
+                """, (rs, row) -> {
             ObjectNode config = (ObjectNode) require(bundle, "skills", rs.getString("skill_code")).deepCopy();
             if (!"COMBAT".equals(config.path("type").asText())) throw new IllegalStateException("非战斗神通占用战斗槽");
-            config.put("slot", rs.getInt("combat_slot")).put("remainingCooldown", 0).put("casts", 0); skills.add(config); return null;
+            int proficiency = rs.getInt("proficiency");
+            config.put("slot", rs.getInt("combat_slot")).put("remainingCooldown", 0).put("casts", 0)
+                    .put("level", Math.max(rs.getInt("level"), combatLevel(proficiency))).put("proficiency", proficiency);
+            skills.add(config);
+            return null;
         }, p.getId());
         ArrayNode potions = state.putArray("items");
         jdbc.query("SELECT id,item_code,quantity FROM player_items WHERE player_id=? AND status='BAG' ORDER BY id", (rs, row) -> {

@@ -1,0 +1,58 @@
+.wc-social.pixel-panel {
+  flex: none; container: social / inline-size; padding: clamp(12px, 1.5vw, 20px);
+  color: #eee5cf; background: linear-gradient(150deg,#213f36,#112420 65%); font-size: 14px;
+}
+.wc-social, .wc-paper { min-width: 0; line-height: 1.65; overflow-wrap: anywhere }
+:is(.wc-social,.wc-paper) * { min-width: 0 }
+.wc-social .sc-hero {
+  position: relative; isolation: isolate; display: flex; align-items: end; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; min-height: clamp(148px, 23cqw, 208px); border: 1px solid #ad905b;
+  padding: clamp(14px, 3cqw, 26px); margin-bottom: 14px; text-shadow: 1px 2px 2px #0a120f;
+}
+.wc-social .sc-media, .wc-social .sc-hero::before { position: absolute; inset: 0; z-index: -2; pointer-events: none }
+.wc-social .sc-hero::before {
+  content: ''; z-index: -1; background: linear-gradient(0deg,#071713f5,transparent 90%),linear-gradient(90deg,#0a1a16a8,transparent 72%);
+  box-shadow: inset 0 0 0 3px #13231aaa, inset 0 0 0 4px #ccab6955;
+}
+.wc-social .sc-hero h2 { font-size: clamp(22px,4cqw,32px); color: #fff1cc; letter-spacing: 3px; line-height: 1.35; margin: 6px 0 }
+.wc-social .sc-hero p { color: #efdfbd; font-size: 13px }
+.wc-social .sc-gold { color: #f1c879 }
+.wc-social .sc-muted { color: #b2c7bc; font-size: 12px }
+:is(.wc-social,.wc-paper) .sc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+:is(.wc-social,.wc-paper) .sc-between { justify-content: space-between }
+:is(.wc-social,.wc-paper) .sc-end { justify-content: flex-end; margin-top: 14px }
+.wc-social .sc-card { border: 1px solid #627460; background: #102420b5; padding: 13px; box-shadow: inset 0 0 0 3px #142e27 }
+.wc-social .sc-card h3 { font-size: 16px; letter-spacing: 1px; color: #e9cf99 }
+.wc-social .sc-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(min(100%,270px),1fr)); margin-top: 12px }
+.wc-social .sc-tabs { display: flex; gap: 5px; margin: 14px 0; padding-bottom: 10px; border-bottom: 3px double #90754b }
+.wc-social .sc-tabs button { flex: 1; padding-inline: 4px }
+:is(.wc-social,.wc-paper) .sc-btn {
+  min-height: 40px; padding: 7px 13px; font: inherit; font-size: 13px; line-height: 1.4; color: #e9dfc9;
+  border: 1px solid #797b5e; background: #203e36; box-shadow: inset 1px 1px #ffffff14,inset -1px -2px #0e211c88;
+}
+.wc-paper .sc-btn { color: #4c391e; background: #dac69e; border-color: #9a794c; box-shadow: inset 1px 1px #fff2ce88 }
+:is(.wc-social,.wc-paper) .sc-btn.main { color: #fff7dc; background: linear-gradient(#377664,#204c40); border-color: #90aa87 }
+:is(.wc-social,.wc-paper) .sc-btn.gold, .wc-social .sc-tabs [aria-pressed=true] { color: #291e0c; background: linear-gradient(#e9ce8c,#bd9756); border-color: #f1d69a }
+:is(.wc-social,.wc-paper) .sc-btn.danger { color: #ffe5cf; background: #78382b; border-color: #be8061 }
+:is(.wc-social,.wc-paper) button:enabled:hover { filter: brightness(1.15) }
+:is(.wc-social,.wc-paper) button:disabled { opacity: .55 }
+:is(.wc-social,.wc-paper) :is(button, input, select, textarea):focus-visible { outline: 2px solid #e3ae4a; outline-offset: 2px }
+:is(.wc-social,.wc-paper) :is(input, select, textarea) { max-width: 100%; min-height: 42px; padding: 9px; border: 1px solid #728876; background: #0f231e; color: #f2e7cd; font: inherit; font-size: 14px; letter-spacing: 0 }
+.wc-paper { font-size: 14px }
+.wc-paper label { margin: 12px 0; color: #573f20; letter-spacing: 0; font-size: 14px }
+.wc-paper :is(input,select,textarea) { display: block; width: 100%; margin-top: 4px; color: #352816; background: #faf0d8; border-color: #a38a60; box-shadow: inset 1px 2px #87662a22 }
+.wc-paper input::placeholder, .wc-paper textarea::placeholder { color: #7e705a }
+.wc-paper .sc-box { margin: 12px 0; padding: 12px; border: 1px solid #af955e; background: #fff8df70 }
+.wc-social .sc-empty, .wc-paper .sc-empty { text-align: center; padding: 34px 12px; font-size: 14px }
+.wc-social .sc-feedback { margin: 10px 0; padding: 9px 12px; background: #183d32; color: #b0e3c6; border-left: 3px solid #90cbac; font-size: 13px }
+.wc-social .sc-feedback.fail { background: #462c23; color: #ffcab1; border-color: #db9374 }
+:is(.wc-social,.wc-paper) .sc-pages { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 13px; margin-top: 12px }
+@container social (max-width: 460px) {
+  .wc-social .sc-hero { min-height: 164px; align-content: end; gap: 9px }
+  .wc-social .sc-btn { min-height: 44px; padding-inline: 9px }
+  .wc-social .sc-tabs button { padding-inline: 2px; font-size: 13px }
+}
+@media (max-width: 600px) {
+  .wc-paper .sc-btn { min-height: 44px; padding-inline: 10px }
+  :is(.wc-social,.wc-paper) :is(input, select, textarea) { font-size: 16px }
+}

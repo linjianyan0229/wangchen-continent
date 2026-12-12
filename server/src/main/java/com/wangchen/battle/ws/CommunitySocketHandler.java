@@ -1,6 +1,7 @@
 package com.wangchen.battle.ws;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.wangchen.chat.ChatMessage;
 import com.wangchen.chat.ChatService;
 import com.wangchen.chat.SystemMessageCreated;
 import com.wangchen.common.BusinessException;
@@ -35,7 +36,36 @@ public class CommunitySocketHandler {
     void send(long playerId, JsonNode payload, String reqId) {
         // ChatService's transaction has committed before any recipient sees this frame.
         var message = chat.send(playerId, payload);
-        broadcast(WsEnvelope.of("CHAT_MSG", reqId, message));
+        WsEnvelope frame = WsEnvelope.of("CHAT_MSG", reqId, message);
+        if ("WORLD".equals(message.channel())) {
+            broadcast(frame);
+        } else if ("SECT".equals(message.channel()) && message.targetId() != null) {
+            try {
+                List<Long> members = jdbc.queryForList("SELECT player_id FROM sect_members WHERE sect_id = ?",
+                        Long.class, message.targetId());
+                for (long member : members) sendTo(member, frame);
+            } catch (RuntimeException error) {
+                log.warn("宗门传音暂时无法推送：sectId={}", message.targetId());
+            }
+        }
+    }
+
+    /** Deliver to all valid tabs of exactly one player. A sect frame must still belong
+     * to this player even if a queued notification outlived a kick or transfer. */
+    public void sendTo(long playerId, WsEnvelope envelope) {
+        try {
+            for (WebSocketSession socket : sessions.connections(playerId)) {
+                if (!valid(socket)) continue;
+                if (envelope.payload() instanceof ChatMessage message && "SECT".equals(message.channel())) {
+                    if (message.targetId() == null || !Boolean.TRUE.equals(jdbc.queryForObject(
+                            "SELECT EXISTS (SELECT 1 FROM sect_members WHERE player_id = ? AND sect_id = ?)",
+                            Boolean.class, playerId, message.targetId()))) continue;
+                }
+                sessions.send(socket, envelope);
+            }
+        } catch (Exception error) {
+            log.warn("定向消息暂时无法推送：playerId={} type={}", playerId, envelope.type());
+        }
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

@@ -73,10 +73,10 @@ public class ItemService {
             int mp = player.getMp();
             if ("HEAL".equals(type)) {
                 if (hp >= player.getMaxHp()) throw new BusinessException(409, "气血已满，无需服用丹药");
-                hp = recover(hp, player.getMaxHp(), effect, "maxHpRatio");
+                hp = recover(hp, player.getMaxHp(), effect, "maxHpRatio", "WOOD".equals(player.getSpiritRoot()));
             } else if ("RESTORE_MP".equals(type)) {
                 if (mp >= player.getMaxMp()) throw new BusinessException(409, "灵力已满，无需服用丹药");
-                mp = recover(mp, player.getMaxMp(), effect, "maxMpRatio");
+                mp = recover(mp, player.getMaxMp(), effect, "maxMpRatio", false);
             } else if ("BREAKTHROUGH_RATE_BONUS".equals(type)) {
                 throw new BusinessException(400, "破境丹请在突破境界时使用");
             } else {
@@ -236,14 +236,15 @@ public class ItemService {
         catch (JsonProcessingException error) { throw new IllegalStateException("无法序列化物品数据", error); }
     }
 
-    private static int recover(int current, int maximum, JsonNode effect, String ratioField) {
+    private static int recover(int current, int maximum, JsonNode effect, String ratioField, boolean wood) {
         JsonNode flat = effect.path("flatAmount");
         JsonNode ratio = effect.path(ratioField);
         if ((!flat.isMissingNode() && (!flat.isIntegralNumber() || !flat.canConvertToInt() || flat.intValue() < 0))
                 || (!ratio.isMissingNode() && (!ratio.isNumber() || !Double.isFinite(ratio.doubleValue())
                     || ratio.doubleValue() < 0))) throw new IllegalStateException("丹药恢复配置无效");
         BigDecimal amount = BigDecimal.valueOf(flat.asInt(0)).add(BigDecimal.valueOf(maximum)
-                .multiply(ratio.isMissingNode() ? BigDecimal.ZERO : ratio.decimalValue())).setScale(0, RoundingMode.DOWN);
+                .multiply(ratio.isMissingNode() ? BigDecimal.ZERO : ratio.decimalValue()))
+                .multiply(wood ? new BigDecimal("1.10") : BigDecimal.ONE).setScale(0, RoundingMode.DOWN);
         if (amount.signum() <= 0) throw new IllegalStateException("丹药恢复量必须大于零");
         return amount.add(BigDecimal.valueOf(current)).min(BigDecimal.valueOf(maximum)).intValueExact();
     }

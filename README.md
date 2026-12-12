@@ -1,5 +1,12 @@
 # 望尘大陆
 
+**v0.2.0 · 仙门同修** 已完成开发和独立环境验收，详见 [实施计划](docs/V02_PLAN.md) 与 [验收记录及修改清单](docs/V02_ACCEPTANCE.md)。下列发布记录属于历史版本。
+
+- 炼气中期可花 500 灵石建宗。宗门支持直入或审批、每日供奉、五级灵脉、任免禅让与同宗传音。灵脉为全员提供 4%～20% 挂机修为增益和 10%～50% 调息加速。
+- 洞府炼丹炉提供 10 分钟考核，化学基础与方程式各抽 5 题，至少答对 8 题且每类至少 3 题可授证；失败 5 分钟后可重考。四张丹方各需三种材料和灵石。成功有机会双倍出丹，失败消耗材料、保留灵石并获 5 修为。
+- 坊市每人最多同时寄售 10 单，每单有效 72 小时。成交扣 5% 灵税，净款以飞书送达；下架或到期退还原物与装备词条。普通角色战死时销毁在售单、清理邮件并处理宗门继任或解散。
+- 非战斗状态每 30 秒结算一次基础调息。身法影响逃跑、闪避与会心，战斗神通熟练度达 10、30、80 时升重，每重增加 8% 威力。设置中可切换动态场景；窄屏或触屏默认静态，系统减动、游戏减动或省流模式优先。
+
 **[v0.1.3](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.3) 已发布并部署**，包含洞府三形象蒲团对齐、24 张战斗 VFX、结构化回合事件、四阶段战斗演出与像素合成音效。274 项单元测试、119 项 PostgreSQL 集成测试、55 项前端战斗运行测试、OpenAPI、容器玩法与重启检查通过；线上 69 个公开文件、登录及 WSS 心跳通过。完整文件与验收记录见 [洞府与战斗演出验收](docs/V01_COMBAT_JUICE_ACCEPTANCE.md)。
 
 **[v0.1.1](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.1) 已发布并部署**，包含精力节奏、新素材、天骄榜和单 IP 存活账号/死亡重修优化。264 项单元测试、119 项 PostgreSQL 集成测试、前端构建、OpenAPI 比对、云端容器玩法/重启与公网 45 文件校验全部通过；完整记录见 [v0.1.1 验收](docs/V011_ACCEPTANCE.md)。
@@ -10,7 +17,7 @@
 
 公开仓库：[linjianyan0229/wangchen-continent](https://github.com/linjianyan0229/wangchen-continent)。下载 [v0.1.0](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.0)，版本构建与镜像部署见 [docs/RELEASE.md](docs/RELEASE.md)，备份、恢复与升级见 [docs/OPERATIONS.md](docs/OPERATIONS.md)；阶段证据见 [docs/PROGRESS.md](docs/PROGRESS.md)、[Phase 6 验收](docs/PHASE6_ACCEPTANCE.md) 与 [Phase 5 验收](docs/PHASE5_ACCEPTANCE.md)。
 
-GM 发放资源/物品与配置重载也已接入。**战斗默认开启**（`BATTLE_ENABLED=true`），符合地区与境界条件的 COMBAT 事件已进入探索抽取池。世界与系统频道已开放；组队、坊市与宗门玩法保留后续版本说明。详细实现及历史验证记录见 [docs/PROGRESS.md](docs/PROGRESS.md)。
+GM 发放资源/物品与配置重载也已接入。**战斗默认开启**（`BATTLE_ENABLED=true`），符合地区与境界条件的 COMBAT 事件已进入探索抽取池。世界、系统与宗门频道已开放，队伍频道暂未开放。详细实现及历史验证记录见 [docs/PROGRESS.md](docs/PROGRESS.md)。
 
 ## Docker 快速启动
 
@@ -41,6 +48,21 @@ docker compose up --build -d --wait
 `docker compose down` 保留命名数据库卷；`down -v` 会删除存档。更新前先备份 PostgreSQL，并保留原 `.env` 与数据库卷；已有卷中的数据库密码不会因修改 `.env` 自动轮换。单独重建后端容器后执行 `docker compose restart web`，以便 Nginx 重新解析可能变化的后端地址。
 
 **只支持单个后端实例**：登录会话、在线连接及活动战局保存在进程内，不能使用 `--scale server=...` 横向扩容。服务重启后需重新登录，旧战局精确回合不恢复；已经提交的角色进度、物品和聊天保存在 PostgreSQL。Phase 6 已验证全部三容器停止后重新启动，重新登录时角色 ID、道号、境界和世界聊天记录保留。
+
+## v0.2 升级与内容审核
+
+升级前按 [运维说明](docs/OPERATIONS.md) 备份数据库。启动时 Flyway 自动执行 V4（社交经济、考核与审核记录）及 V5（为既有角色一次性补齐灵根面板属性）。正式环境保留 `ENFORCE_SINGLE_ACCOUNT_PER_IP=true`。
+
+道号、世界与宗门聊天、宗门名、公告和申请留言共用审核服务。内置规则经 NFKC 归一化、去干扰符、关键词索引和正则匹配，结合修仙词白名单识别色情、暴露、暴力、灰产、广告、链接和政治七类内容。违规写入 `moderation_logs`，角色在 10 分钟内累计 5 次触发 10 分钟禁言。
+
+默认使用仓库内的精简规则。可在本机 `.local/moderation/extra.json` 添加私有规则，例如 `{"keywords":{"AD":["示例推广词"]}}`。不要将私有词库提交到仓库。Compose 的 `.env` 示例：
+
+~~~dotenv
+MODERATION_RULES_DIR=./.local/moderation
+MODERATION_EXTRA_RULES_PATH=/run/wangchen/moderation/extra.json
+~~~
+
+第一项是宿主机目录，第二项是容器内只读文件路径。直接运行 Java 时，第二项填写进程可读的本机文件路径。首次设置变量需重建容器；只修改文件内容时，可由 GM 调用 `POST /api/gm/reload-data` 重载。不启用私有规则时将路径留空。
 
 ## Windows 本地启动（无需预装 Docker/Maven/Java 21）
 
@@ -143,7 +165,7 @@ API 响应统一为 `{ code, message, data }`，`code=0` 表示成功，错误�
 
 ## 世界传音与在线道友
 
-进入游戏后，右侧「山海传音」使用世界频道发言，Enter 发送，输入法组词期间 Enter 不发送；手机点击「传音」打开抽屉。每条最多 500 个 Unicode 字符，前后端均限制同角色至少间隔 1.5 秒，多标签页共用服务端限流。系统频道只读，宗门与队伍频道暂未开放。
+进入游戏后，右侧「山海传音」使用世界频道发言，Enter 发送，输入法组词期间 Enter 不发送；手机点击「传音」打开抽屉。每条最多 500 个 Unicode 字符，前后端均限制同角色至少间隔 1.5 秒，多标签页共用服务端限流。系统频道只读，宗门频道仅同宗成员可发送和查看，队伍频道暂未开放。
 
 聊天与战斗共用页面内唯一 WebSocket，每 25 秒心跳，断线按 1/2/5/10 秒退避重连；结果未知的聊天和战斗指令均不会自动重放。消息仅在收到服务端确认后显示，历史与推送按消息 ID 合并去重，每频道最多保留 200 条并使用虚拟滚动。
 
@@ -234,7 +256,7 @@ GM 使用 `POST /api/gm/grant`，必填 `playerId`；`exp`、`spiritStones`、`s
 
 前端在 `web/` 执行 `npm.cmd run build`，同时运行 TypeScript 检查与 Vite 生产构建；`npm.cmd audit` 可检查已锁定依赖。Phase 2 历史记录中已升级 PostCSS 修复依赖扫描问题，当时扫描结果为 0 漏洞。
 
-### Phase 6 当前验收（2026-12-11）
+### v0.1 Phase 6 历史验收（2026-12-11）
 
 - 远程测试环境已实际执行 `docker compose up --build -d --wait`，PostgreSQL、后端和前端/Nginx 全栈健康。
 - 后端 344 项测试通过，0 失败/跳过；前端生产构建和 OpenAPI 离线生成、漂移检查通过。
@@ -247,15 +269,17 @@ GM 使用 `POST /api/gm/grant`，必填 `playerId`；`exp`、`spiritStones`、`s
 
 ## 素材切图
 
-27 份处理后的素材已生成于 `web/public/assets/`。场景为 1280×720 WebP，图标为 128×128 PNG，6 张立绘为 256×256 透明 PNG，3 张头像为 96×96 透明 PNG。原图保留；重新切图：
+`web/public/assets/` 共 86 份成品：9 张场景、32 张图标、9 张立绘、3 张头像、24 张战斗特效、1 张洞府视频首帧和 8 支无声视频。原图和视频分别位于 `assets/pixel/`、`assets/video/raw/`。复现切图和压制（已有 FFmpeg 可省略 `imageio-ffmpeg`）：
 
 ```powershell
 python -m venv .local/pixel-venv
-.\.local\pixel-venv\Scripts\python.exe -m pip install Pillow==12.0.0
+.\.local\pixel-venv\Scripts\python.exe -m pip install Pillow==12.0.0 imageio-ffmpeg
 .\.local\pixel-venv\Scripts\python.exe scripts/slice_pixel_assets.py
+.\.local\pixel-venv\Scripts\python.exe scripts/encode_scene_videos.py
+.\.local\pixel-venv\Scripts\python.exe scripts/verify_pixel_assets.py --report .local/v02-assets.json
 ```
 
-角色采用四边连通泛洪去底，固定四角种子与各角色容差，保留内部及接近背景的深色细节；修正妖狼尾部跨格裁切。脚本执行时验证尺寸、PNG 透明通道和底部居中。可运行 `scripts/verify_pixel_assets.py` 复核 27 份素材与原图深色细节。
+角色采用四边连通泛洪去底，固定四角种子与各角色容差，保留内部及接近背景的深色细节；修正妖狼尾部跨格裁切。脚本执行时验证尺寸、PNG 透明通道和底部居中。校验还覆盖透明通道、原图暗部细节、素材绑定、视频解码、音轨和体积。
 
 已自托管 Fusion Pixel 12px 简体等宽 WOFF2（固定 2026.11.10 版，689,044 字节），通过 SIL OFL 1.1 授权，原文及上游依赖许可证保留在 `web/public/fonts/`。来源、版本、哈希和覆盖范围见 [SOURCE.json](web/public/fonts/SOURCE.json) 与 [字体说明](web/public/fonts/NOTICE.md)。当前游戏汉字与中文标点均覆盖；上游少量生僻字及 emoji 使用系统字体回退。
 
@@ -264,12 +288,11 @@ python -m venv .local/pixel-venv
 ```powershell
 ./.local/pixel-venv/Scripts/python.exe -m pip install "fonttools[woff]"
 ./.local/pixel-venv/Scripts/python.exe scripts/install_pixel_font.py --verify-only
-./.local/pixel-venv/Scripts/python.exe scripts/verify_pixel_assets.py --report .local/phase5-assets-report.json
 ```
 
 挂机收益按每次有效整秒乘速率后分别向下取整，单次最多 12 小时；四区探索均消耗 1 点精力，默认每 12 秒恢复 1 点（每分钟 5 点），未满时保留余数，满值期间不囤积恢复时间。服务端 `wangchen.game.stamina-recovery-seconds` 是恢复间隔真源，`/api/player/me` 下发给前端。探索返回的 `pendingEvent` 由数据库保存，选择奖励仅能领取一次。
 
-天骄榜 `/ranking` 按境界、当前修为、角色 ID 排序，显示名称、境界/修为、宗门-身份，包含榜外个人位次。宗门默认「散修 - 无门无派」，GM 可通过 `POST /api/gm/player-sect` 设置展示身份；当前不提供完整宗门玩法。
+天骄榜 `/ranking` 按境界、当前修为、角色 ID 排序，显示名称、境界/修为、宗门-身份，包含榜外个人位次。成员职位、炼丹师资质与榜单自动同步；持证者显示「职位·初级炼丹师」，未入宗时显示「散修 - 初级炼丹师」。
 
 **硬核法则：每个注册 IP 只能持有一个存活账号。** 共用公网网络共用名额；换网可登录原号。普通玩家战斗死亡后，账号、角色、背包、技能、地区进度在同一事务永久删除，历史聊天与审计保留，账号名、道号、IP 可立即重用。逃跑成功、超时撤退、突破失败不删号。GM 默认战败保号、恢复 10% 气血，只有显式开启 `GM_PERMADEATH=true` 才永久死亡。终章推送后注销令牌、关闭连接，点击「轮回重修」进入重新注册。
 
@@ -287,13 +310,13 @@ deploy/nginx/             同源 REST / WebSocket 反向代理
 scripts/                  工具引导、本地启动/停止和验证脚本
 server/src/main/java/     Spring Boot 服务端
 server/src/main/resources/db/migration/  Flyway 迁移
-server/src/main/resources/game-data/     六份静态游戏数据
+server/src/main/resources/game-data/     静态游戏数据、丹方与服务端题库
 web/src/                  Vue 3 / TypeScript / Pinia / Router 像素界面
 web/scripts/openapi.mjs    离线生成、更新与契约漂移检查
-web/public/assets/        处理后的 27 份场景、图标、立绘和头像
+web/public/assets/        86 份处理后的静态素材与视频
 docker-compose.yml        PostgreSQL + 单后端 + 前端/Nginx 完整栈
 docker-compose.dev.yml    可选的本机数据库/后端端口映射
 .github/workflows/        持续验证与标签版本发布
 ```
 
-配置启动时校验 code 唯一性、关键数值与跨表引用，全部通过后才发布配置快照。`GET /api/game-data/bundle` 无需登录，提供 `versionHash` 与 ETag。**Phase 1–5 已验收**；Phase 5 已通过 TypeScript/生产构建、27 份素材及字体检查，以及 1920px 桌面、320/390px 手机、768px 平板与低高度横屏实测。装备品质及熟练度进阶阈值尚无配置，界面只展示真实已知数据。**Phase 6 部分检查已通过，最终验收仍在进行**，以本文件当前验收段和进度文档为准。
+配置启动时校验 code 唯一性、关键数值与跨表引用，全部通过后才发布配置快照。`GET /api/game-data/bundle` 无需登录，提供 `versionHash` 与 ETag。考核题库只在服务端读取，不随公开数据包下发。当前版本实测结果见 [v0.2 验收记录](docs/V02_ACCEPTANCE.md)。

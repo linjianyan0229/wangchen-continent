@@ -31,6 +31,7 @@ function unit(input: unknown, previous: BattleUnit | undefined, enemy: boolean):
   const maxMp = Math.max(0, number(row.maxMp, number(row.mp)))
   return {
     ...row,
+    spiritRoot: text(row.spiritRoot),
     unitId: String(row.unitId ?? (enemy ? 'enemy' : 'player')),
     name: text(row.name, enemy ? '妖兽' : '道友'),
     portrait: text(row.portrait, enemy ? 'monster_demon_wolf.png' : 'actor_cultivator_cyan.png'),
@@ -51,6 +52,7 @@ export function normalizeBattle(input: unknown, battleId: string, previous?: Bat
     const skill = record(value)
     return { ...skill, code: text(skill.code), name: text(skill.name, text(skill.code, '未名神通')),
       icon: text(skill.icon, 'icon_skill_scroll.png'), slot: number(skill.slot, index + 1),
+      level: Math.max(1, number(skill.level, 1)), proficiency: Math.max(0, number(skill.proficiency)),
       mpCost: Math.max(0, number(skill.mpCost)), cooldown: Math.max(0, number(skill.cooldown)),
       remainingCooldown: Math.max(0, number(skill.remainingCooldown)), description: text(skill.description) }
   }).filter(skill => skill.code && skill.slot >= 1 && skill.slot <= 4)
@@ -77,12 +79,15 @@ export function normalizeBattle(input: unknown, battleId: string, previous?: Bat
     // Events belong only to this revision. Never inherit them from an older snapshot.
     lastTurnEvents: Array.isArray(row.lastTurnEvents) ? row.lastTurnEvents.map(value => {
       const event = record(value)
+      const attack = event.actor !== event.target && (event.kind === 'ATTACK' || event.kind === 'CAST_SKILL')
+      const dodged = attack && event.dodged === true
       return { seq: number(event.seq), actor: event.actor, target: event.target, kind: event.kind,
         actionCode: text(event.actionCode), actionName: text(event.actionName),
-        damage: Math.max(0, number(event.damage)), shieldAbsorbed: Math.max(0, number(event.shieldAbsorbed)),
-        shieldBroken: event.shieldBroken === true, healHp: Math.max(0, number(event.healHp)),
-        restoreMp: Math.max(0, number(event.restoreMp)), buffCode: typeof event.buffCode === 'string' ? event.buffCode : null,
-        fleeSuccess: event.fleeSuccess === true, killed: event.killed === true }
+        dodged, crit: attack && !dodged && event.crit === true,
+        damage: dodged ? 0 : Math.max(0, number(event.damage)), shieldAbsorbed: dodged ? 0 : Math.max(0, number(event.shieldAbsorbed)),
+        shieldBroken: !dodged && event.shieldBroken === true, healHp: dodged ? 0 : Math.max(0, number(event.healHp)),
+        restoreMp: dodged ? 0 : Math.max(0, number(event.restoreMp)), buffCode: !dodged && typeof event.buffCode === 'string' ? event.buffCode : null,
+        fleeSuccess: event.fleeSuccess === true, killed: !dodged && event.killed === true }
     }).filter(event => event.seq > 0 && ['player', 'enemy'].includes(String(event.actor))
       && ['player', 'enemy'].includes(String(event.target)) && ['ATTACK', 'CAST_SKILL', 'USE_ITEM', 'FLEE'].includes(String(event.kind)))
       .sort((a, b) => a.seq - b.seq) as BattleTurnEvent[] : undefined,

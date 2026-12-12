@@ -4,6 +4,86 @@
  */
 
 export interface paths {
+    "/api/alchemy/brew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["brew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alchemy/exam/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alchemy/exam/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alchemy/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alchemy/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -75,7 +155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["history"];
+        get: operations["history_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -283,7 +363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -347,7 +427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -404,6 +484,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mails/{id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mails/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mails/claim-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["claimAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mails/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["cleanup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["browse"];
+        put?: never;
+        post: operations["list_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/listings/{id}/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["buy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/listings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/my-listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/player/breakthrough": {
         parameters: {
             query?: never;
@@ -445,7 +685,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -459,7 +699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["me"];
+        get: operations["me_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -484,6 +724,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete: operations["disband"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/applications/{appId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/checkin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/members/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["kick"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/members/{playerId}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["role"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/upgrade-vein": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upgradeVein"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/skill": {
         parameters: {
             query?: never;
@@ -491,7 +891,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -539,7 +939,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -584,16 +984,147 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AlchemyBrewRequest: {
+            recipeCode?: string;
+        };
+        AlchemyBrewResult: {
+            critical?: boolean;
+            /** Format: int32 */
+            effectiveSuccessPercent?: number;
+            /** Format: int64 */
+            exp?: number;
+            outputItemCode?: string;
+            /** Format: int32 */
+            quantity?: number;
+            recipeCode?: string;
+            /** Format: int64 */
+            spiritStones?: number;
+            success?: boolean;
+        };
+        AlchemyFeedback: {
+            correct?: boolean;
+            explanation?: string;
+        };
+        AlchemyGrade: {
+            alchemyRank?: string;
+            /** Format: date-time */
+            cooldownUntil?: string;
+            /** Format: int32 */
+            equationScore?: number;
+            /** Format: int64 */
+            examId?: number;
+            /** Format: int32 */
+            generalScore?: number;
+            passed?: boolean;
+            results?: components["schemas"]["AlchemyFeedback"][];
+            /** Format: int32 */
+            totalScore?: number;
+        };
+        AlchemyMaterial: {
+            itemCode?: string;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        AlchemyPaper: {
+            /** Format: int64 */
+            examId?: number;
+            /** Format: date-time */
+            expiresAt?: string;
+            questions?: components["schemas"]["AlchemyQuestion"][];
+        };
+        AlchemyQuestion: {
+            category?: string;
+            options?: string[];
+            question?: string;
+        };
+        AlchemyRecipe: {
+            code?: string;
+            /** Format: int32 */
+            critPercent?: number;
+            /** Format: int32 */
+            effectiveSuccessPercent?: number;
+            materials?: components["schemas"]["AlchemyMaterial"][];
+            name?: string;
+            outputItemCode?: string;
+            /** Format: int32 */
+            requiredRealmOrder?: number;
+            /** Format: int32 */
+            spiritStones?: number;
+            /** Format: int32 */
+            successPercent?: number;
+        };
+        AlchemyStatus: {
+            /** Format: int64 */
+            activeExamId?: number;
+            alchemyRank?: string;
+            /** Format: date-time */
+            cooldownUntil?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        AlchemySubmission: {
+            answers?: number[];
+            /** Format: int64 */
+            examId?: number;
+        };
+        ApiResponseAlchemyBrewResult: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AlchemyBrewResult"];
+            message?: string;
+        };
+        ApiResponseAlchemyGrade: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AlchemyGrade"];
+            message?: string;
+        };
+        ApiResponseAlchemyPaper: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AlchemyPaper"];
+            message?: string;
+        };
+        ApiResponseAlchemyStatus: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AlchemyStatus"];
+            message?: string;
+        };
         ApiResponseIdleResult: {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["IdleResult"];
             message?: string;
         };
+        ApiResponseInbox: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Inbox"];
+            message?: string;
+        };
+        ApiResponseListAlchemyRecipe: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AlchemyRecipe"][];
+            message?: string;
+        };
         ApiResponseListChatMessage: {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["ChatMessage"][];
+            message?: string;
+        };
+        ApiResponseListing: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Listing"];
+            message?: string;
+        };
+        ApiResponseListListing: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Listing"][];
             message?: string;
         };
         ApiResponseMapStringObject: {
@@ -616,10 +1147,34 @@ export interface components {
             data?: components["schemas"]["OnlineList"];
             message?: string;
         };
+        ApiResponsePage: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Page"];
+            message?: string;
+        };
         ApiResponseRankingResponse: {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["RankingResponse"];
+            message?: string;
+        };
+        ApiResponseResult: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Result"];
+            message?: string;
+        };
+        ApiResponseSectMe: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["SectMe"];
+            message?: string;
+        };
+        ApiResponseSectPage: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["SectPage"];
             message?: string;
         };
         ApiResponseVoid: {
@@ -627,6 +1182,11 @@ export interface components {
             code?: number;
             data?: unknown;
             message?: string;
+        };
+        Attachments: {
+            items?: components["schemas"]["StoredItem"][];
+            /** Format: int64 */
+            spiritStones?: number;
         };
         ChatMessage: {
             channel?: string;
@@ -638,6 +1198,8 @@ export interface components {
             /** Format: int64 */
             senderId?: number;
             senderName?: string;
+            /** Format: int64 */
+            targetId?: number;
         };
         ChoiceRequest: {
             choiceCode?: string;
@@ -695,10 +1257,72 @@ export interface components {
             /** Format: date-time */
             staminaUpdatedAt?: string;
         };
+        Inbox: {
+            mails?: components["schemas"]["Mail"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
+            /** Format: int64 */
+            unclaimedCount?: number;
+            /** Format: int64 */
+            unreadCount?: number;
+        };
         ItemRequest: {
             itemId?: components["schemas"]["JsonNode"];
         };
         JsonNode: unknown;
+        Listing: {
+            /** Format: int64 */
+            buyerId?: number;
+            buyerName?: string;
+            category?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int64 */
+            id?: number;
+            itemCode?: string;
+            itemSnapshot?: components["schemas"]["JsonNode"];
+            /** Format: int64 */
+            priceStones?: number;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int64 */
+            sellerId?: number;
+            sellerName?: string;
+            /** Format: date-time */
+            soldAt?: string;
+            status?: string;
+            /** Format: int64 */
+            taxStones?: number;
+        };
+        ListRequest: {
+            /** Format: int64 */
+            itemId?: number;
+            /** Format: int64 */
+            priceStones?: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        Mail: {
+            attachments?: components["schemas"]["Attachments"];
+            content?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int64 */
+            id?: number;
+            isClaimed?: boolean;
+            isRead?: boolean;
+            /** @enum {string} */
+            mailType?: "SYSTEM" | "MARKET_PROCEEDS" | "MARKET_RETURN" | "SECT_NOTICE";
+            title?: string;
+        };
         MainRequest: {
             skillCode?: string;
         };
@@ -716,6 +1340,15 @@ export interface components {
             /** Format: int32 */
             realmOrder?: number;
             regionCode?: string;
+        };
+        Page: {
+            listings?: components["schemas"]["Listing"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
         };
         RankingEntry: {
             avatarCode?: string;
@@ -744,11 +1377,118 @@ export interface components {
         Request: {
             pillCount?: components["schemas"]["JsonNode"];
         };
+        Result: {
+            /** Format: int32 */
+            affected?: number;
+            /** Format: int64 */
+            unclaimedCount?: number;
+            /** Format: int64 */
+            unreadCount?: number;
+        };
         Rewards: {
             /** Format: int64 */
             exp?: number;
             /** Format: int64 */
             spiritStones?: number;
+        };
+        SectApplication: {
+            /** Format: date-time */
+            createdAt?: string;
+            daoName?: string;
+            /** Format: int64 */
+            id?: number;
+            message?: string;
+            /** Format: int64 */
+            playerId?: number;
+            realmCode?: string;
+            /** Format: int32 */
+            realmOrder?: number;
+        };
+        SectApply: {
+            message?: string;
+        };
+        SectCheckin: {
+            type?: string;
+        };
+        SectMe: {
+            applications?: components["schemas"]["SectApplication"][];
+            checkedInToday?: boolean;
+            /** Format: int64 */
+            contribution?: number;
+            /** Format: int64 */
+            exp?: number;
+            /** Format: int64 */
+            funds?: number;
+            /** Format: date */
+            lastCheckinDate?: string;
+            members?: components["schemas"]["SectMember"][];
+            notice?: string;
+            pendingSectIds?: number[];
+            /** Format: int64 */
+            playerId?: number;
+            role?: string;
+            sect?: components["schemas"]["SectSummary"];
+            /** Format: int64 */
+            spiritStones?: number;
+        };
+        SectMember: {
+            alchemyRank?: string;
+            avatarCode?: string;
+            /** Format: int64 */
+            contribution?: number;
+            customTitle?: string;
+            daoName?: string;
+            /** Format: date-time */
+            joinedAt?: string;
+            /** Format: int64 */
+            playerId?: number;
+            realmCode?: string;
+            /** Format: int32 */
+            realmOrder?: number;
+            role?: string;
+        };
+        SectPage: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            sects?: components["schemas"]["SectSummary"][];
+            /** Format: int64 */
+            total?: number;
+        };
+        SectReview: {
+            approve?: boolean;
+        };
+        SectRole: {
+            role?: string;
+        };
+        SectSettings: {
+            joinMode?: string;
+            name?: string;
+            notice?: string;
+        };
+        SectSummary: {
+            /** Format: int32 */
+            expPercent?: number;
+            /** Format: int64 */
+            id?: number;
+            joinMode?: string;
+            /** Format: int64 */
+            leaderId?: number;
+            leaderName?: string;
+            /** Format: int32 */
+            level?: number;
+            /** Format: int32 */
+            memberCap?: number;
+            /** Format: int32 */
+            memberCount?: number;
+            name?: string;
+            /** Format: int32 */
+            nextUpgradeCost?: number;
+            /** Format: int32 */
+            recoveryPercent?: number;
+            /** Format: int32 */
+            spiritVeinLevel?: number;
         };
         SlotRequest: {
             skillCode?: string;
@@ -756,6 +1496,12 @@ export interface components {
         };
         StepRequest: {
             regionCode?: string;
+        };
+        StoredItem: {
+            extraData?: components["schemas"]["JsonNode"];
+            itemCode?: string;
+            /** Format: int32 */
+            quantity?: number;
         };
         SwitchRegionRequest: {
             regionCode?: string;
@@ -769,6 +1515,114 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    brew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlchemyBrewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAlchemyBrewResult"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAlchemyPaper"];
+                };
+            };
+        };
+    };
+    submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlchemySubmission"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAlchemyGrade"];
+                };
+            };
+        };
+    };
+    recipes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAlchemyRecipe"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAlchemyStatus"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -857,7 +1711,7 @@ export interface operations {
             };
         };
     };
-    history: {
+    history_1: {
         parameters: {
             query?: {
                 beforeId?: string;
@@ -1145,7 +1999,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -1237,7 +2091,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1323,6 +2177,245 @@ export interface operations {
             };
         };
     };
+    list_4: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseInbox"];
+                };
+            };
+        };
+    };
+    claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseResult"];
+                };
+            };
+        };
+    };
+    read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseResult"];
+                };
+            };
+        };
+    };
+    claimAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseResult"];
+                };
+            };
+        };
+    };
+    cleanup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseResult"];
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListListing"];
+                };
+            };
+        };
+    };
+    browse: {
+        parameters: {
+            query?: {
+                category?: "ALL" | "ELIXIR" | "EQUIP" | "MATERIAL" | "TOKEN";
+                keyword?: string;
+                page?: number;
+                sort?: "LATEST" | "PRICE_ASC" | "PRICE_DESC";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePage"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListing"];
+                };
+            };
+        };
+    };
+    buy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListing"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListing"];
+                };
+            };
+        };
+    };
+    mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListListing"];
+                };
+            };
+        };
+    };
     breakthrough: {
         parameters: {
             query?: never;
@@ -1367,7 +2460,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1391,7 +2484,7 @@ export interface operations {
             };
         };
     };
-    me: {
+    me_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1433,7 +2526,281 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectPage"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SectApply"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    disband: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectReview"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    checkin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectCheckin"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    kick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    role: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectRole"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    upgradeVein: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1501,7 +2868,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_2: {
         parameters: {
             query?: never;
             header?: never;

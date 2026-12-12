@@ -1,0 +1,556 @@
+{
+  "generalChemistry": [
+    {
+      "question": "元素周期表中，决定元素种类的是原子的哪一项？",
+      "options": [
+        "中子数",
+        "质子数",
+        "电子层数",
+        "质量数"
+      ],
+      "answerIndex": 1,
+      "explanation": "原子核内的质子数就是原子序数，决定元素种类。"
+    },
+    {
+      "question": "钠原子的核外电子排布为 2、8、1，钠位于第几周期？",
+      "options": [
+        "第三周期",
+        "第一周期",
+        "第二周期",
+        "第四周期"
+      ],
+      "answerIndex": 0,
+      "explanation": "基态钠原子有三个占据电子的电子层。"
+    },
+    {
+      "question": "哪一组元素位于元素周期表的同一主族？",
+      "options": [
+        "钠和镁",
+        "碳和氮",
+        "氧和氟",
+        "锂和钠"
+      ],
+      "answerIndex": 3,
+      "explanation": "锂和钠同为第ⅠA族的碱金属元素。"
+    },
+    {
+      "question": "碳-12 与碳-14 的原子一定具有不同的哪一项？",
+      "options": [
+        "质子数",
+        "核电荷数",
+        "中子数",
+        "原子序数"
+      ],
+      "answerIndex": 2,
+      "explanation": "同位素质子数相同，质量数之差来自中子数。"
+    },
+    {
+      "question": "在 CaCl₂ 中，氯为 −1 价，钙的化合价是多少？",
+      "options": [
+        "+1",
+        "+2",
+        "0",
+        "−2"
+      ],
+      "answerIndex": 1,
+      "explanation": "化合物中各元素化合价代数和为零，钙为 +2 价。"
+    },
+    {
+      "question": "在 CO₂ 中，氧为 −2 价，碳的化合价是多少？",
+      "options": [
+        "+4",
+        "+2",
+        "−4",
+        "0"
+      ],
+      "answerIndex": 0,
+      "explanation": "两个氧合计 −4，故碳为 +4 价。"
+    },
+    {
+      "question": "在硫酸根 SO₄²⁻ 中，氧为 −2 价，硫的化合价是多少？",
+      "options": [
+        "+4",
+        "+8",
+        "−2",
+        "+6"
+      ],
+      "answerIndex": 3,
+      "explanation": "硫的化合价与四个氧的价数之和为 −2。"
+    },
+    {
+      "question": "25 ℃ 时，哪种水溶液呈碱性？",
+      "options": [
+        "pH 为 2 的溶液",
+        "pH 为 5 的溶液",
+        "pH 为 9 的溶液",
+        "pH 为 7 的溶液"
+      ],
+      "answerIndex": 2,
+      "explanation": "25 ℃ 时中性水溶液的 pH 为 7，碱性溶液的 pH 大于 7。"
+    },
+    {
+      "question": "两种稀水溶液的 pH 分别为 3 和 5，前者的氢离子活度是后者的几倍？",
+      "options": [
+        "2 倍",
+        "100 倍",
+        "10 倍",
+        "1000 倍"
+      ],
+      "answerIndex": 1,
+      "explanation": "pH 是氢离子活度的负常用对数，相差 2 对应 100 倍。"
+    },
+    {
+      "question": "在常见的稀盐酸中滴入紫色石蕊试液，试液变成什么颜色？",
+      "options": [
+        "红色",
+        "蓝色",
+        "绿色",
+        "黄色"
+      ],
+      "answerIndex": 0,
+      "explanation": "紫色石蕊遇酸变红。"
+    },
+    {
+      "question": "在氧化还原反应中，失去电子的微粒发生了什么变化？",
+      "options": [
+        "被还原",
+        "核电荷数减小",
+        "质子数增加",
+        "被氧化"
+      ],
+      "answerIndex": 3,
+      "explanation": "失电子对应氧化，得电子对应还原。"
+    },
+    {
+      "question": "反应中 Fe³⁺ 转化为 Fe²⁺ 时，每个铁离子如何转移电子？",
+      "options": [
+        "失去 1 个电子",
+        "得到 2 个电子",
+        "得到 1 个电子",
+        "失去 2 个电子"
+      ],
+      "answerIndex": 2,
+      "explanation": "离子的正电荷减少一个单位，说明得到一个电子。"
+    },
+    {
+      "question": "下列哪一种变化属于化学变化？",
+      "options": [
+        "冰块融化",
+        "铁器生锈",
+        "玻璃破碎",
+        "水蒸气凝结"
+      ],
+      "answerIndex": 1,
+      "explanation": "生锈生成了新的物质，其他过程只改变状态或形状。"
+    },
+    {
+      "question": "小苏打的主要成分是哪一种？",
+      "options": [
+        "NaHCO₃",
+        "Na₂CO₃",
+        "NaCl",
+        "CaCO₃"
+      ],
+      "answerIndex": 0,
+      "explanation": "小苏打是碳酸氢钠的俗名，纯碱才是碳酸钠。"
+    },
+    {
+      "question": "干冰是哪种物质的固态形式？",
+      "options": [
+        "水",
+        "氧气",
+        "氮气",
+        "二氧化碳"
+      ],
+      "answerIndex": 3,
+      "explanation": "干冰是固态二氧化碳，在常压下可升华。"
+    },
+    {
+      "question": "常温下，哪种物质主要依靠可自由移动的电子导电？",
+      "options": [
+        "氯化钠溶液",
+        "干燥的食盐晶体",
+        "铜丝",
+        "石英玻璃"
+      ],
+      "answerIndex": 2,
+      "explanation": "金属中有可自由移动的电子，电解质溶液主要靠离子导电。"
+    },
+    {
+      "question": "将 10 g 食盐全部溶于 90 g 水中，所得溶液的溶质质量分数是多少？",
+      "options": [
+        "9%",
+        "10%",
+        "11.1%",
+        "90%"
+      ],
+      "answerIndex": 1,
+      "explanation": "溶液总质量为 100 g，溶质质量分数为 10 g 除以 100 g。"
+    },
+    {
+      "question": "将 50 g 质量分数为 20% 的糖水加水稀释至 200 g，糖的质量分数是多少？",
+      "options": [
+        "5%",
+        "4%",
+        "10%",
+        "15%"
+      ],
+      "answerIndex": 0,
+      "explanation": "糖的质量仍为 10 g，除以 200 g 得 5%。"
+    },
+    {
+      "question": "0.20 mol 葡萄糖配成 500 mL 溶液，葡萄糖的物质的量浓度是多少？",
+      "options": [
+        "0.10 mol/L",
+        "0.20 mol/L",
+        "2.50 mol/L",
+        "0.40 mol/L"
+      ],
+      "answerIndex": 3,
+      "explanation": "将体积换成 0.500 L，浓度等于物质的量除以溶液体积。"
+    },
+    {
+      "question": "常温下，下列哪种盐难溶于水？",
+      "options": [
+        "氯化钠",
+        "硝酸钾",
+        "碳酸钙",
+        "氯化铵"
+      ],
+      "answerIndex": 2,
+      "explanation": "碳酸钙难溶于水，其余三种盐均易溶于水。"
+    },
+    {
+      "question": "混合适量氯化钙溶液与碳酸钠溶液，得到的白色沉淀是什么？",
+      "options": [
+        "NaCl",
+        "CaCO₃",
+        "CaCl₂",
+        "Na₂CO₃"
+      ],
+      "answerIndex": 1,
+      "explanation": "钙离子与碳酸根离子结合形成难溶的碳酸钙。"
+    },
+    {
+      "question": "焰色试验中，钠元素呈现的特征颜色是什么？",
+      "options": [
+        "黄色",
+        "砖红色",
+        "紫色",
+        "蓝绿色"
+      ],
+      "answerIndex": 0,
+      "explanation": "钠的特征发射谱线使火焰呈明显黄色。"
+    },
+    {
+      "question": "观察钾元素的紫色焰色时，通常透过哪种玻璃减弱钠黄光的干扰？",
+      "options": [
+        "无色玻璃",
+        "红色玻璃",
+        "黄色玻璃",
+        "蓝色钴玻璃"
+      ],
+      "answerIndex": 3,
+      "explanation": "蓝色钴玻璃可滤去大部分钠的黄色光。"
+    },
+    {
+      "question": "实验时发现一瓶标签脱落的未知试剂，哪项处理符合安全规范？",
+      "options": [
+        "直接尝味道",
+        "凑近瓶口深吸气",
+        "暂停使用并报告老师",
+        "随意倒入下水道"
+      ],
+      "answerIndex": 2,
+      "explanation": "未知试剂应由负责人员确认和处置，不能靠尝或直接闻来识别。"
+    },
+    {
+      "question": "需要移取少量液体时，应使用哪种方法？",
+      "options": [
+        "用嘴吸移液管",
+        "用配套吸球操作移液管",
+        "用手指蘸取",
+        "用饮料吸管口吸"
+      ],
+      "answerIndex": 1,
+      "explanation": "应使用专用移液工具，避免试剂接触口腔或皮肤。"
+    }
+  ],
+  "chemicalEquations": [
+    {
+      "question": "配平 Al + O₂ → Al₂O₃，最简正整数系数依次是多少？",
+      "options": [
+        "2、3、1",
+        "4、3、2",
+        "2、1、1",
+        "4、2、2"
+      ],
+      "answerIndex": 1,
+      "explanation": "使两边氧原子数均为 6，铝原子数均为 4。"
+    },
+    {
+      "question": "配平 Fe + O₂ → Fe₃O₄，最简正整数系数依次是多少？",
+      "options": [
+        "3、2、1",
+        "2、3、1",
+        "3、1、1",
+        "4、3、2"
+      ],
+      "answerIndex": 0,
+      "explanation": "一个 Fe₃O₄ 含 3 个铁和 4 个氧原子。"
+    },
+    {
+      "question": "配平 NH₃ + O₂ → N₂ + H₂O，最简系数中水的系数是多少？",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "6"
+      ],
+      "answerIndex": 3,
+      "explanation": "4NH₃ + 3O₂ → 2N₂ + 6H₂O，各元素的原子数守恒。"
+    },
+    {
+      "question": "配平 C₂H₅OH + O₂ → CO₂ + H₂O，最简系数中 O₂ 的系数是多少？",
+      "options": [
+        "2",
+        "4",
+        "3",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "先配成 2CO₂ 和 3H₂O，计入乙醇的一个氧原子后还差 6 个氧原子。"
+    },
+    {
+      "question": "配平 Ca(OH)₂ + HCl → CaCl₂ + H₂O，最简系数之和是多少？",
+      "options": [
+        "4",
+        "6",
+        "5",
+        "7"
+      ],
+      "answerIndex": 1,
+      "explanation": "系数依次为 1、2、1、2，总和为 6。"
+    },
+    {
+      "question": "石灰石中的 CaCO₃ 高温分解时，除 CO₂ 外还生成什么？",
+      "options": [
+        "CaO",
+        "Ca(OH)₂",
+        "CaCl₂",
+        "Ca"
+      ],
+      "answerIndex": 0,
+      "explanation": "CaCO₃ 在高温下分解为 CaO 和 CO₂。"
+    },
+    {
+      "question": "向澄清石灰水中通入少量 CO₂，反应 Ca(OH)₂ + CO₂ → X↓ + H₂O 中的 X 是什么？",
+      "options": [
+        "CaO",
+        "Ca(HCO₃)₂",
+        "CaCl₂",
+        "CaCO₃"
+      ],
+      "answerIndex": 3,
+      "explanation": "少量二氧化碳与氢氧化钙反应形成碳酸钙沉淀。"
+    },
+    {
+      "question": "补全 NaHCO₃ + HCl → NaCl + H₂O + X↑，X 是什么？",
+      "options": [
+        "H₂",
+        "O₂",
+        "CO₂",
+        "CO"
+      ],
+      "answerIndex": 2,
+      "explanation": "碳酸氢根遇酸生成二氧化碳和水。"
+    },
+    {
+      "question": "铁片与硫酸铜溶液反应，Fe + CuSO₄ → FeSO₄ + X，X 是什么？",
+      "options": [
+        "CuO",
+        "Cu",
+        "Cu₂O",
+        "Cu(OH)₂"
+      ],
+      "answerIndex": 1,
+      "explanation": "铁置换出单质铜，铁进入溶液成为亚铁离子。"
+    },
+    {
+      "question": "氢氧化铜受热分解，Cu(OH)₂ → X + H₂O，X 是什么？",
+      "options": [
+        "CuO",
+        "Cu",
+        "Cu₂O",
+        "CuSO₄"
+      ],
+      "answerIndex": 0,
+      "explanation": "氢氧化铜受热生成氧化铜和水。"
+    },
+    {
+      "question": "水分解为氢气和氧气的常见实验中，2H₂O → 2H₂↑ + O₂↑ 的反应条件是什么？",
+      "options": [
+        "常温静置",
+        "过滤",
+        "普通煮沸",
+        "通电"
+      ],
+      "answerIndex": 3,
+      "explanation": "水电解可生成氢气和氧气，普通煮沸只使水汽化。"
+    },
+    {
+      "question": "根据 2H₂O → 2H₂ + O₂，生成 0.5 mol 氧气时，同时生成多少氢气？",
+      "options": [
+        "0.25 mol",
+        "0.5 mol",
+        "1 mol",
+        "2 mol"
+      ],
+      "answerIndex": 2,
+      "explanation": "氢气与氧气的物质的量之比是 2∶1。"
+    },
+    {
+      "question": "根据 2Mg + O₂ → 2MgO，若 4.8 g 镁完全生成 8.0 g 氧化镁，消耗氧气多少克？",
+      "options": [
+        "2.4 g",
+        "3.2 g",
+        "4.0 g",
+        "12.8 g"
+      ],
+      "answerIndex": 1,
+      "explanation": "根据质量守恒，消耗氧气的质量是 8.0 g 减去 4.8 g。"
+    },
+    {
+      "question": "根据 CaCO₃ → CaO + CO₂，100 g 纯 CaCO₃ 完全分解得到 56 g CaO，产生多少 CO₂？",
+      "options": [
+        "44 g",
+        "28 g",
+        "56 g",
+        "156 g"
+      ],
+      "answerIndex": 0,
+      "explanation": "密闭体系中反应前后总质量不变，气体质量为 100 g 减去 56 g。"
+    },
+    {
+      "question": "反应 2X + O₂ → 2SO₃ 中，依据原子守恒，X 的化学式是什么？",
+      "options": [
+        "S",
+        "SO",
+        "S₂O₃",
+        "SO₂"
+      ],
+      "answerIndex": 3,
+      "explanation": "两个 X 共含两个硫和四个氧原子，每个 X 为 SO₂。"
+    },
+    {
+      "question": "稀盐酸与氢氧化钠溶液反应，正确的净离子方程式是哪一项？",
+      "options": [
+        "Na⁺ + Cl⁻ → NaCl↓",
+        "2H⁺ + OH⁻ → H₂O",
+        "H⁺ + OH⁻ → H₂O",
+        "H⁺ + OH⁻ → H₂↑"
+      ],
+      "answerIndex": 2,
+      "explanation": "钠离子和氯离子是旁观离子，氢离子与氢氧根生成水。"
+    },
+    {
+      "question": "硝酸银溶液与氯化钠溶液混合，正确的净离子方程式是哪一项？",
+      "options": [
+        "Ag⁺ + 2Cl⁻ → AgCl₂↓",
+        "Ag⁺ + Cl⁻ → AgCl↓",
+        "Na⁺ + NO₃⁻ → NaNO₃↓",
+        "Ag⁺ + Cl⁻ → Ag + Cl₂↑"
+      ],
+      "answerIndex": 1,
+      "explanation": "银离子和氯离子按 1∶1 生成氯化银沉淀。"
+    },
+    {
+      "question": "硫酸钠溶液与氯化钡溶液反应时，实际结合成沉淀的离子是哪一对？",
+      "options": [
+        "Ba²⁺ 和 SO₄²⁻",
+        "Na⁺ 和 Cl⁻",
+        "Ba²⁺ 和 Cl⁻",
+        "Na⁺ 和 SO₄²⁻"
+      ],
+      "answerIndex": 0,
+      "explanation": "净离子方程式为 Ba²⁺ + SO₄²⁻ → BaSO₄↓。"
+    },
+    {
+      "question": "配平 Fe³⁺ + OH⁻ → Fe(OH)₃↓，每 1 mol Fe³⁺ 需要多少 OH⁻？",
+      "options": [
+        "1 mol",
+        "2 mol",
+        "4 mol",
+        "3 mol"
+      ],
+      "answerIndex": 3,
+      "explanation": "一个三价铁离子需三个氢氧根离子使总电荷为零。"
+    },
+    {
+      "question": "配平 CO₃²⁻ + H⁺ → CO₂↑ + H₂O，每 1 mol 碳酸根消耗多少氢离子？",
+      "options": [
+        "1 mol",
+        "3 mol",
+        "2 mol",
+        "4 mol"
+      ],
+      "answerIndex": 2,
+      "explanation": "两个氢离子提供水中的两个氢原子，同时使电荷守恒。"
+    },
+    {
+      "question": "反应 Zn + Cu²⁺ → Zn²⁺ + Cu 中，氧化剂是什么？",
+      "options": [
+        "Zn",
+        "Cu²⁺",
+        "Zn²⁺",
+        "Cu"
+      ],
+      "answerIndex": 1,
+      "explanation": "Cu²⁺ 得到电子被还原，充当氧化剂。"
+    },
+    {
+      "question": "反应 CuO + CO → Cu + CO₂ 中，哪种反应物是还原剂？",
+      "options": [
+        "CO",
+        "CuO",
+        "Cu",
+        "CO₂"
+      ],
+      "answerIndex": 0,
+      "explanation": "一氧化碳中碳从 +2 价升至 +4 价，一氧化碳被氧化。"
+    },
+    {
+      "question": "乙酸与氢氧化钠恰好完全反应，CH₃COOH + NaOH → X + H₂O 中 X 是什么？",
+      "options": [
+        "CH₃OH",
+        "Na₂CO₃",
+        "C₂H₅OH",
+        "CH₃COONa"
+      ],
+      "answerIndex": 3,
+      "explanation": "乙酸与碱中和，形成乙酸钠和水。"
+    },
+    {
+      "question": "葡萄糖完全氧化：C₆H₁₂O₆ + xO₂ → 6CO₂ + 6H₂O，x 是多少？",
+      "options": [
+        "3",
+        "9",
+        "6",
+        "12"
+      ],
+      "answerIndex": 2,
+      "explanation": "右侧共 18 个氧原子，扣去葡萄糖已有的 6 个，还需 6 个氧分子。"
+    },
+    {
+      "question": "乙酸与乙醇发生酯化反应，生成乙酸乙酯的同时还生成什么？",
+      "options": [
+        "CO₂",
+        "H₂O",
+        "H₂",
+        "O₂"
+      ],
+      "answerIndex": 1,
+      "explanation": "CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O。"
+    }
+  ]
+}

@@ -54,15 +54,45 @@ public class ItemGrantService {
             }
             return;
         }
+        stack(playerId, itemCode, category, quantity, mapper.createObjectNode(), timestamp);
+    }
+
+    /** Restore escrowed data verbatim, even for legacy equipment with no affixes. */
+    public void restore(long playerId, StoredItem item, Instant now) {
+        JsonNode config = gameData.require("items", item.itemCode());
+        String category = config.path("category").asText();
+        if (!CATEGORIES.contains(category)) throw new IllegalStateException("无效物品分类");
+        if ("EQUIP".equals(category)) {
+            String slot = config.path("equipSlot").asText();
+            if (item.quantity() != 1 || !SLOTS.contains(slot)) throw new IllegalStateException("无效装备快照");
+            jdbc.update("""
+                    INSERT INTO player_items (player_id, item_code, category, quantity, equip_slot, extra_data, updated_at)
+                    VALUES (?, ?, 'EQUIP', 1, ?, CAST(? AS jsonb), ?)
+                    """, playerId, item.itemCode(), slot, json(item.extraData()), Timestamp.from(now));
+        } else {
+            stack(playerId, item.itemCode(), category, item.quantity(), item.extraData(), Timestamp.from(now));
+        }
+    }
+
+    public record StoredItem(String itemCode, int quantity, JsonNode extraData) {
+        public StoredItem {
+            if (itemCode == null || itemCode.isBlank() || quantity <= 0 || extraData == null || !extraData.isObject())
+                throw new IllegalArgumentException("无效物品快照");
+        }
+    }
+
+    private void stack(long playerId, String itemCode, String category, int quantity, JsonNode extraData, Timestamp timestamp) {
+        String extra = json(extraData);
         List<Long> stacks = jdbc.query("""
                 SELECT id FROM player_items WHERE player_id = ? AND item_code = ? AND category = ?
-                    AND status = 'BAG' AND extra_data = '{}'::jsonb ORDER BY id LIMIT 1 FOR UPDATE
-                """, (rs, row) -> rs.getLong("id"), playerId, itemCode, category);
+                    AND status = 'BAG' AND extra_data = CAST(? AS jsonb)
+                    ORDER BY id LIMIT 1 FOR UPDATE
+                """, (rs, row) -> rs.getLong("id"), playerId, itemCode, category, extra);
         if (stacks.isEmpty()) {
             jdbc.update("""
-                    INSERT INTO player_items (player_id, item_code, category, quantity, status, updated_at)
-                    VALUES (?, ?, ?, ?, 'BAG', ?)
-                    """, playerId, itemCode, category, quantity, timestamp);
+                    INSERT INTO player_items (player_id, item_code, category, quantity, status, extra_data, updated_at)
+                    VALUES (?, ?, ?, ?, 'BAG', CAST(? AS jsonb), ?)
+                    """, playerId, itemCode, category, quantity, extra, timestamp);
         } else {
             jdbc.update("""
                     UPDATE player_items SET quantity = quantity + ?, version = version + 1, updated_at = ?

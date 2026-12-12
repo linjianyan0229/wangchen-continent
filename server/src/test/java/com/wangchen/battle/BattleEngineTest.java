@@ -24,6 +24,7 @@ import static org.mockito.Mockito.when;
 /** Pure engine tests: validate before advancing, with no room manager, Spring context or database. */
 class BattleEngineTest {
     private final ObjectMapper json = new ObjectMapper();
+    private BattleRoll roll;
     private BattleEngine engine;
     private ObjectNode state;
     private ObjectNode monster;
@@ -33,7 +34,7 @@ class BattleEngineTest {
 
     @BeforeEach
     void setup() throws IOException {
-        BattleRoll roll = mock(BattleRoll.class);
+        roll = mock(BattleRoll.class);
         when(roll.random()).thenReturn(.5);
         engine = new BattleEngine(roll);
         skills = configuration("skills");
@@ -401,6 +402,110 @@ class BattleEngineTest {
         assertThat(event(0).path("damage").asInt()).isEqualTo(83);
     }
 
+    @ParameterizedTest
+    @CsvSource({"10,10,.65,.03,.05", "20,10,.85,.03,.10", "10,20,.45,.15,.05",
+            "2147483647,-1,.95,.03,.20", "-1,2147483647,.35,.25,.05"})
+    void speedChancesRespectTheirFloorsAndCaps(int attacker, int defender, double flee, double dodge, double crit) {
+        var tolerance = org.assertj.core.data.Offset.offset(1e-12);
+        assertThat(BattleRoll.fleeChance(.65, attacker, defender)).isCloseTo(flee, tolerance);
+        assertThat(BattleRoll.dodgeChance(attacker, defender)).isCloseTo(dodge, tolerance);
+        assertThat(BattleRoll.critChance(attacker, defender)).isCloseTo(crit, tolerance);
+    }
+
+    @Test
+    void bothSidesCanDodgeDamageSkillsWithoutSpendingShieldsOrCancellingTheCast() {
+        ObjectNode skill = equipSkill("skill_thunder");
+        state.put("round", 3);
+        monster.withArray("skills").addObject().put("type", "DAMAGE").put("damageMultiplier", 2);
+        player().put("shield", 20).withArray("buffs").addObject().put("shield", 20).put("remainingRounds", 3);
+        when(roll.random()).thenReturn(.02, .14, .5); // 3% against the player attack, 15% against the enemy.
+
+        step(cast("skill_thunder"));
+
+        assertThat(events()).hasSize(2);
+        for (JsonNode e : events()) {
+            assertThat(e.required("dodged").asBoolean()).isTrue();
+            assertThat(e.required("crit").asBoolean()).isFalse();
+            assertThat(e.required("damage").asInt()).isZero();
+            assertThat(e.required("shieldAbsorbed").asInt()).isZero();
+            assertThat(e.required("shieldBroken").asBoolean()).isFalse();
+        }
+        assertThat(enemy().required("hp").asInt()).isEqualTo(10_000);
+        assertThat(player().required("hp").asInt()).isEqualTo(200);
+        assertThat(player().required("shield").asInt()).isEqualTo(20);
+        assertThat(player().required("mp").asInt()).isEqualTo(170);
+        assertThat(skill.required("casts").asInt()).isOne();
+        assertThat(skill.required("remainingCooldown").asInt()).isEqualTo(3);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"FIRE,56", "WOOD,53"})
+    void criticalDamageUsesTheAttackersRootAndSpeed(String root, int damage) {
+        player().put("spiritRoot", root);
+        when(roll.random()).thenReturn(.03, .09, .5, .5, .04, .5);
+        step(action("ATTACK"));
+        assertThat(event(0).required("crit").asBoolean()).isTrue();
+        assertThat(event(0).required("damage").asInt()).isEqualTo(damage);
+        assertThat(event(1).required("crit").asBoolean()).isTrue();
+        assertThat(event(1).required("damage").asInt()).isEqualTo(38);
+    }
+
+    @Test
+    void criticalSkillIsReducedByShieldAndExactCritThresholdDoesNotTrigger() {
+        equipSkill("skill_sword_qi");
+        enemy().put("shield", 10).withArray("buffs").addObject().put("shield", 10).put("remainingRounds", 2);
+        when(roll.random()).thenReturn(.5, .01, .5, .5, .05, .5);
+        step(cast("skill_sword_qi"));
+        assertThat(event(0).required("crit").asBoolean()).isTrue();
+        assertThat(event(0).required("shieldAbsorbed").asInt()).isEqualTo(10);
+        assertThat(event(0).required("damage").asInt()).isEqualTo(79);
+        assertThat(event(1).required("crit").asBoolean()).isFalse();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"9,1", "10,2", "29,2", "30,3", "79,3", "80,4", "2147483647,4"})
+    void proficiencyThresholdsAreInclusive(int proficiency, int level) {
+        assertThat(BattleRoomManager.combatLevel(proficiency)).isEqualTo(level);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"WOOD,skill_thunder,2,99", "WOOD,skill_thunder,3,106", "WOOD,skill_thunder,4,114",
+            "THUNDER,skill_thunder,4,126", "THUNDER,skill_sword_qi,1,59"})
+    void rankScalesTheSkillMultiplierAndThunderOnlyBoostsLightning(String root, String code, int level, int damage) {
+        player().put("spiritRoot", root);
+        equipSkill(code).put("level", level);
+        step(cast(code));
+        assertThat(event(0).required("damage").asInt()).isEqualTo(damage);
+    }
+
+    @Test
+    void woodAndSkillRankScaleHealingBeforeRoundingWhilePotionsHaveNoRank() {
+        player().put("spiritRoot", "WOOD").put("hp", 1);
+        equipSkill("skill_talisman_heal").put("level", 3);
+        addItem("elixir_hp_small", 1, 1);
+        when(roll.random()).thenReturn(.0);
+        step(cast("skill_talisman_heal"));
+        assertThat(event(0).required("healHp").asInt()).isEqualTo(76);
+        assertThat(event(0).required("dodged").asBoolean()).isFalse();
+        assertThat(event(0).required("crit").asBoolean()).isFalse();
+        assertThat(event(1).required("dodged").asBoolean()).isTrue();
+        step(use(1));
+        assertThat(event(0).required("healHp").asInt()).isEqualTo(110);
+        assertThat(player().required("hp").asInt()).isEqualTo(187);
+    }
+
+    @Test
+    void iceAndRankIncreaseShieldButLeaveDamageReductionAndDurationAlone() {
+        player().put("spiritRoot", "ICE");
+        equipSkill("skill_qi_shield").put("level", 4);
+        step(cast("skill_qi_shield"));
+        assertThat(event(0).required("crit").asBoolean()).isFalse();
+        assertThat(event(0).required("dodged").asBoolean()).isFalse();
+        assertThat(event(1).required("shieldAbsorbed").asInt()).isEqualTo(15);
+        assertThat(player().required("shield").asInt()).isEqualTo(18);
+        assertThat(player().required("buffs").required(0).required("remainingRounds").asInt()).isOne();
+    }
+
     @Test
     void successfulFleeSkipsBothAttacksAndDoesNotAdvanceRound() {
         state.putArray("lastTurnEvents").addObject().put("actionCode", "stale");
@@ -408,6 +513,7 @@ class BattleEngineTest {
         ObjectNode flee = action("FLEE");
         engine.validate(state, flee);
 
+        when(roll.random()).thenReturn(.46); // 9 speed behind: 47% escape.
         engine.advance(state, flee, monster, .65);
 
         assertThat(state.path("status").asText()).isEqualTo("FLED");
@@ -432,6 +538,7 @@ class BattleEngineTest {
         ObjectNode flee = action("FLEE");
         engine.validate(state, flee);
 
+        when(roll.random()).thenReturn(speed == 20 ? .70 : .35, .5);
         engine.advance(state, flee, monster, .5);
 
         assertThat(state.path("status").asText()).isEqualTo("ACTIVE");
@@ -459,7 +566,7 @@ class BattleEngineTest {
                 {"seq":1,"actor":"player","target":"enemy","kind":"ATTACK",
                  "actionCode":"ATTACK","actionName":"普攻","damage":35,"shieldAbsorbed":0,
                  "shieldBroken":false,"healHp":0,"restoreMp":0,"buffCode":null,
-                 "fleeSuccess":false,"killed":false}
+                 "fleeSuccess":false,"killed":false,"dodged":false,"crit":false}
                 """));
         ArrayNode previous = events();
         equipSkill("skill_sword_qi");

@@ -26,6 +26,11 @@ const actionLocked = computed(() => busy.value || needsRefresh.value)
 function matches(skill: SkillData, code: string) { return code === 'ALL' || (code === 'LEARNED' ? !!owned(skill.code) : skill.type === code) }
 function count(code: string) { return skills.value.filter(skill => matches(skill, code)).length }
 function owned(code: string) { return learned.value.find(skill => skill.skillCode === code) }
+function progress(code: string) {
+  const value = owned(code)?.proficiency ?? 0
+  const next = [10, 30, 80].find(n => value < n)
+  return { percentage: next ? value / next * 100 : 100, label: next ? '升重还需 ' + (next - value) + ' 点熟练度' : '已达第四重' }
+}
 function unlocked(skill: SkillData) { return !!store.player && store.player.realmOrder >= skill.unlockRealmOrder }
 function requiredRealm(skill: SkillData) { return data.bundle?.realms.find(realm => realm.order === skill.unlockRealmOrder)?.name ?? `境界序位 ${skill.unlockRealmOrder}` }
 function books(skill: SkillData) { return data.bundle?.items.filter(item => item.learnsSkillCode === skill.code) ?? [] }
@@ -87,14 +92,17 @@ async function setSlot(skillCode: string, slot: number | null) {
     <section aria-labelledby="wc-library-title">
       <div class="wc-section-heading"><h3 id="wc-library-title">传承典籍</h3><span>重数与熟练度随角色同步</span></div>
       <div class="wc-filters" role="group" aria-label="功法神通分类"><button v-for="tab in filters" :key="tab.code" type="button" :aria-pressed="filter === tab.code" @click="filter = tab.code">{{ tab.name }}<span>{{ count(tab.code) }}</span></button></div>
-      <p class="wc-library-note">熟练度显示已结算累计值；进阶所需熟练度尚未公布，进度条暂不换算百分比。</p>
+      <p class="wc-library-note">战斗神通熟练度达 10、30、80 时升至二、三、四重，每升一重威力提升 8%。</p>
       <div class="wc-skill-list"><article v-for="skill in visibleSkills" :key="skill.code" class="wc-skill-card" :class="{ 'wc-skill-unlearned': !owned(skill.code), 'wc-skill-main': owned(skill.code)?.isMainCultivation }">
         <img :src="`/assets/icons/${skill.icon}`" alt="" width="56" height="56" />
         <div class="wc-skill-body">
           <div class="wc-skill-meta"><span>{{ skill.type === 'CULTIVATION' ? '修炼功法' : '战斗神通' }}</span><span v-if="owned(skill.code)?.isMainCultivation" class="wc-active-badge">当前主修</span><span v-else-if="owned(skill.code)?.combatSlot" class="wc-active-badge">第 {{ owned(skill.code)?.combatSlot }} 槽</span><span v-else>{{ owned(skill.code) ? '已学会' : '尚未领悟' }}</span></div>
           <h3>{{ skill.name }}<span v-if="owned(skill.code)">第 {{ owned(skill.code)?.level }} 重</span></h3><p class="wc-skill-description">{{ skill.description }}</p>
           <p v-if="skill.type === 'COMBAT'" class="wc-skill-effect">消耗 {{ skill.mpCost }} 点灵力 · 冷却 {{ skill.cooldown }} 回合</p><p v-else-if="bonuses(skill)" class="wc-skill-effect">主修加成：{{ bonuses(skill) }}</p>
-          <div v-if="owned(skill.code)" class="wc-proficiency"><div><span>熟练度</span><strong>累计 {{ owned(skill.code)?.proficiency }}</strong></div><div class="wc-proficiency-track" role="progressbar" :aria-label="`${skill.name}熟练度`" :aria-valuetext="`累计${owned(skill.code)?.proficiency}，进阶所需熟练度尚未公布`"><span></span></div><small>进阶门槛待公布</small></div>
+          <div v-if="owned(skill.code)" class="wc-proficiency"><div><span>熟练度</span><strong>累计 {{ owned(skill.code)?.proficiency }}</strong></div><template v-if="skill.type === 'COMBAT'">
+            <div class="wc-proficiency-track" role="progressbar" :aria-label="skill.name + '熟练度'" :aria-valuenow="Math.floor(progress(skill.code).percentage)" :aria-valuetext="progress(skill.code).label"><span :style="{width: progress(skill.code).percentage + '%', backgroundColor:'#709d78'}"></span></div>
+            <small>{{ progress(skill.code).label }}</small>
+          </template></div>
           <p v-if="!unlocked(skill)" class="wc-requirement">境界要求：{{ requiredRealm(skill) }}。{{ owned(skill.code) ? '当前暂不能主修或装配。' : '达到后方可研读。' }}</p>
           <template v-if="!owned(skill.code)"><p class="wc-requirement">{{ books(skill).length ? bookHeld(skill) ? '储物袋中已有对应书卷，研读后即可领悟。' : `寻得${books(skill).map(book => book.name).join('、')}后研读领悟。` : '尚未获得传承，静候历练机缘。' }}</p><RouterLink v-if="bookHeld(skill)" to="/bag" class="wc-inline-link">前往储物袋研读 →</RouterLink></template>
           <div v-else class="wc-skill-actions">

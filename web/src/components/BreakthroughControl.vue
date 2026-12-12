@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sceneVideoEnabled } from '../composables/usePreferences'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { api } from '../api'
 import { useExploreStore, useGameDataStore, usePlayerStore } from '../stores/game'
@@ -18,6 +19,8 @@ const highest = computed(() => !!data.bundle && !nextRealm.value)
 const ready = computed(() => !highest.value && (store.player?.exp ?? 0) >= (store.realm?.expRequired ?? Infinity))
 const maxPills = computed(() => Math.min(100, preview.value?.pillsOwned ?? 0))
 const rate = computed(() => Math.max(0, Math.min(1, (preview.value?.baseRate ?? 0) + pillCount.value * (preview.value?.pillBonus ?? 0))))
+const ascending = ref(false)
+let ascendTimer: ReturnType<typeof setTimeout> | undefined
 let flashTimer: ReturnType<typeof setTimeout> | undefined
 function setPills(event: Event) {
   const value = Number((event.target as HTMLInputElement).value)
@@ -41,6 +44,11 @@ async function submit() {
     journal.log(result.success ? `破境功成，晋入${realm}。消耗修为 ${result.expSpent}，破境丹 ${result.pillsUsed} 颗。` : `破境未成。${result.message} 损失修为 ${result.expLost}，消耗破境丹 ${result.pillsUsed} 颗。`)
     if (result.unlockedRegions.length) journal.log(`山海新启：${result.unlockedRegions.map(r => r.name).join('、')}已解锁。`)
     if (result.success) {
+      if (sceneVideoEnabled.value) {
+        ascending.value = true
+        clearTimeout(ascendTimer)
+        ascendTimer = setTimeout(() => { ascending.value = false }, 3000)
+      }
       flash.value = true; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flash.value = false }, 1100)
     }
     emit('resolved')
@@ -48,12 +56,20 @@ async function submit() {
     if (!result.success) { pillCount.value = 0; await loadPreview() }
   })
 }
-onBeforeUnmount(() => clearTimeout(flashTimer))
+onBeforeUnmount(() => { clearTimeout(flashTimer); clearTimeout(ascendTimer) })
 </script>
+<style scoped>
+.ascend-film { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 150; pointer-events: none; mix-blend-mode: screen; animation: ascend 3s ease-out both; }
+@keyframes ascend { 0%,100% { opacity: 0; } 18%,68% { opacity: .85; } }
+</style>
 
 <template>
   <PixelButton tone="gold" class="breakthrough-trigger" :class="{ 'breakthrough-ready': ready }" :disabled="disabled || busy || highest" @click="show">{{ highest ? '已达最高境界' : '突破境界' }}</PixelButton>
-  <Teleport to="body"><div v-if="flash" class="breakthrough-flash" aria-hidden="true"><i></i><b>破 境</b></div></Teleport>
+  <Teleport to="body">
+    <video v-if="ascending && sceneVideoEnabled" class="ascend-film" aria-hidden="true" autoplay muted playsinline @error="ascending = false">
+      <source src="/assets/video/fx-breakthrough-ascend.webm" type="video/webm" />
+      <source src="/assets/video/fx-breakthrough-ascend.mp4" type="video/mp4" />
+    </video><div v-if="flash" class="breakthrough-flash" aria-hidden="true"><i></i><b>破 境</b></div></Teleport>
   <PixelModal v-if="open" title="叩问仙途 · 境界突破" :dismissible="!busy" @close="open = false">
     <div v-if="outcome" class="breakthrough-outcome" :class="{ 'outcome-success': outcome.success }" role="status">
       <h3>{{ outcome.success ? '破境功成' : '破境未成，且养道心' }}</h3><p>{{ outcome.message }}</p>

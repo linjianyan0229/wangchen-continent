@@ -27,7 +27,7 @@ async function submit() {
     <div class="welcome-scenery"></div><div class="welcome-shade"></div>
     <div class="welcome-mark"><span>山海无垠 · 问道有期</span><h1>望尘大陆</h1><p>一念入山海，千载问长生。</p></div>
     <PixelPanel class="auth-card">
-      <div class="eyebrow">山门初启 · v0.1</div><h2>{{ mode === 'login' ? '道友，别来无恙' : '落名仙册' }}</h2>
+      <div class="eyebrow">仙门同修 · v0.2</div><h2>{{ mode === 'login' ? '道友，别来无恙' : '落名仙册' }}</h2>
       <p class="muted">{{ mode === 'login' ? '执一盏清茶，续一程仙缘。' : '此去山高路远，愿君道心常明。' }}</p>
       <p v-if="route.query.reincarnated === '1'" class="reincarnation-note" role="status">前世道消身陨，旧号已销。当前 IP 已可重开新号，再踏仙途。</p>
       <form @submit.prevent="submit">
@@ -40,7 +40,7 @@ async function submit() {
       <button class="text-button auth-switch" :disabled="busy" @click="mode = mode === 'login' ? 'register' : 'login'; error = ''">{{ mode === 'login' ? '初涉仙途？登记仙籍' : '已有仙籍？返回登录' }}</button>
       <div class="auth-footnote">墨玉古卷 · 像素山海 · 文字修仙</div>
     </PixelPanel>
-    <footer class="welcome-footer">望尘大陆　/　初启之章</footer>
+    <footer class="welcome-footer">望尘大陆　/　同修之章</footer>
   </main>
 </template>
 <style scoped>
