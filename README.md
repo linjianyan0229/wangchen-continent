@@ -1,5 +1,7 @@
 # 望尘大陆
 
+**[v0.1.3](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.3) 已发布并部署**，包含洞府三形象蒲团对齐、24 张战斗 VFX、结构化回合事件、四阶段战斗演出与像素合成音效。274 项单元测试、119 项 PostgreSQL 集成测试、55 项前端战斗运行测试、OpenAPI、容器玩法与重启检查通过；线上 69 个公开文件、登录及 WSS 心跳通过。完整文件与验收记录见 [洞府与战斗演出验收](docs/V01_COMBAT_JUICE_ACCEPTANCE.md)。
+
 **[v0.1.1](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.1) 已发布并部署**，包含精力节奏、新素材、天骄榜和单 IP 存活账号/死亡重修优化。264 项单元测试、119 项 PostgreSQL 集成测试、前端构建、OpenAPI 比对、云端容器玩法/重启与公网 45 文件校验全部通过；完整记录见 [v0.1.1 验收](docs/V011_ACCEPTANCE.md)。
 
 小圈子多人在线 Web 像素风文字修仙游戏。玩法、视觉与技术规范以 [EXECUTION_PLAN.md](EXECUTION_PLAN.md) 为准。

@@ -2,7 +2,7 @@
 
 日期：2026-12-12。依据：`docs/V01_COMBAT_JUICE_PLAN.md`。
 
-本次按切图、洞府对齐、结构化事件、前端演出的顺序完成实现。浏览器通过 Chrome 插件访问本地 `http://127.0.0.1:5182`，后端为 `18082`、隔离数据库为 `combat_juice_test`。角色均为合成验收数据；未修改生产玩家数据。本节记录本地验收，v0.1.2 发布与部署结果在后续发布记录中补充。
+本次按切图、洞府对齐、结构化事件、前端演出的顺序完成实现。浏览器通过 Chrome 插件访问本地 `http://127.0.0.1:5182`，后端为 `18082`、隔离数据库为 `combat_juice_test`。角色均为合成验收数据；未修改生产玩家数据。本节记录本地验收，v0.1.3 发布与部署结果见下文。
 
 ## 自动检查
 
@@ -79,3 +79,28 @@
 - 本验收文档。`assets/pixel/vfx/` 与计划文档为用户提供的输入，原样保留。
 
 发布准备将 Maven、npm、lockfile、OpenAPI 版本同步，离线契约校验和版本一致性校验通过。GitHub CI 已接入 `test:combat`，随主分支及版本发布运行。`v0.1.2` 的完整验证和前端镜像成功，后端镜像两次遭遇 Maven Central 429；保留该标签不变，修正发布流程直接使用已验证 JAR，并以 `v0.1.3` 发布。
+
+## v0.1.3 发布与部署
+
+2026-12-12 10:45:27（Asia/Shanghai），版本提交 `3f555c38c006ce55d5b3ab58413d55b65114c945` 已部署至原测试服务器。[主分支 CI 48919470239](https://github.com/linjianyan0229/wangchen-continent/actions/runs/48919470239) 与 [Release 48920171832](https://github.com/linjianyan0229/wangchen-continent/actions/runs/48920171832) 均成功，[v0.1.3](https://github.com/linjianyan0229/wangchen-continent/releases/tag/v0.1.3) 已公开。服务器匿名下载四个附件，三个制品的 SHA256SUMS 校验均通过。
+
+发布修正涉及 `.github/workflows/ci.yml`、`.github/workflows/release.yml`、`deploy/server/Dockerfile.release`、`server/pom.xml`、`server/src/main/java/com/wangchen/config/OpenApiConfig.java`、`web/package-lock.json`、`docs/openapi/schema.json`、`docs/RELEASE.md`、`README.md` 及本验收记录。正式后端镜像直接使用完整验证产出的 JAR；源码构建入口保持可用。
+
+运行镜像：
+
+- 后端 `ghcr.io/linjianyan0229/wangchen-continent-server:v0.1.3`，digest `sha256:05073d3346127c2683ca933d32626e550816e549878dacfc9f4eb4cca86b9294`。
+- 前端 `ghcr.io/linjianyan0229/wangchen-continent-web:v0.1.3`，digest `sha256:a436ce60b0a8c1a16beac2504fbf54b374f5933098632186820936363795ba17`。
+
+部署核对两个镜像 revision 均与版本提交一致。停用 Web/后端后生成一致性备份，原 PostgreSQL 容器和 `wangchen-continent_postgres_data` 卷未重建。备份位于仓库外 `/opt/wangchen-deployments/v0.1.3-3f555c3/backup/pre-v013.dump`，权限 0600、34,291 字节，归档目录可读取，SHA256 `2273abe921da301c10688747ac2dc1bc5ade69cf650c2d67e4eeda4139f346d3`；同目录保存旧配置和镜像引用。未执行覆盖式恢复演练。升级前后 7 张业务表记录数量完全一致，Flyway V3 保持成功，IP 唯一、可信代理与 GM 保护配置检查通过。
+
+| 线上检查 | 结果 |
+| --- | --- |
+| 容器与健康 | PostgreSQL、后端、Web 全部 healthy；后端 `UP`，Nginx 配置检查通过 |
+| 静态资源 | 回环和公网 HTTPS 的全部 69 个公开文件 HTTP 200、SHA256、MIME 一致；含全部 24 张新 VFX，SPA 及 2 个应用 bundle 正常，无资源 403 |
+| 部署契约 | OpenAPI 版本 `0.1.3`，榜单与宗门接口保留 |
+| 登录与角色连续性 | 专用历史合成账号重新登录，角色 ID/道号一致，检查后退出 |
+| v0.1 规则 | 12 秒精力恢复字段、所有开放世界 1 点消耗、天骄榜个人名次及名称/修为/宗门身份字段通过 |
+| WebSocket | 公网 WSS 握手成功，PING/PONG reqId 对应通过 |
+| 部署后浏览器 | Chrome 插件打开新版登录页并读到完整登录表单；后续 DOM/控制台读取超时，未把该次控制台检查计为通过 |
+
+四档布局、三形象及实际战斗完整演出沿用前文同一游戏源码的本地浏览器验收；部署后未对真实玩家进行战斗或死亡测试。Windows Node 直连公网发生 TLS ECONNRESET，公网自动检查改在服务器访问相同 HTTPS 入口并通过。

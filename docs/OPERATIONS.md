@@ -17,6 +17,8 @@ journalctl -u wangchen-docker -u wangchen-containerd -n 100 --no-pager
 
 现有测试部署目录为 `/data/workspace/wangchen-continent`。先查看实际项目，再填写其名称；不能根据 Compose 默认名称推断当前部署所用名称。更换项目名会指向另一组容器和数据卷。
 
+2026-12-12 当前前后端已升级至 `v0.1.3`，完整结果见 [洞府与战斗演出验收](V01_COMBAT_JUICE_ACCEPTANCE.md)。本次备份和源码暂存改在系统盘 `/opt/wangchen-deployments/v0.1.3-3f555c3/`，原 `/data` 数据盘空间紧张；数据库卷与项目名保持原值。
+
 ```sh
 set -euo pipefail
 cd /data/workspace/wangchen-continent
