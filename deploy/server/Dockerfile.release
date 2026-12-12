@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1
+# app.jar is the executable artifact produced by the full verification job.
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+RUN apk add --no-cache wget \
+    && addgroup -S -g 10001 wangchen \
+    && adduser -S -D -H -u 10001 -G wangchen wangchen
+COPY --chown=wangchen:wangchen app.jar app.jar
+USER wangchen
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=12 \
+    CMD wget --quiet --tries=1 --timeout=4 --output-document=/dev/null http://127.0.0.1:8080/actuator/health || exit 1
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-jar", "app.jar"]

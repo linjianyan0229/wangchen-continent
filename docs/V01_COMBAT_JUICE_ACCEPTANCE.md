@@ -78,4 +78,4 @@
 - `web/public/assets/vfx/*.png`（24 张新增成品）。
 - 本验收文档。`assets/pixel/vfx/` 与计划文档为用户提供的输入，原样保留。
 
-发布准备将 Maven、npm、lockfile、OpenAPI 版本同步为 `0.1.2`，离线契约校验和版本一致性校验通过。GitHub CI 已接入 `test:combat`，随主分支及版本发布运行。
+发布准备将 Maven、npm、lockfile、OpenAPI 版本同步，离线契约校验和版本一致性校验通过。GitHub CI 已接入 `test:combat`，随主分支及版本发布运行。`v0.1.2` 的完整验证和前端镜像成功，后端镜像两次遭遇 Maven Central 429；保留该标签不变，修正发布流程直接使用已验证 JAR，并以 `v0.1.3` 发布。

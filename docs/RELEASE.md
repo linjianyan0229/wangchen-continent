@@ -18,7 +18,7 @@
 6. 临时空数据库开启 `FIRST_USER_GM=true`，执行主线维护的 `scripts/smoke-deployment.mjs prepare`、`test`：双 WebSocket 聊天、挂机、探索奇遇、施法服药与战斗胜利、装备、破境开图。状态文件仅保存在 `.local/ci-smoke.json`，不上传为制品。
 7. 关闭首次注册 GM，停止 PostgreSQL、后端和 Nginx 后重新启动，执行 `persistence` 检查角色进度和聊天记录。Nginx 同步重启以刷新可能重建的后端地址。无论成功失败，最后仅删除本次 CI 的 Compose 项目及临时卷。
 
-工作流中的数据库密码是公开的临时 runner 测试值，不用于任何服务器。Compose 测试在后端验证结束后运行；镜像发布也在所有验证结束后运行，避免并发 Maven。
+工作流中的数据库密码是公开的临时 runner 测试值，不用于任何服务器。Compose 测试在后端验证结束后运行；镜像发布也在所有验证结束后运行。正式后端镜像使用 `deploy/server/Dockerfile.release`，直接复制本次 verify job 产出的已验证 JAR，避免镜像发布阶段再次下载 Maven 依赖。源码部署仍使用 `server/Dockerfile` 自行构建。
 
 接口有意变更时，在本地后端启动后先审查新契约，运行 `npm --prefix web run api:update`（可用 `OPENAPI_URL` 指向自己的后端），一并提交 `docs/openapi/schema.json` 和 `web/src/types/openapi.generated.ts`。CI 不自动重写这些文件。
 
