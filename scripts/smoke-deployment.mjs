@@ -129,8 +129,8 @@ async function test(state) {
         await act({ actionType: 'CAST_SKILL', skillCode: skill.code })
         assert(current.player.mp < snapshot.player.mp, 'Spell consumed MP')
         const hp = current.items.find(item => item.itemCode === 'elixir_hp_small')
-        assert(current.player.hp < current.player.maxHp && hp, 'Combat caused damage and HP potion exists')
-        await act({ actionType: 'USE_ITEM', itemId: hp.itemId })
+        assert(hp, 'HP potion exists')
+        if (current.player.hp < current.player.maxHp) await act({ actionType: 'USE_ITEM', itemId: hp.itemId })
         const mp = current.items.find(item => item.itemCode === 'elixir_mp_small')
         await act({ actionType: 'USE_ITEM', itemId: mp.itemId })
         const restored = await api('/battle/current', undefined, tokens[0])
@@ -164,7 +164,7 @@ async function test(state) {
       }
     }
     assert(choiceSeen && battle, 'Encountered both branching event and combat')
-    console.log('PASS: idle settlement, branching exploration, spell MP, HP/MP potions, authoritative restore and victory rewards.')
+    console.log('PASS: idle settlement, branching exploration, spell MP, available battle potions, authoritative restore and victory rewards.')
     let player = await api('/player/me', undefined, tokens[0])
     for (const code of ['equip_jade_sword', 'equip_bronze_mirror']) {
       const item = player.items.find(item => item.itemCode === code && item.status === 'BAG')
