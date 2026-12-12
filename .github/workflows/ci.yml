@@ -138,7 +138,7 @@ jobs:
       SERVER_IMAGE: wangchen-ci-server:${{ github.run_id }}
       WEB_IMAGE: wangchen-ci-web:${{ github.run_id }}
       SMOKE_BASE_URL: http://127.0.0.1:18000
-      SMOKE_STATE_FILE: ${{ runner.temp }}/ci-smoke.json
+      SMOKE_STATE_FILE: /tmp/wangchen-ci-${{ github.run_id }}.json
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
