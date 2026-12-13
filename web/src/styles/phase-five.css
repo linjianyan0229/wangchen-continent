@@ -172,7 +172,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .identity { min-width: 190px; }
   .topbar .identity > div > strong { max-width: 150px; font-size: 16px; }
   .top-bars { min-width: 160px; }
-  .topbar .mail-entry, .topbar .sound-entry { display: none; }
+  .topbar .sound-entry { display: none; }
   .scene-label small { max-width: 240px; }
   .scene-caption > span { display: none; }
   .navigation nav a { font-size: 12px; }
@@ -186,7 +186,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .identity { min-width: 174px; }
   .identity > div > strong { max-width: 180px; font-size: 16px; }
   .identity-meta > small { display: none; }
-  .topbar .mail-entry, .topbar .sound-entry { display: none; }
+  .topbar .sound-entry { display: none; }
   .topbar .top-bars { min-width: 120px; }
   .topbar .top-resources { min-width: 112px; }
   .topbar .topbar-actions { grid-column: 1 / -1; grid-row: 2; flex-direction: row; min-width: 0; gap: 8px; }
