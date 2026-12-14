@@ -292,6 +292,18 @@ public class BattleRoomManager implements BattleActionHandler {
                 .put("portrait", "actors/" + p.getAvatarCode() + ".png").put("hp", p.getHp()).put("maxHp", p.getMaxHp())
                 .put("mp", p.getMp()).put("maxMp", p.getMaxMp()).put("atk", p.getAtk()).put("def", p.getDef()).put("spd", p.getSpd()).put("shield", 0);
         player.putArray("buffs");
+        List<String> equippedCodes = jdbc.query("SELECT item_code FROM player_items WHERE player_id=? AND status='EQUIPPED'",
+                (rs, row) -> rs.getString("item_code"), p.getId());
+        for (String code : equippedCodes) {
+            JsonNode equipment = require(bundle, "items", code);
+            double ratio = equipment.path("specialEffects").path("battleStartShieldMaxHpRatio").asDouble();
+            if (ratio <= 0) continue;
+            int shield = (int) Math.round(p.getMaxHp() * ratio);
+            player.withArray("buffs").addObject().put("code", code)
+                    .put("name", equipment.path("name").asText()).put("remainingRounds", 1).put("appliedRound", 1)
+                    .put("damageReduction", 0).put("attackBonus", 0).put("attackReduction", 0).put("shield", shield);
+            player.put("shield", player.path("shield").asInt() + shield);
+        }
         JsonNode base = monster.path("baseStats");
         ObjectNode enemy = state.putObject("enemy").put("unitId", "enemy").put("name", monster.path("name").asText())
                 .put("title", monster.path("title").asText()).put("portrait", monster.path("portrait").asText())
@@ -314,7 +326,8 @@ public class BattleRoomManager implements BattleActionHandler {
         ArrayNode potions = state.putArray("items");
         jdbc.query("SELECT id,item_code,quantity FROM player_items WHERE player_id=? AND status='BAG' ORDER BY id", (rs, row) -> {
             JsonNode config = require(bundle, "items", rs.getString("item_code"));
-            if (config.path("usableInBattle").asBoolean()) {
+            if (config.path("usableInBattle").asBoolean()
+                    && p.getRealmOrder() >= config.path("requiredRealmOrder").asInt(1)) {
                 ObjectNode item = config.deepCopy(); item.put("itemId", rs.getLong("id")).put("itemCode", rs.getString("item_code"))
                         .put("quantity", rs.getInt("quantity")).put("used", 0).put("remainingCooldown", 0); potions.add(item);
             }

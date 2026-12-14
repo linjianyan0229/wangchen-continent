@@ -5,20 +5,33 @@ import { api } from '../api'
 import { useExploreStore, useGameDataStore, usePlayerStore } from '../stores/game'
 import { usePlayerAction } from '../composables/usePlayerAction'
 import { percent, signed, statLabels } from '../utils/gameplay'
-import type { BreakthroughPreview, BreakthroughResult } from '../types'
+import type { BreakthroughPreview, BreakthroughResult, TribulationResult } from '../types'
 import PixelButton from './pixel/PixelButton.vue'
 import PixelModal from './pixel/PixelModal.vue'
 
 defineProps<{ disabled?: boolean }>()
-const emit = defineEmits<{ resolved: [] }>()
 const data = useGameDataStore(), store = usePlayerStore(), journal = useExploreStore()
 const { busy, error, run } = usePlayerAction()
 const open = ref(false), preview = ref<BreakthroughPreview | null>(null), pillCount = ref(0), outcome = ref<BreakthroughResult | null>(null), flash = ref(false)
 const nextRealm = computed(() => data.bundle?.realms.filter(r => r.order > (store.player?.realmOrder ?? 0)).sort((a, b) => a.order - b.order)[0])
 const highest = computed(() => !!data.bundle && !nextRealm.value)
-const ready = computed(() => !highest.value && (store.player?.exp ?? 0) >= (store.realm?.expRequired ?? Infinity))
-const maxPills = computed(() => Math.min(100, preview.value?.pillsOwned ?? 0))
-const rate = computed(() => Math.max(0, Math.min(1, (preview.value?.baseRate ?? 0) + pillCount.value * (preview.value?.pillBonus ?? 0))))
+const ready = computed(() => !highest.value && (store.player?.spiritStones ?? 0) >= (store.realm?.breakthroughStones ?? 0)
+  && (store.player?.exp ?? 0) >= (store.realm?.expRequired ?? Infinity))
+const pillCode = ref('elixir_breakthrough'), useWard = ref(false)
+const selectedPill = computed(() => preview.value?.pillOptions.find(p => p.code === pillCode.value))
+const ward = computed(() => store.player?.items.find(i => i.itemCode === 'elixir_thunder_ward' && i.status === 'BAG'))
+type Pill = BreakthroughPreview['pillOptions'][number]
+function eligible(pill: Pill) { return pill.bonus > 0 && pill.requiredRealmOrder <= (preview.value?.currentRealm.order ?? 0) }
+const pillIcon = computed(() => data.bundle?.items.find(i => i.code === pillCode.value)?.icon ?? 'icon_elixir_breakthrough.png')
+const maxPills = computed(() => selectedPill.value && eligible(selectedPill.value) ? Math.min(100, selectedPill.value.owned) : 0)
+const missingResources = computed(() => {
+  if (!preview.value || !store.player) return ''
+  const exp = preview.value.expRequired - store.player.exp
+  const stones = preview.value.breakthroughStones - store.player.spiritStones
+  return [exp > 0 ? `修为尚缺 ${exp}` : '', stones > 0 ? `灵石尚缺 ${stones}` : ''].filter(Boolean).join('，')
+})
+const rate = computed(() => Math.min((preview.value?.currentRealm.order ?? 1) <= 3 ? 1 : .95,
+  (preview.value?.baseRate ?? 0) + Math.min(preview.value?.currentRealm.pillBonusCap ?? 1, pillCount.value * (selectedPill.value?.bonus ?? 0))))
 const ascending = ref(false)
 let ascendTimer: ReturnType<typeof setTimeout> | undefined
 let flashTimer: ReturnType<typeof setTimeout> | undefined
@@ -28,17 +41,30 @@ function setPills(event: Event) {
   ;(event.target as HTMLInputElement).value = String(pillCount.value)
 }
 async function loadPreview() {
-  preview.value = await api<BreakthroughPreview>('/player/breakthrough-preview')
+  preview.value = await api<BreakthroughPreview>('/v1/player/breakthrough-preview')
+  const available = preview.value.pillOptions.filter(eligible)
+  if (!selectedPill.value || !eligible(selectedPill.value) || !selectedPill.value.owned) {
+    pillCode.value = (available.find(pill => pill.owned > 0) ?? available[0])?.code ?? 'elixir_breakthrough'
+    pillCount.value = 0
+  }
   pillCount.value = Math.min(pillCount.value, maxPills.value)
 }
 async function show() {
-  open.value = true; outcome.value = null; preview.value = null; pillCount.value = 0
+  open.value = true; outcome.value = null; preview.value = null; pillCount.value = 0; pillCode.value = 'elixir_breakthrough'; useWard.value = false
   await run(async () => { await loadPreview(); await store.refresh() })
 }
 async function submit() {
-  if (!preview.value?.ready || !preview.value.nextRealm || !Number.isInteger(pillCount.value) || pillCount.value < 0 || pillCount.value > maxPills.value || outcome.value?.success) return
+  if (store.player?.activeTribulation || !preview.value?.ready || !preview.value.nextRealm || !Number.isInteger(pillCount.value) || pillCount.value < 0 || pillCount.value > maxPills.value || outcome.value?.success) return
   await run(async () => {
-    const result = await api<BreakthroughResult>('/player/breakthrough', { pillCount: pillCount.value })
+    if (preview.value?.requiresTribulation) {
+      const result = await api<TribulationResult>('/v1/player/tribulation/start', { pillCount: pillCount.value, pillCode: pillCode.value, ...(useWard.value && ward.value ? { wardPillItemId: ward.value.id } : {}) })
+      if (result.message) journal.log(result.message)
+      await store.refresh()
+      if (result.active) open.value = false
+      else { useWard.value = false; error.value = result.message ?? '叩关未成'; pillCount.value = 0; await loadPreview() }
+      return
+    }
+    const result = await api<BreakthroughResult>('/v1/player/breakthrough', { pillCount: pillCount.value, pillCode: pillCode.value })
     outcome.value = result; store.player = result.player
     const realm = data.bundle?.realms.find(r => r.code === result.realmCode)?.name ?? '新的境界'
     journal.log(result.success ? `破境功成，晋入${realm}。消耗修为 ${result.expSpent}，破境丹 ${result.pillsUsed} 颗。` : `破境未成。${result.message} 损失修为 ${result.expLost}，消耗破境丹 ${result.pillsUsed} 颗。`)
@@ -51,7 +77,6 @@ async function submit() {
       }
       flash.value = true; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flash.value = false }, 1100)
     }
-    emit('resolved')
     await store.refresh()
     if (!result.success) { pillCount.value = 0; await loadPreview() }
   })
@@ -59,12 +84,34 @@ async function submit() {
 onBeforeUnmount(() => { clearTimeout(flashTimer); clearTimeout(ascendTimer) })
 </script>
 <style scoped>
+.breakthrough-path { padding-block: 8px; }
+.breakthrough-facts { row-gap: 4px; margin-block: 10px; }
+.pill-picker { padding-block: 8px; }
+.modal-wrap .breakthrough-rate { margin-top: 8px; line-height: 1.5; }
+.table-scroll { margin-block: 8px; }
+.stat-table caption { padding-bottom: 5px; }
+.stat-table th, .stat-table td { padding-block: 5px; }
+.dialog-actions { margin-top: 12px; }
+.pill-picker > label { min-width:0; }
+.pill-picker select { display:block; width:100%; min-width:0; margin-top:6px; padding:6px 4px; color:#3d3321; background:#ede2c7; border:1px solid #9c8659; font-size:12px; }
+.pill-picker input { width:100%; }
+.pill-picker > span, .breakthrough-rate > span, .detail-muted { color:#604723; }
+@media (min-width: 701px) {
+  .pill-picker > label { display: grid; grid-template-columns: max-content minmax(0, 1fr) 80px; align-items: center; gap: 8px; }
+  .pill-picker label select, .pill-picker label input { margin-top: 0; }
+  .modal-wrap .breakthrough-facts p, .modal-wrap .detail-muted, .modal-wrap .error-text { line-height: 1.5; }
+  .modal-wrap .error-text { margin-top: 6px; }
+  .pill-picker + .detail-muted { margin-top: 4px; }
+  :global(.modal-wrap:has(.breakthrough-path) .modal-heading) { padding-bottom: 8px; margin-bottom: 10px; }
+}
+.ward-option { display:flex; align-items:center; gap:8px; min-height:44px; color:#49371c; font-size:12px; line-height:1.7; letter-spacing:0; }
+.ward-option input[type="checkbox"] { width:18px; height:18px; flex:none; padding:0; margin:0; box-shadow:none; accent-color:#295942; }
 .ascend-film { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 150; pointer-events: none; mix-blend-mode: screen; animation: ascend 3s ease-out both; }
 @keyframes ascend { 0%,100% { opacity: 0; } 18%,68% { opacity: .85; } }
 </style>
 
 <template>
-  <PixelButton tone="gold" class="breakthrough-trigger" :class="{ 'breakthrough-ready': ready }" :disabled="disabled || busy || highest" @click="show">{{ highest ? '已达最高境界' : '突破境界' }}</PixelButton>
+  <PixelButton tone="gold" class="breakthrough-trigger" :class="{ 'breakthrough-ready': ready }" :disabled="disabled || busy || highest || !!store.player?.activeTribulation" @click="show">{{ highest ? '已达最高境界' : '突破境界' }}</PixelButton>
   <Teleport to="body">
     <video v-if="ascending && sceneVideoEnabled" class="ascend-film" aria-hidden="true" autoplay muted playsinline @error="ascending = false">
       <source src="/assets/video/fx-breakthrough-ascend.webm" type="video/webm" />
@@ -79,12 +126,29 @@ onBeforeUnmount(() => { clearTimeout(flashTimer); clearTimeout(ascendTimer) })
     <template v-if="preview && !outcome?.success">
       <div class="breakthrough-path"><span>{{ preview.currentRealm.name }}</span><b>→</b><strong>{{ preview.nextRealm?.name ?? '已至此世巅峰' }}</strong></div>
       <template v-if="preview.nextRealm">
-        <div class="breakthrough-facts"><p>突破所需修为 <b>{{ preview.expRequired }}</b></p><p>当前修为 <b>{{ store.player?.exp ?? 0 }}</b></p><p>基础成功率 <b>{{ percent(preview.baseRate) }}</b></p><p>失败损失修为 <b>{{ preview.failureExpLoss }}</b></p></div>
-        <div class="pill-picker"><img src="/assets/icons/icon_elixir_breakthrough.png" alt="" /><label>使用破境丹<input type="number" min="0" :max="maxPills" step="1" :value="pillCount" :disabled="busy || !preview.pillsOwned" @input="setPills" /></label><span>持有 {{ preview.pillsOwned }} 颗<br />每颗 +{{ percent(preview.pillBonus) }}</span></div>
-        <p class="breakthrough-rate">本次成功率 <strong>{{ percent(rate) }}</strong><span>最高 100%</span></p>
+        <div class="breakthrough-facts"><p>突破所需修为 <b>{{ preview.expRequired }}</b></p><p>叩关灵石 <b>{{ preview.breakthroughStones }} / 持有 {{ store.player?.spiritStones }}</b></p><p>当前修为 <b>{{ store.player?.exp ?? 0 }}</b></p><p>基础成功率 <b>{{ percent(preview.baseRate) }}</b></p><p>失败损失修为 <b>{{ preview.failureExpLoss }}</b></p></div>
+        <div class="pill-picker">
+          <img :src="`/assets/icons/${pillIcon}`" alt="" />
+          <label>破境丹药
+            <select v-model="pillCode" aria-label="选择破境丹药" :disabled="busy" @change="pillCount = 0">
+              <option v-for="pill in preview.pillOptions" :key="pill.code" :value="pill.code" :disabled="!eligible(pill)">{{ pill.name }}（{{ !pill.bonus ? '当前无效' : !eligible(pill) ? '境界不足' : `持有 ${pill.owned}` }}）</option>
+            </select>
+            <input type="number" aria-label="破境丹药数量" min="0" :max="maxPills" step="1" :value="pillCount" :disabled="busy || !maxPills" @input="setPills" />
+          </label>
+          <span>每颗 +{{ percent(selectedPill?.bonus ?? 0) }}<br />最多 +{{ percent(preview.currentRealm.pillBonusCap ?? 1) }}</span>
+        </div>
+        <p v-if="preview.requiresTribulation && pillCode === 'elixir_dujie'" class="detail-muted">服用九转渡劫金丹后，开场获得最大气血 20% 的护盾，多颗不叠加护盾。</p>
+        <template v-if="preview.requiresTribulation">
+          <p class="error-text">{{ preview.currentRealm.order === 4 ? '叩关成功后进入三道青雷劫，重伤会损伤道基。' : '叩关成功后立即进入天劫！无替劫灵偶时，致命雷击将永久删号；可主动散功保命。' }}</p>
+          <label class="ward-option">
+            <input v-model="useWard" type="checkbox" :disabled="!ward || busy" />
+            <span>服用护心避雷丹（持有 {{ ward?.quantity ?? 0 }}）· 全场雷伤 −25%</span>
+          </label>
+        </template>
+        <p class="breakthrough-rate">本次成功率 <strong>{{ percent(rate) }}</strong><span>加成上限 {{ percent(preview.currentRealm.pillBonusCap ?? 1) }} · 总上限 {{ preview.currentRealm.order <= 3 ? '100%' : '95%' }}</span></p>
         <div v-if="preview.stats && store.player" class="table-scroll"><table class="stat-table"><caption>突破后的属性预览（含装备与主修）</caption><thead><tr><th>属性</th><th>当前</th><th>突破后</th><th>变化</th></tr></thead><tbody><tr v-for="stat in statLabels" :key="stat.key"><th>{{ stat.label }}</th><td>{{ store.player[stat.key] }}</td><td>{{ preview.stats[stat.key] }}</td><td :class="{ 'stat-gain': preview.stats[stat.key] > store.player[stat.key], 'stat-loss': preview.stats[stat.key] < store.player[stat.key] }">{{ signed(preview.stats[stat.key] - store.player[stat.key]) }}</td></tr></tbody></table></div>
-        <p v-if="!preview.ready" class="detail-muted">修为尚缺 {{ Math.max(0, preview.expRequired - (store.player?.exp ?? 0)) }}，可先收功结算或继续修行。</p>
-        <div class="dialog-actions"><PixelButton tone="gold" :disabled="busy || !preview.ready" @click="submit">{{ busy ? '凝气叩关…' : outcome ? '再次叩关' : '凝气突破' }}</PixelButton><PixelButton :disabled="busy" @click="open = false">且再修行</PixelButton></div>
+        <p v-if="missingResources" class="detail-muted">{{ missingResources }}，可先收功结算或继续修行。</p>
+        <div class="dialog-actions"><PixelButton tone="gold" :disabled="busy || !preview.ready" @click="submit">{{ busy ? '凝气叩关…' : outcome ? '再次叩关' : preview.requiresTribulation ? '凝气引劫' : '凝气突破' }}</PixelButton><PixelButton :disabled="busy" @click="open = false">且再修行</PixelButton></div>
       </template>
       <p v-else>当前已达最高境界，静候新的仙途。</p>
     </template>

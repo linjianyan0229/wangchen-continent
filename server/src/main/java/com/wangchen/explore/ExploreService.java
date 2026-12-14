@@ -363,6 +363,7 @@ public class ExploreService {
     }
 
     private static void requireNoBattle(Player player) {
+        if (player.flags().hasNonNull("activeTribulationId")) throw new BusinessException(409, "渡雷劫进行中，暂时无法探索或处理奇遇");
         JsonNode battleId = player.flags().path("activeBattleId");
         if (!battleId.isMissingNode() && !battleId.isNull() && !battleId.asText().isBlank()) {
             throw new BusinessException(409, "正在战斗中，暂时无法探索或处理奇遇");

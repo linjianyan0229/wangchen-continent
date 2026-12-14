@@ -21,6 +21,7 @@ const player = usePlayerStore(), data = useGameDataStore()
 const me = ref<Me>(), directory = ref<Directory>(), page = ref(1)
 const dialog = shallowRef<Dialog>()
 const name = ref(''), joinMode = ref('APPROVAL'), announcement = ref(''), message = ref('')
+const sectTab = ref<'overview' | 'members' | 'applications'>('overview'), announcementOpen = ref(false)
 const { act, busy, loading, error, notice, now, refresh } = usePanel(load, ['SECT_UPDATE', 'MAIL_NOTIFY'])
 const pending = computed(() => busy.value || loading.value)
 const home = computed(() => me.value?.sect)
@@ -52,7 +53,12 @@ async function load() {
     notice.value = ''
   }
   me.value = next
+  if (!next.sect || (sectTab.value === 'applications' && next.role !== 'LEADER' && next.role !== 'ELDER')) sectTab.value = 'overview'
   if (!next.sect) await list()
+}
+function selectSectTab(tab: 'overview' | 'members' | 'applications') {
+  if (tab === 'applications' && !manager.value) return
+  sectTab.value = tab
 }
 const header = ref<HTMLElement>()
 function go(n: number) {
@@ -127,7 +133,7 @@ function offer(paid: boolean) {
   <PixelPanel class="wc-social sect">
     <header ref="header" class="sc-hero">
       <PixelSceneMedia class="sc-media" poster="/assets/scenes/scene-sect-hall.webp" video-base="/assets/video/scene-sect-hall-loop" />
-      <div>
+      <div class="sc-hero-copy">
         <div class="sc-row sc-gold"><img src="/assets/icons/icon_sect_token.png" alt="" width="26" />{{ home ? '仙门大殿 · ' + home.level + ' 级' : '仙门名册' }}</div>
         <h2>{{ home?.name ?? '天下宗门' }}</h2>
         <p v-if="home">宗主 {{ home.leaderName }} · 同门 {{ home.memberCount }}/{{ home.memberCap }} · {{ home.joinMode === 'OPEN' ? '免审直入' : '需审批' }}</p>
@@ -158,8 +164,13 @@ function offer(paid: boolean) {
       </div>
     </template>
     <template v-if="me && home">
-      <div class="edict"><b>宗门公告</b>　{{ me.notice || '暂无公告' }}</div>
-      <div class="sc-grid">
+      <button type="button" class="edict" :aria-expanded="announcementOpen" @click="announcementOpen = !announcementOpen"><b>宗门公告</b><span>{{ me.notice || '暂无公告' }}</span><small>{{ announcementOpen ? '收起' : '展开' }}</small></button>
+      <nav class="sect-subtabs" role="tablist" aria-label="宗门信息">
+        <button type="button" role="tab" :aria-selected="sectTab === 'overview'" @click="selectSectTab('overview')">概览与供奉</button>
+        <button type="button" role="tab" :aria-selected="sectTab === 'members'" @click="selectSectTab('members')">成员名册 <small>{{ home.memberCount }}/{{ home.memberCap }}</small></button>
+        <button v-if="manager" type="button" role="tab" :aria-selected="sectTab === 'applications'" @click="selectSectTab('applications')">入宗审批 <b v-if="me.applications.length" class="application-count">{{ me.applications.length }}</b></button>
+      </nav>
+      <div v-if="sectTab === 'overview'" class="sc-grid overview-grid">
         <section class="sc-card school">
           <h3 class="sc-row"><img src="/assets/icons/icon_sect_vein.png" alt="" width="32" />灵脉 {{ home.spiritVeinLevel }} 级</h3>
           <div class="sc-row"><span class="boon">挂机修为 +{{ home.expPercent }}%</span><span class="boon">自然调息 +{{ home.recoveryPercent }}%</span></div>
@@ -181,7 +192,7 @@ function offer(paid: boolean) {
           </template>
         </section>
       </div>
-      <section v-if="manager" class="ledger">
+      <section v-if="sectTab === 'applications' && manager" class="ledger applications-ledger">
         <h3>入宗审批 · {{ me.applications.length }}</h3>
         <p v-if="!me.applications.length" class="sc-muted">暂无待审申请</p>
         <article v-for="a in me.applications" :key="a.id" class="sc-row sc-between person">
@@ -193,27 +204,27 @@ function offer(paid: boolean) {
           </div>
         </article>
       </section>
-      <section class="ledger">
+      <section v-if="sectTab === 'members'" class="ledger members-ledger">
         <div class="sc-row sc-between"><h3>成员名册 · {{ home.memberCount }}/{{ home.memberCap }}</h3><span class="sc-muted">长老 {{ elders }}/2</span></div>
         <article v-for="m in me.members" :key="m.playerId" class="sc-row sc-between person">
           <div>
             <div class="sc-row"><b>{{ m.daoName }}{{ m.playerId === me.playerId ? '（我）' : '' }}</b>
               <span class="sc-gold">{{ roleName(m.role) }}</span>
-              <span v-if="m.alchemyRank === 'JUNIOR_ALCHEMIST'" class="badge"><img src="/assets/icons/icon_badge_alchemist_jr.png" width="22" alt="" />初级炼丹师</span>
+              <span v-if="m.alchemyRank === 'JUNIOR_ALCHEMIST'" class="badge" title="初级炼丹师"><img src="/assets/icons/icon_badge_alchemist_jr.png" width="22" alt="初级炼丹师" /><span>初级炼丹师</span></span>
             </div>
-            <div class="sc-muted">{{ realm(m.realmCode) }} · 贡献 {{ amount(m.contribution) }} · {{ stamp(m.joinedAt) }} 入宗</div>
+            <div class="sc-muted">{{ realm(m.realmCode) }} · 贡献 {{ amount(m.contribution) }}</div>
           </div>
           <div v-if="m.playerId !== me.playerId && (leader || (manager && m.role === 'DISCIPLE'))" class="sc-row">
             <template v-if="leader">
-              <button v-if="m.role === 'ELDER'" class="sc-btn" :disabled="pending" @click="changeRole(m, 'DISCIPLE')">免去长老</button>
-              <button v-else class="sc-btn" :disabled="pending || elders >= 2" @click="changeRole(m, 'ELDER')">任命长老</button>
+              <button v-if="m.role === 'ELDER'" class="sc-btn" :disabled="pending" @click="changeRole(m, 'DISCIPLE')" title="免去长老">降</button>
+              <button v-else class="sc-btn" :disabled="pending || elders >= 2" @click="changeRole(m, 'ELDER')" title="任命长老">升</button>
               <button class="sc-btn" :disabled="pending" @click="changeRole(m, 'LEADER')">禅让</button>
             </template>
             <button class="sc-btn danger" :disabled="pending" @click="kick(m)">逐出</button>
           </div>
         </article>
       </section>
-      <div class="sc-row sc-end"><button class="sc-btn danger" :disabled="pending" @click="depart">{{ leader ? '解散宗门' : '退出宗门' }}</button></div>
+      <div v-if="sectTab === 'overview'" class="sc-row sc-end sect-depart"><button class="sc-btn danger" :disabled="pending" @click="depart">{{ leader ? '解散宗门' : '退出宗门' }}</button></div>
     </template>
   </PixelPanel>
 
@@ -243,20 +254,49 @@ function offer(paid: boolean) {
 <style scoped>
 .school { display:flex; flex-direction:column; gap:10px; align-items:stretch }
 .school > :last-child { margin-top:auto }
-.edict { margin-top:12px; padding:12px 15px; color:#45341e; background:linear-gradient(105deg,#ceba8d,#ece1bf,#d4be92); border:3px double #967347 }
+.edict { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; width:100%; max-height:40px; overflow:hidden; margin-top:8px; padding:7px 10px; color:#45341e; background:linear-gradient(105deg,#ceba8d,#ece1bf,#d4be92); border:2px double #967347; text-align:left; font:inherit; font-size:12px }
+.edict[aria-expanded="true"] { max-height:120px; align-items:start }
+.edict span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden }
+.edict[aria-expanded="true"] span { -webkit-line-clamp:3; white-space:normal }
+.edict small { color:#6d5734; font-size:10px; white-space:nowrap }
+.sect-subtabs { display:flex; gap:5px; margin:9px 0 4px; padding-bottom:7px; border-bottom:2px double #90754b }
+.sect-subtabs button { flex:1; min-width:0; min-height:34px; padding:5px 7px; color:#e9dfc9; background:#203e36; border:1px solid #797b5e; font:inherit; font-size:12px }
+.sect-subtabs button[aria-selected="true"] { color:#291e0c; background:linear-gradient(#e9ce8c,#bd9756); border-color:#f1d69a }
+.sect-subtabs small,.application-count { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#983e30; color:#fff0d7; font-size:10px }
+.overview-grid { margin-top:6px!important }
 .boon { padding:3px 7px; font-size:12px; background:#23473b; border:1px solid #597c64; color:#b0e6c6 }
 progress { width:100%; height:9px; accent-color:#80c69f }
 .offering { text-align:left; line-height:1.6; flex:1 }
 .offering b { display:block; margin-bottom:5px; color:#ffdb93 }
-.ledger { margin-top:18px; padding:13px 1px; border-top:3px double #8d784d }
+.ledger { margin-top:8px; padding:8px 1px; border-top:2px double #8d784d }
 .ledger h3 { font-size:16px; color:#ecd29f; margin:0 0 6px }
-.person { padding:12px 0; border-bottom:1px dashed #586759 }
-.person > :first-child { flex:1 1 215px }
-.person p { white-space:pre-wrap; margin-top:6px }
+.person { min-height:48px; padding:5px 0; border-bottom:1px dashed #586759; gap:7px }
+.person > :first-child { display:flex; align-items:center; flex:1 1 200px; gap:8px }
+.person > :first-child > .sc-row { flex-wrap:nowrap; gap:5px }
+.person > :first-child > .sc-muted { white-space:nowrap }
+.person .sc-muted { font-size:10px }
+.person > .sc-row { flex:none; gap:4px }
+.person > .sc-row .sc-btn { min-height:30px; padding:4px 7px; font-size:10px }
+.person p { white-space:pre-wrap; margin-top:4px }
 .badge { display:inline-flex; align-items:center; gap:3px; color:#b7ddc4; font-size:12px }
+.members-ledger .person { display:grid; grid-template-columns:minmax(0,1fr) auto; height:48px; min-height:48px; padding:3px 0 }
+.members-ledger .person > :first-child { min-width:0 }
+.members-ledger .person > :first-child > .sc-row { min-width:0; flex:1 }
+.members-ledger .person b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.members-ledger .person :is(.sc-gold,.badge) { flex:none; white-space:nowrap }
 textarea { resize:vertical }
 @container social (max-width: 470px) {
-  .person > :first-child { flex-basis:100% }
-  .person > :last-child { gap:6px }
+  .person { align-items:center }
+  .person > :first-child { flex:1 1 auto; flex-wrap:wrap; gap:3px 6px }
+  .person > :first-child > .sc-row { flex-wrap:wrap }
+  .person > :first-child > .sc-muted { flex-basis:100%; white-space:normal }
+  .person > .sc-row { flex-wrap:nowrap; justify-content:flex-end; max-width:116px }
+  .person > .sc-row .sc-btn { min-height:28px; padding:3px 5px }
+  .members-ledger .person { font-size:11px; line-height:1.35; gap:5px }
+  .members-ledger .person > :first-child { display:grid; gap:2px }
+  .members-ledger .person > :first-child > .sc-row { flex-wrap:nowrap; gap:3px }
+  .members-ledger .person > :first-child > .sc-muted { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .members-ledger .badge > span { display:none }
+  .members-ledger .badge img { width:18px; height:18px }
 }
 </style>

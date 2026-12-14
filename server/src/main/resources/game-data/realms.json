@@ -5,6 +5,9 @@
     "order": 1,
     "expRequired": 120,
     "breakthroughRate": 0.95,
+    "breakthroughStones": 0,
+    "pillBonusCap": 1.0,
+    "failureExpLossRatio": 0.10,
     "baseStats": {
       "maxHp": 120,
       "maxMp": 80,
@@ -19,6 +22,9 @@
     "order": 2,
     "expRequired": 300,
     "breakthroughRate": 0.88,
+    "breakthroughStones": 0,
+    "pillBonusCap": 1.0,
+    "failureExpLossRatio": 0.10,
     "baseStats": {
       "maxHp": 155,
       "maxMp": 105,
@@ -33,6 +39,9 @@
     "order": 3,
     "expRequired": 700,
     "breakthroughRate": 0.8,
+    "breakthroughStones": 0,
+    "pillBonusCap": 1.0,
+    "failureExpLossRatio": 0.10,
     "baseStats": {
       "maxHp": 205,
       "maxMp": 140,
@@ -47,6 +56,16 @@
     "order": 4,
     "expRequired": 1500,
     "breakthroughRate": 0.72,
+    "breakthroughStones": 30,
+    "pillBonusCap": 0.35,
+    "failureExpLossRatio": 0.12,
+    "tribulation": {
+      "name": "三道青雷劫",
+      "totalWaves": 3,
+      "baseDamage": 85,
+      "increment": 0.15,
+      "pillBonusCap": 0.35
+    },
     "baseStats": {
       "maxHp": 275,
       "maxMp": 190,
@@ -61,6 +80,9 @@
     "order": 5,
     "expRequired": 3600,
     "breakthroughRate": 0.65,
+    "breakthroughStones": 60,
+    "pillBonusCap": 0.40,
+    "failureExpLossRatio": 0.12,
     "baseStats": {
       "maxHp": 390,
       "maxMp": 270,
@@ -74,7 +96,17 @@
     "name": "筑基中期",
     "order": 6,
     "expRequired": 8000,
-    "breakthroughRate": 0.58,
+    "breakthroughRate": 0.55,
+    "breakthroughStones": 120,
+    "pillBonusCap": 0.35,
+    "failureExpLossRatio": 0.15,
+    "tribulation": {
+      "name": "六道玄雷劫",
+      "totalWaves": 6,
+      "baseDamage": 145,
+      "increment": 0.15,
+      "pillBonusCap": 0.35
+    },
     "baseStats": {
       "maxHp": 540,
       "maxMp": 380,
@@ -89,6 +121,9 @@
     "order": 7,
     "expRequired": 16000,
     "breakthroughRate": 0.52,
+    "breakthroughStones": 200,
+    "pillBonusCap": 0.40,
+    "failureExpLossRatio": 0.15,
     "baseStats": {
       "maxHp": 780,
       "maxMp": 560,
@@ -96,5 +131,114 @@
       "def": 68,
       "spd": 35
     }
+  },
+  {
+    "code": "JINDAN_2",
+    "name": "金丹中期",
+    "order": 8,
+    "expRequired": 28000,
+    "breakthroughRate": 0.48,
+    "breakthroughStones": 320,
+    "pillBonusCap": 0.40,
+    "failureExpLossRatio": 0.15,
+    "baseStats": { "maxHp": 1080, "maxMp": 780, "atk": 132, "def": 92, "spd": 41 }
+  },
+  {
+    "code": "JINDAN_3",
+    "name": "金丹后期",
+    "order": 9,
+    "expRequired": 48000,
+    "breakthroughRate": 0.42,
+    "breakthroughStones": 500,
+    "pillBonusCap": 0.32,
+    "failureExpLossRatio": 0.18,
+    "tribulation": {
+      "name": "六道紫金心魔劫",
+      "totalWaves": 6,
+      "baseDamage": 360,
+      "increment": 0.16,
+      "pillBonusCap": 0.32
+    },
+    "baseStats": { "maxHp": 1480, "maxMp": 1060, "atk": 176, "def": 124, "spd": 48 }
+  },
+  {
+    "code": "YUANYING_1",
+    "name": "元婴初期",
+    "order": 10,
+    "expRequired": 82000,
+    "breakthroughRate": 0.40,
+    "breakthroughStones": 800,
+    "pillBonusCap": 0.38,
+    "failureExpLossRatio": 0.18,
+    "baseStats": { "maxHp": 2050, "maxMp": 1480, "atk": 238, "def": 168, "spd": 56 }
+  },
+  {
+    "code": "YUANYING_2",
+    "name": "元婴中期",
+    "order": 11,
+    "expRequired": 135000,
+    "breakthroughRate": 0.36,
+    "breakthroughStones": 1200,
+    "pillBonusCap": 0.38,
+    "failureExpLossRatio": 0.18,
+    "baseStats": { "maxHp": 2780, "maxMp": 2000, "atk": 315, "def": 222, "spd": 65 }
+  },
+  {
+    "code": "YUANYING_3",
+    "name": "元婴后期",
+    "order": 12,
+    "expRequired": 220000,
+    "breakthroughRate": 0.32,
+    "breakthroughStones": 1800,
+    "pillBonusCap": 0.30,
+    "failureExpLossRatio": 0.20,
+    "tribulation": {
+      "name": "九道九霄天劫",
+      "totalWaves": 9,
+      "baseDamage": 780,
+      "increment": 0.16,
+      "pillBonusCap": 0.30
+    },
+    "baseStats": { "maxHp": 3750, "maxMp": 2700, "atk": 415, "def": 292, "spd": 75 }
+  },
+  {
+    "code": "HUASHEN_1",
+    "name": "化神初期",
+    "order": 13,
+    "expRequired": 360000,
+    "breakthroughRate": 0.30,
+    "breakthroughStones": 2800,
+    "pillBonusCap": 0.35,
+    "failureExpLossRatio": 0.20,
+    "baseStats": { "maxHp": 5100, "maxMp": 3650, "atk": 545, "def": 385, "spd": 86 }
+  },
+  {
+    "code": "HUASHEN_2",
+    "name": "化神圆满",
+    "order": 14,
+    "expRequired": 580000,
+    "breakthroughRate": 0.24,
+    "breakthroughStones": 4500,
+    "pillBonusCap": 0.28,
+    "failureExpLossRatio": 0.22,
+    "tribulation": {
+      "name": "九道太虚紫霄劫",
+      "totalWaves": 9,
+      "baseDamage": 1380,
+      "increment": 0.18,
+      "pillBonusCap": 0.28
+    },
+    "baseStats": { "maxHp": 6900, "maxMp": 4950, "atk": 715, "def": 505, "spd": 98 }
+  },
+  {
+    "code": "DUJIE_1",
+    "name": "渡劫初期",
+    "order": 15,
+    "expRequired": 999999,
+    "breakthroughRate": 0,
+    "breakthroughStones": 0,
+    "pillBonusCap": 0,
+    "failureExpLossRatio": 0,
+    "baseStats": { "maxHp": 9400, "maxMp": 6800, "atk": 940, "def": 665, "spd": 112 }
   }
 ]

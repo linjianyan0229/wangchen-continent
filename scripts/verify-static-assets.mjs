@@ -35,6 +35,28 @@ async function get(path) {
 
 const paths = await files(publicDir)
 assert(paths.length > 0, 'No public files found')
+// Pin the expansion inventory: a missing file must fail before the HTTP loop.
+const expansionIcons = [
+  'elixir_hp_medium','elixir_mp_medium','elixir_thunder_ward','elixir_yuanying','elixir_huashen','elixir_dujie',
+  'mat_thunder_wood','mat_star_sand','equip_frost_armor','equip_thunder_spear','equip_tribulation_jade',
+  'equip_nine_nether_seal','equip_chaos_lotus_lamp','equip_nine_heavens_sword','item_lightning_talisman',
+  'item_substitute_doll','cult_purple_star','cult_chaos_sutra','skill_frost_prison','skill_fire_lotus',
+  'skill_star_aegis','key_thunder_palace','key_dragon_ruin','key_chaos_gate','mat_dragon_marrow',
+  'recycle_furnace','tribulation_cloud','escape_ward',
+]
+const expansion = [
+  ...expansionIcons.map(name => 'assets/icons/icon_' + name + '.png'),
+  ...['thunder_leopard','flame_wyrm','void_sword_spirit'].map(name => 'assets/actors/monster_' + name + '.png'),
+  ...['thunder-abyss','void-star-sea'].map(name => 'assets/scenes/scene-' + name + '.webp'),
+]
+assert.equal(expansion.length, 33)
+for (const path of expansion) assert(paths.includes(path), 'Missing expansion asset: ' + path)
+for (const ext of ['mp4', 'webm']) {
+  const path = 'assets/video/fx-tribulation-lightning.' + ext
+  assert(paths.includes(path), 'Missing lightning video: ' + path)
+  const bytes = await readFile(resolve(publicDir, path))
+  assert(bytes.length > 0 && bytes.length <= 1000000, 'Lightning video exceeds 1 MB: ' + path)
+}
 for (const path of paths) {
   const urlPath = '/' + path.split('/').map(encodeURIComponent).join('/')
   const response = await get(urlPath)

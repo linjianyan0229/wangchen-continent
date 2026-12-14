@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { rarityCode, rarityLabel, rarityStyle } from '../utils/rarity'
 import { api } from '../api'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
 import PixelPanel from './pixel/PixelPanel.vue'
@@ -28,6 +29,10 @@ const expired = (row: Listing) => Date.parse(row.expiresAt) <= now.value
 const bag = computed(() => player.player?.items.filter(i => i.status === 'BAG' && i.quantity > 0) ?? [])
 const chosen = computed(() => bag.value.find(i => i.id === itemId.value))
 const itemName = (code: string) => data.bundle?.items.find(i => i.code === code)?.name ?? code
+function grade(row: Listing) {
+  const snapshot = row.itemSnapshot as { rarity?: string } | undefined
+  return snapshot?.rarity ? snapshot : data.bundle?.items.find(item => item.code === row.itemCode)
+}
 const maxQty = computed(() => chosen.value?.category === 'EQUIP' ? 1 : chosen.value?.quantity ?? 0)
 const validPrice = computed(() => Number.isInteger(price.value) && price.value >= 1 && price.value <= 99999999)
 const validQty = computed(() => Number.isInteger(quantity.value) && quantity.value >= 1 && quantity.value <= maxQty.value)
@@ -111,10 +116,10 @@ function trade() {
   <PixelPanel class="wc-social bazaar">
     <header class="sc-hero">
       <PixelSceneMedia class="sc-media" poster="/assets/scenes/scene-market-street.webp" video-base="/assets/video/scene-market-street-loop" />
-      <div><div class="sc-row sc-gold"><img src="/assets/icons/icon_market_scale.png" alt="" width="26" />我的在售 {{ mine.length }}/10</div>
+      <div class="sc-hero-copy"><div class="sc-row sc-gold"><img src="/assets/icons/icon_market_scale.png" alt="" width="24" />我的在售 {{ mine.length }}/10</div>
         <h2>山下坊市</h2>
       </div>
-      <div class="sc-row purse"><img src="/assets/icons/icon_spirit_stone.png" alt="" width="26" />灵石 <b>{{ amount(balance) }}</b></div>
+      <div class="sc-hero-actions"><div class="sc-row purse"><img src="/assets/icons/icon_spirit_stone.png" alt="" width="22" />灵石 <b>{{ amount(balance) }}</b></div><button class="sc-btn gold" :disabled="pending || mine.length >= 10" @click="sell">{{ mine.length >= 10 ? '摊位已满' : '上架寄售' }}</button></div>
     </header>
     <div ref="toolbar" class="sc-tabs">
       <button v-for="(title, index) in tabs" :key="title" class="sc-btn" :aria-pressed="index === tab" :disabled="pending" @click="navigate(index)">{{ title }}</button>
@@ -135,23 +140,19 @@ function trade() {
       <span v-else class="sc-muted">最近 30 笔成交 · 售出金额已扣灵税</span>
       <div class="sc-row">
         <button class="sc-btn" :disabled="pending" @click="refresh">{{ loading ? '更新中…' : '刷新' }}</button>
-        <button v-if="tab === 1" class="sc-btn gold" :disabled="pending || mine.length >= 10" @click="sell">{{ mine.length >= 10 ? '摊位已满' : '上架寄售' }}</button>
       </div>
     </div>
     <div v-if="(error && !dialog) || notice" class="sc-feedback" :class="{ fail: error }" role="status">{{ error || notice }}</div>
     <div v-if="rows.length" class="sc-grid">
-      <article v-for="row in rows" :key="row.id" class="sc-card lot">
-        <Treasure :code="row.itemCode" :quantity="row.quantity" :snapshot="row.itemSnapshot" />
+      <article v-for="row in rows" :key="row.id" class="sc-card lot" :style="rarityStyle(grade(row))" :class="`rarity-${rarityCode(grade(row))}`">
+        <div class="lot-main"><Treasure :code="row.itemCode" :quantity="row.quantity" :snapshot="row.itemSnapshot" /><span class="rarity-tag">{{ rarityLabel(grade(row)) }}</span></div>
         <template v-if="tab === 2">
-          <div class="sc-muted">{{ stamp(row.soldAt) }} · {{ owned(row) ? '买家 ' + (row.buyerName || '佚名') : '卖家 ' + row.sellerName }}</div>
-          <div class="sc-row sc-between"><b class="sc-gold">{{ owned(row) ? '售出 +' + amount(row.priceStones - row.taxStones) : '买入 −' + amount(row.priceStones) }} 灵石</b>
-            <span v-if="owned(row)" class="sc-muted">灵税 {{ amount(row.taxStones) }}</span></div>
+          <div class="lot-meta sc-muted">{{ stamp(row.soldAt) }} · {{ owned(row) ? '买家 ' + (row.buyerName || '佚名') : '卖家 ' + row.sellerName }}</div>
+          <div class="lot-side"><b class="sc-gold">{{ owned(row) ? '售出 +' + amount(row.priceStones - row.taxStones) : '买入 −' + amount(row.priceStones) }} 灵石</b><span v-if="owned(row)" class="sc-muted">灵税 {{ amount(row.taxStones) }}</span></div>
         </template>
         <template v-else>
-          <div class="sc-muted">{{ owned(row) ? '我的寄售' : row.sellerName }} · {{ expired(row) ? '已到期，等待退件' : '余 ' + remaining(row.expiresAt, now) }}</div>
-          <div class="sc-row sc-between"><b class="sc-gold">{{ amount(row.priceStones) }} 灵石</b>
-            <button class="sc-btn" :class="{ main: !owned(row) }" :disabled="pending || expired(row)" @click="open(row)">{{ owned(row) ? '下架' : '购买' }}</button>
-          </div>
+          <div class="lot-meta sc-muted">{{ owned(row) ? '我的寄售' : row.sellerName }} · {{ expired(row) ? '已到期，等待退件' : '余 ' + remaining(row.expiresAt, now) }}</div>
+          <div class="lot-side"><b class="sc-gold">{{ amount(row.priceStones) }} 灵石</b><button class="sc-btn" :class="{ main: !owned(row) }" :disabled="pending || expired(row)" @click="open(row)">{{ owned(row) ? '下架' : '购买' }}</button></div>
         </template>
       </article>
     </div>
@@ -210,15 +211,28 @@ function trade() {
 </template>
 
 <style scoped>
-.purse { background:#0d211dce; padding:6px 10px; border:1px solid #ac8a50; color:#ffdf9a }
+.sc-hero-copy { min-width:0 }
+.sc-hero-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end }
+.purse { background:#0d211dce; padding:5px 8px; border:1px solid #ac8a50; color:#ffdf9a }
 .filters { display:grid; grid-template-columns:auto auto minmax(0,1fr); gap:8px }
 .query { display:grid; grid-template-columns:1fr auto; gap:6px }
 .toolbar { margin-top:12px }
-.lot { display:flex; flex-direction:column; gap:9px }
-.lot > :first-child { flex:1 }
-.lot > :last-child { padding-top:9px; border-top:1px dashed #5a6954 }
+.lot { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto; align-items:center; gap:4px 6px; height:96px; padding:7px }
+.lot-main { display:flex; align-items:center; gap:4px; min-width:0; grid-column:1; grid-row:1 }
+.lot-main .rarity-tag { display:none }
+.lot-main :deep(.treasure) { min-width:0 }
+.lot-main :deep(.treasure img) { border-color:var(--rarity-color,#a38753) }
+.rarity-tag { flex:none; padding:2px 5px; border:1px solid var(--rarity-color,#9ea89e); color:var(--rarity-color,#d8d0b5); font-size:10px; line-height:1.4 }
+.lot-meta { min-width:0; font-size:10px; line-height:1.3; grid-column:1; grid-row:2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.lot-side { display:flex; align-items:flex-end; flex-direction:column; gap:5px; min-width:64px; text-align:right; grid-column:2; grid-row:1 / 3 }
+.lot-side b { white-space:nowrap; font-size:13px }
+.lot-side .sc-btn { min-height:32px; padding:5px 9px; white-space:nowrap }
 @container social (max-width: 525px) {
   .filters { grid-template-columns: 2fr 3fr }
   .query { grid-column:1/-1 }
+  .lot { grid-template-columns:minmax(0,1fr) auto; gap:4px 9px }
+  .lot-main { grid-column:1 }
+  .lot-meta { grid-column:1; grid-row:2 }
+  .lot-side { grid-column:2; grid-row:1 / 3 }
 }
 </style>

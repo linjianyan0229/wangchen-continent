@@ -37,12 +37,24 @@ public class PlayerAccess {
     }
 
     public void requireNoBattle(PlayerEntity player) {
+        if (inBattle(player)) throw new BusinessException(409, "正在激战中，请先结束当前战斗");
+        if (inTribulation(player)) throw new BusinessException(409, "正在渡雷劫，暂不可进行其他战斗或修行操作");
+    }
+
+    public boolean canStartBreakthrough(PlayerEntity player) {
+        return !inBattle(player) && !inTribulation(player);
+    }
+
+    private static boolean inBattle(PlayerEntity player) {
         var flags = player.getFlags();
-        if (flags != null && (Boolean.TRUE.equals(flags.get("inBattle"))
+        return flags != null && (Boolean.TRUE.equals(flags.get("inBattle"))
                 || nonempty(flags.get("battleId")) || nonempty(flags.get("currentBattleId"))
-                || nonempty(flags.get("activeBattleId")))) {
-            throw new BusinessException(409, "正在激战中，请先结束当前战斗");
-        }
+                || nonempty(flags.get("activeBattleId")));
+    }
+
+    private static boolean inTribulation(PlayerEntity player) {
+        var flags = player.getFlags();
+        return flags != null && (nonempty(flags.get("activeTribulationId")) || nonempty(flags.get("activeTribulation")));
     }
 
     private static boolean nonempty(Object value) {

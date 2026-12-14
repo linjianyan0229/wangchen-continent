@@ -10,10 +10,10 @@ import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerEntity;
 import com.wangchen.player.PlayerStatCalculator;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -69,22 +69,12 @@ public class ItemService {
             if (!"ELIXIR".equals(item.category())) throw new BusinessException(400, "该物品不能直接使用");
             JsonNode effect = config.path("useEffect");
             String type = effect.path("type").asText();
-            int hp = player.getHp();
-            int mp = player.getMp();
-            if ("HEAL".equals(type)) {
-                if (hp >= player.getMaxHp()) throw new BusinessException(409, "气血已满，无需服用丹药");
-                hp = recover(hp, player.getMaxHp(), effect, "maxHpRatio", "WOOD".equals(player.getSpiritRoot()));
-            } else if ("RESTORE_MP".equals(type)) {
-                if (mp >= player.getMaxMp()) throw new BusinessException(409, "灵力已满，无需服用丹药");
-                mp = recover(mp, player.getMaxMp(), effect, "maxMpRatio", false);
-            } else if ("BREAKTHROUGH_RATE_BONUS".equals(type)) {
-                throw new BusinessException(400, "破境丹请在突破境界时使用");
-            } else {
-                throw new BusinessException(400, "该丹药只能在战斗中使用");
-            }
+            if ("BREAKTHROUGH_RATE_BONUS".equals(type)) throw new BusinessException(400, "破境丹请在突破境界时使用");
+            if (!"HEAL".equals(type) && !"RESTORE_MP".equals(type)) throw new BusinessException(400, "该丹药只能在战斗中使用");
+            ElixirRecovery.apply(player, effect);
             consume(item, now);
             jdbc.update("UPDATE players SET hp = ?, mp = ?, version = version + 1 WHERE id = ?",
-                    hp, mp, player.getId());
+                    player.getHp(), player.getMp(), player.getId());
             message = "服用了【" + config.path("name").asText(item.code()) + "】";
         }
         audit(player.getId(), "ITEM_USE", List.of(Map.of(
@@ -158,6 +148,54 @@ public class ItemService {
         audit(player.getId(), "ITEM_UNEQUIP", List.of(Map.of("itemId", item.id(), "itemCode", item.code(),
                 "quantity", 0, "fromStatus", "EQUIPPED", "toStatus", "BAG")), now);
         return Map.of("message", "卸下了【" + config.path("name").asText(item.code()) + "】");
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Map<String, Object> recycle(List<Long> itemIds) {
+        List<Long> ids = ItemRecycleRequest.normalize(itemIds);
+        PlayerEntity player = lockPlayer();
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        List<Object> parameters = new ArrayList<>();
+        parameters.add(player.getId());
+        parameters.addAll(ids);
+        // Lock the entire batch before validating it. All inventory writers lock the player first.
+        List<Item> items = jdbc.query("SELECT * FROM player_items WHERE player_id = ? AND id IN ("
+                        + placeholders + ") ORDER BY id ASC FOR UPDATE",
+                (rs, row) -> readItem(rs), parameters.toArray());
+        if (items.size() != ids.size()) throw new BusinessException(409, "回收物品不存在或不属于当前角色");
+        var view = data.readView();
+        var changes = mapper.createArrayNode();
+        long total = 0;
+        long balance;
+        try {
+            for (Item item : items) {
+                if (!"BAG".equals(item.status()) || !"EQUIP".equals(item.category()) || item.quantity() != 1) {
+                    throw new BusinessException(409, "只能回收储物袋中的单件装备");
+                }
+                JsonNode config;
+                try { config = view.require("items", item.code()); }
+                catch (BusinessException error) { throw new BusinessException(409, "回收装备配置不存在"); }
+                long value = EquipmentRecycleValue.calculate(config, item.extra());
+                total = Math.addExact(total, value);
+                changes.addObject().put("itemId", item.id()).put("itemCode", item.code())
+                        .put("quantity", -1).put("spiritStonesGained", value);
+            }
+            balance = Math.addExact(player.getSpiritStones(), total);
+        } catch (ArithmeticException error) {
+            throw new BusinessException(409, "回收后灵石超出上限");
+        }
+        int deleted = jdbc.update("DELETE FROM player_items WHERE player_id = ? AND id IN ("
+                        + placeholders + ") AND status = 'BAG' AND category = 'EQUIP' AND quantity = 1",
+                parameters.toArray());
+        if (deleted != ids.size()) throw new BusinessException(409, "回收物品已变化，请刷新后重试");
+        requireChanged(jdbc.update("UPDATE players SET spirit_stones = ?, version = version + 1 WHERE id = ?",
+                balance, player.getId()));
+        requireChanged(jdbc.update("""
+                INSERT INTO economy_logs (player_id, source_type, delta_stones, item_changes, created_at)
+                VALUES (?, 'EQUIP_RECYCLE', ?, CAST(? AS jsonb), ?)
+                """, player.getId(), total, json(changes), Timestamp.from(time.now())));
+        return Map.of("recycledCount", items.size(), "spiritStonesGained", total, "spiritStones", balance,
+                "message", "已炼化回收 " + items.size() + " 件法器，获得 " + total + " 灵石。");
     }
 
     private PlayerEntity lockPlayer() {
@@ -236,18 +274,6 @@ public class ItemService {
         catch (JsonProcessingException error) { throw new IllegalStateException("无法序列化物品数据", error); }
     }
 
-    private static int recover(int current, int maximum, JsonNode effect, String ratioField, boolean wood) {
-        JsonNode flat = effect.path("flatAmount");
-        JsonNode ratio = effect.path(ratioField);
-        if ((!flat.isMissingNode() && (!flat.isIntegralNumber() || !flat.canConvertToInt() || flat.intValue() < 0))
-                || (!ratio.isMissingNode() && (!ratio.isNumber() || !Double.isFinite(ratio.doubleValue())
-                    || ratio.doubleValue() < 0))) throw new IllegalStateException("丹药恢复配置无效");
-        BigDecimal amount = BigDecimal.valueOf(flat.asInt(0)).add(BigDecimal.valueOf(maximum)
-                .multiply(ratio.isMissingNode() ? BigDecimal.ZERO : ratio.decimalValue()))
-                .multiply(wood ? new BigDecimal("1.10") : BigDecimal.ONE).setScale(0, RoundingMode.DOWN);
-        if (amount.signum() <= 0) throw new IllegalStateException("丹药恢复量必须大于零");
-        return amount.add(BigDecimal.valueOf(current)).min(BigDecimal.valueOf(maximum)).intValueExact();
-    }
 
     private static void requireRealm(PlayerEntity player, int required) {
         if (player.getRealmOrder() < required) throw new BusinessException(403, "境界不足，暂时无法使用该物品或学习功法");

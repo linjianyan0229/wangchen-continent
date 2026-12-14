@@ -147,7 +147,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .avatar-options button.chosen { border-color: #e1c280; }
 .coming-panel { min-height: 320px; }
 .coming-panel > p { font-size: 14px; }
-.coming-panel .secret-preview { margin-top: 22px; padding: 14px 18px; border: 1px solid #917c4e; max-width: 420px; width: 100%; font-size: 13px; line-height: 1.9; color: #dcc496; background: #10261e; }
 
 @media (min-width: 1700px) {
   .game-layout { grid-template-columns: 170px minmax(0, 1fr) 320px; gap: 22px; padding: 20px 24px; }

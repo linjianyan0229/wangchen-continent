@@ -12,7 +12,8 @@
       "type": "HEAL",
       "flatAmount": 60,
       "maxHpRatio": 0.2
-    }
+    },
+    "rarity": "COMMON"
   },
   {
     "code": "elixir_mp_small",
@@ -27,7 +28,8 @@
       "type": "RESTORE_MP",
       "flatAmount": 35,
       "maxMpRatio": 0.2
-    }
+    },
+    "rarity": "COMMON"
   },
   {
     "code": "elixir_breakthrough",
@@ -42,7 +44,9 @@
     "useEffect": {
       "type": "BREAKTHROUGH_RATE_BONUS",
       "value": 0.2
-    }
+    },
+    "rarity": "RARE",
+    "breakthroughTier": 1
   },
   {
     "code": "equip_jade_sword",
@@ -74,7 +78,9 @@
         "max": 3,
         "weight": 40
       }
-    ]
+    ],
+    "rarity": "UNCOMMON",
+    "recycleStones": 45
   },
   {
     "code": "equip_bronze_mirror",
@@ -106,7 +112,9 @@
         "max": 5,
         "weight": 45
       }
-    ]
+    ],
+    "rarity": "UNCOMMON",
+    "recycleStones": 45
   },
   {
     "code": "mat_spirit_herb",
@@ -114,7 +122,8 @@
     "category": "MATERIAL",
     "icon": "icon_mat_spirit_herb.png",
     "description": "蕴含木行灵气的常见灵材，可用于炼丹。",
-    "usableInBattle": false
+    "usableInBattle": false,
+    "rarity": "COMMON"
   },
   {
     "code": "book_thunder_skill",
@@ -123,7 +132,8 @@
     "icon": "icon_book_thunder.png",
     "description": "记载引雷入剑之法，使用后学会九霄引雷诀。",
     "usableInBattle": false,
-    "learnsSkillCode": "skill_thunder"
+    "learnsSkillCode": "skill_thunder",
+    "rarity": "RARE"
   },
   {
     "code": "book_azure_cultivation",
@@ -132,7 +142,8 @@
     "icon": "icon_book_azure.png",
     "description": "竹海修士所传的吐纳功法，炼气后期可参悟主修。",
     "usableInBattle": false,
-    "learnsSkillCode": "cult_azure_cloud"
+    "learnsSkillCode": "cult_azure_cloud",
+    "rarity": "UNCOMMON"
   },
   {
     "code": "book_talisman_heal",
@@ -141,7 +152,8 @@
     "icon": "icon_talisman.png",
     "description": "记述引灵回春的符法，使用后学会回春灵符。",
     "usableInBattle": false,
-    "learnsSkillCode": "skill_talisman_heal"
+    "learnsSkillCode": "skill_talisman_heal",
+    "rarity": "UNCOMMON"
   },
   {
     "code": "token_secret_key",
@@ -149,7 +161,8 @@
     "category": "TOKEN",
     "icon": "icon_secret_key.png",
     "description": "开启秘境封印所需的信物。",
-    "usableInBattle": false
+    "usableInBattle": false,
+    "rarity": "UNCOMMON"
   },
   {
     "code": "elixir_minor_tonic",
@@ -164,7 +177,8 @@
       "type": "ATTACK_BUFF",
       "value": 0.15,
       "durationRounds": 2
-    }
+    },
+    "rarity": "UNCOMMON"
   },
   {
     "code": "mat_spirit_dew",
@@ -172,7 +186,8 @@
     "category": "MATERIAL",
     "icon": "icon_mat_spirit_dew.png",
     "description": "竹叶凝露，调和药性。",
-    "usableInBattle": false
+    "usableInBattle": false,
+    "rarity": "COMMON"
   },
   {
     "code": "mat_earth_ember",
@@ -180,7 +195,8 @@
     "category": "MATERIAL",
     "icon": "icon_mat_earth_ember.png",
     "description": "凝于地火余烬，可引丹炉真火。",
-    "usableInBattle": false
+    "usableInBattle": false,
+    "rarity": "COMMON"
   },
   {
     "code": "mat_monster_core",
@@ -188,7 +204,8 @@
     "category": "MATERIAL",
     "icon": "icon_mat_monster_core.png",
     "description": "妖兽凝结的精纯妖元。",
-    "usableInBattle": false
+    "usableInBattle": false,
+    "rarity": "COMMON"
   },
   {
     "code": "equip_wind_pendant",
@@ -220,7 +237,9 @@
         "max": 5,
         "weight": 40
       }
-    ]
+    ],
+    "rarity": "UNCOMMON",
+    "recycleStones": 45
   },
   {
     "code": "equip_azure_jade",
@@ -252,7 +271,9 @@
         "max": 35,
         "weight": 40
       }
-    ]
+    ],
+    "rarity": "RARE",
+    "recycleStones": 120
   },
   {
     "code": "equip_ember_orb",
@@ -284,7 +305,9 @@
         "max": 45,
         "weight": 35
       }
-    ]
+    ],
+    "rarity": "RARE",
+    "recycleStones": 120
   },
   {
     "code": "equip_sword_box",
@@ -315,6 +338,458 @@
         "min": 2,
         "max": 5,
         "weight": 45
+      }
+    ],
+    "rarity": "EPIC",
+    "recycleStones": 320
+  },
+  {
+    "code": "elixir_hp_medium",
+    "name": "大还丹",
+    "category": "ELIXIR",
+    "rarity": "UNCOMMON",
+    "icon": "icon_elixir_hp_medium.png",
+    "description": "温养经脉，恢复 220 点气血并恢复最大气血的 28%。",
+    "usableInBattle": true,
+    "combatUseLimit": 3,
+    "combatCooldown": 1,
+    "requiredRealmOrder": 4,
+    "useEffect": {
+      "type": "HEAL",
+      "flatAmount": 220,
+      "maxHpRatio": 0.28
+    }
+  },
+  {
+    "code": "elixir_mp_medium",
+    "name": "紫元聚灵丹",
+    "category": "ELIXIR",
+    "rarity": "UNCOMMON",
+    "icon": "icon_elixir_mp_medium.png",
+    "description": "凝聚紫元灵气，恢复 140 点灵力并恢复最大灵力的 28%。",
+    "usableInBattle": true,
+    "combatUseLimit": 3,
+    "combatCooldown": 1,
+    "requiredRealmOrder": 4,
+    "useEffect": {
+      "type": "RESTORE_MP",
+      "flatAmount": 140,
+      "maxMpRatio": 0.28
+    }
+  },
+  {
+    "code": "elixir_thunder_ward",
+    "name": "护心避雷丹",
+    "category": "ELIXIR",
+    "rarity": "RARE",
+    "icon": "icon_elixir_thunder_ward.png",
+    "description": "渡劫前服用，整场天劫所受雷伤降低 25%。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 4,
+    "useEffect": {
+      "type": "THUNDER_WARD",
+      "value": 0.25
+    },
+    "usableInTribulation": true
+  },
+  {
+    "code": "elixir_yuanying",
+    "name": "凝婴灵丹",
+    "category": "ELIXIR",
+    "rarity": "RARE",
+    "icon": "icon_elixir_yuanying.png",
+    "description": "金丹及以下破境成功率提高 22%，元婴期提高 10%。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 7,
+    "useEffect": {
+      "type": "BREAKTHROUGH_RATE_BONUS",
+      "value": 0.22
+    },
+    "breakthroughBonus": 0.22,
+    "breakthroughTier": 2
+  },
+  {
+    "code": "elixir_huashen",
+    "name": "化神天丹",
+    "category": "ELIXIR",
+    "rarity": "EPIC",
+    "icon": "icon_elixir_huashen.png",
+    "description": "元婴及以下破境提高 20%，化神期提高 10%。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 10,
+    "useEffect": {
+      "type": "BREAKTHROUGH_RATE_BONUS",
+      "value": 0.2
+    },
+    "breakthroughBonus": 0.2,
+    "breakthroughTier": 3
+  },
+  {
+    "code": "elixir_dujie",
+    "name": "九转渡劫金丹",
+    "category": "ELIXIR",
+    "rarity": "LEGENDARY",
+    "icon": "icon_elixir_dujie.png",
+    "description": "全境界破境提高 25%，渡劫开场获得最大气血 20% 的护盾。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 12,
+    "useEffect": {
+      "type": "BREAKTHROUGH_RATE_BONUS",
+      "value": 0.25,
+      "shieldMaxHpRatio": 0.2
+    },
+    "breakthroughBonus": 0.25,
+    "breakthroughTier": 4
+  },
+  {
+    "code": "mat_thunder_wood",
+    "name": "雷击桃木",
+    "category": "MATERIAL",
+    "rarity": "RARE",
+    "icon": "icon_mat_thunder_wood.png",
+    "description": "受雷劫淬炼的桃木，可用于高阶丹方与避雷符。",
+    "usableInBattle": false
+  },
+  {
+    "code": "mat_star_sand",
+    "name": "太虚星砂",
+    "category": "MATERIAL",
+    "rarity": "EPIC",
+    "icon": "icon_mat_star_sand.png",
+    "description": "星海凝结的灵砂，蕴含深邃太虚之力。",
+    "usableInBattle": false
+  },
+  {
+    "code": "mat_dragon_marrow",
+    "name": "古蛟真髓",
+    "category": "MATERIAL",
+    "rarity": "LEGENDARY",
+    "icon": "icon_mat_dragon_marrow.png",
+    "description": "赤炎蛟蛇遗留的真髓，可炼制渡劫至宝。",
+    "usableInBattle": false
+  },
+  {
+    "code": "item_lightning_talisman",
+    "name": "引雷避劫符",
+    "category": "TOKEN",
+    "rarity": "RARE",
+    "icon": "icon_item_lightning_talisman.png",
+    "description": "渡劫时使用，使当前一波雷伤降低 60%。",
+    "usableInBattle": false,
+    "usableInTribulation": true
+  },
+  {
+    "code": "item_substitute_doll",
+    "name": "替劫灵偶",
+    "category": "TOKEN",
+    "rarity": "EPIC",
+    "icon": "icon_item_substitute_doll.png",
+    "description": "金丹及以上渡劫遭遇致命雷击时自动消耗，免于身死道消。",
+    "usableInBattle": false,
+    "usableInTribulation": true
+  },
+  {
+    "code": "token_key_thunder_palace",
+    "name": "紫霄雷宫玉钥",
+    "category": "TOKEN",
+    "rarity": "RARE",
+    "icon": "icon_key_thunder_palace.png",
+    "description": "开启紫霄雷宫秘境所需的玉钥。",
+    "usableInBattle": false
+  },
+  {
+    "code": "token_key_dragon_ruin",
+    "name": "赤炎龙墟赤钥",
+    "category": "TOKEN",
+    "rarity": "EPIC",
+    "icon": "icon_key_dragon_ruin.png",
+    "description": "开启赤炎龙墟秘境所需的赤钥。",
+    "usableInBattle": false
+  },
+  {
+    "code": "token_key_chaos_gate",
+    "name": "混沌仙门金钥",
+    "category": "TOKEN",
+    "rarity": "LEGENDARY",
+    "icon": "icon_key_chaos_gate.png",
+    "description": "开启混沌仙墟秘境所需的仙门金钥。",
+    "usableInBattle": false
+  },
+  {
+    "code": "book_purple_star",
+    "name": "《紫微星辰诀》",
+    "category": "MATERIAL",
+    "rarity": "RARE",
+    "icon": "icon_cult_purple_star.png",
+    "description": "记载紫微星辰吐纳之术，使用后领悟紫微星辰诀。",
+    "usableInBattle": false,
+    "learnsSkillCode": "cult_purple_star"
+  },
+  {
+    "code": "book_chaos_sutra",
+    "name": "《太虚混沌经》",
+    "category": "MATERIAL",
+    "rarity": "LEGENDARY",
+    "icon": "icon_cult_chaos_sutra.png",
+    "description": "记载混沌纳元大道，使用后领悟太虚混沌经。",
+    "usableInBattle": false,
+    "learnsSkillCode": "cult_chaos_sutra"
+  },
+  {
+    "code": "book_frost_prison",
+    "name": "《玄冰镇狱印残卷》",
+    "category": "MATERIAL",
+    "rarity": "RARE",
+    "icon": "icon_skill_frost_prison.png",
+    "description": "记载玄冰镇狱印的残篇，使用后领悟玄冰镇狱印。",
+    "usableInBattle": false,
+    "learnsSkillCode": "skill_frost_prison"
+  },
+  {
+    "code": "book_fire_lotus",
+    "name": "《焚天青莲斩残卷》",
+    "category": "MATERIAL",
+    "rarity": "EPIC",
+    "icon": "icon_skill_fire_lotus.png",
+    "description": "记载青莲业火剑诀，使用后领悟焚天青莲斩。",
+    "usableInBattle": false,
+    "learnsSkillCode": "skill_fire_lotus"
+  },
+  {
+    "code": "book_star_aegis",
+    "name": "《周天星斗阵图》",
+    "category": "MATERIAL",
+    "rarity": "LEGENDARY",
+    "icon": "icon_skill_star_aegis.png",
+    "description": "记载周天星斗护阵，使用后领悟周天星斗阵。",
+    "usableInBattle": false,
+    "learnsSkillCode": "skill_star_aegis"
+  },
+  {
+    "code": "equip_frost_armor",
+    "name": "玄霜星纹甲",
+    "category": "EQUIP",
+    "rarity": "RARE",
+    "recycleStones": 120,
+    "icon": "icon_equip_frost_armor.png",
+    "description": "星纹玄冰凝成的护甲，可抵御凛冽寒意。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 5,
+    "equipSlot": "ARMOR",
+    "baseStats": {
+      "maxHp": 90,
+      "def": 16
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "frost_ward",
+        "name": "寒铠",
+        "stat": "def",
+        "min": 6,
+        "max": 12,
+        "weight": 55
+      },
+      {
+        "code": "star_guard",
+        "name": "星护",
+        "stat": "maxHp",
+        "min": 35,
+        "max": 75,
+        "weight": 45
+      }
+    ]
+  },
+  {
+    "code": "equip_thunder_spear",
+    "name": "紫电龙吟枪",
+    "category": "EQUIP",
+    "rarity": "RARE",
+    "recycleStones": 120,
+    "icon": "icon_equip_thunder_spear.png",
+    "description": "紫电盘绕枪锋，挥动时隐有龙吟。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 7,
+    "equipSlot": "WEAPON",
+    "baseStats": {
+      "atk": 24,
+      "spd": 6
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "thunder_charge",
+        "name": "奔雷",
+        "stat": "atk",
+        "min": 8,
+        "max": 16,
+        "weight": 60
+      },
+      {
+        "code": "swift_lightning",
+        "name": "迅电",
+        "stat": "spd",
+        "min": 3,
+        "max": 7,
+        "weight": 40
+      }
+    ]
+  },
+  {
+    "code": "equip_tribulation_jade",
+    "name": "渡劫护心佩",
+    "category": "EQUIP",
+    "rarity": "EPIC",
+    "recycleStones": 320,
+    "icon": "icon_equip_tribulation_jade.png",
+    "description": "护持心脉的渡劫法佩，可降低天雷伤害。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 7,
+    "equipSlot": "ACCESSORY",
+    "baseStats": {
+      "maxHp": 110,
+      "def": 18,
+      "spd": 5
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "heart_guard",
+        "name": "护心",
+        "stat": "maxHp",
+        "min": 45,
+        "max": 90,
+        "weight": 50
+      },
+      {
+        "code": "earth_anchor",
+        "name": "镇元",
+        "stat": "def",
+        "min": 8,
+        "max": 15,
+        "weight": 50
+      }
+    ],
+    "specialEffects": {
+      "tribulationDamageReduction": 0.12
+    }
+  },
+  {
+    "code": "equip_nine_nether_seal",
+    "name": "九幽镇岳印",
+    "category": "EQUIP",
+    "rarity": "EPIC",
+    "recycleStones": 320,
+    "icon": "icon_equip_nine_nether_seal.png",
+    "description": "九幽玄石所铸法印，镇岳定魂。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 9,
+    "equipSlot": "ARTIFACT",
+    "baseStats": {
+      "atk": 34,
+      "def": 14,
+      "maxHp": 85
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "mountain_seal",
+        "name": "镇岳",
+        "stat": "atk",
+        "min": 12,
+        "max": 22,
+        "weight": 55
+      },
+      {
+        "code": "mystic_aegis",
+        "name": "玄威",
+        "stat": "maxHp",
+        "min": 50,
+        "max": 100,
+        "weight": 45
+      }
+    ]
+  },
+  {
+    "code": "equip_chaos_lotus_lamp",
+    "name": "混沌青莲灯",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "recycleStones": 800,
+    "icon": "icon_equip_chaos_lotus_lamp.png",
+    "description": "混沌青莲孕育的仙灯，首回合护盾并降低渡劫雷伤。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 10,
+    "equipSlot": "ARTIFACT",
+    "baseStats": {
+      "maxHp": 220,
+      "maxMp": 160,
+      "atk": 48
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "lotus_guard",
+        "name": "青莲",
+        "stat": "maxHp",
+        "min": 90,
+        "max": 170,
+        "weight": 50
+      },
+      {
+        "code": "chaos_force",
+        "name": "混沌",
+        "stat": "atk",
+        "min": 18,
+        "max": 32,
+        "weight": 50
+      }
+    ],
+    "specialEffects": {
+      "battleStartShieldMaxHpRatio": 0.1,
+      "tribulationDamageReduction": 0.15
+    }
+  },
+  {
+    "code": "equip_nine_heavens_sword",
+    "name": "九霄御雷剑",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "recycleStones": 800,
+    "icon": "icon_equip_nine_heavens_sword.png",
+    "description": "引九霄雷霆入剑，剑动雷随。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 11,
+    "equipSlot": "WEAPON",
+    "baseStats": {
+      "atk": 62,
+      "spd": 12
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "thunder_mastery",
+        "name": "御雷",
+        "stat": "atk",
+        "min": 22,
+        "max": 38,
+        "weight": 60
+      },
+      {
+        "code": "sword_shadow",
+        "name": "剑影",
+        "stat": "spd",
+        "min": 6,
+        "max": 11,
+        "weight": 40
       }
     ]
   }

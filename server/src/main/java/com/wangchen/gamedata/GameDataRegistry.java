@@ -114,6 +114,17 @@ public class GameDataRegistry {
             check(orders.add(realm.path("order").intValue()), "境界顺序不能重复");
             positiveLong(realm, "expRequired");
             ratio(realm, "breakthroughRate");
+            nonnegativeInt(realm, "breakthroughStones");
+            ratio(realm, "pillBonusCap");
+            ratio(realm, "failureExpLossRatio");
+            if (realm.has("tribulation")) {
+                JsonNode gate = realm.path("tribulation");
+                text(gate, "name");
+                positiveInt(gate, "totalWaves");
+                positiveInt(gate, "baseDamage");
+                ratio(gate, "increment");
+                check(realm.path("order").asInt() < tables.get("realms").size(), "最高境界不可配置天劫");
+            }
             JsonNode stats = realm.path("baseStats");
             positiveInt(stats, "maxHp");
             positiveInt(stats, "spd");
@@ -130,11 +141,18 @@ public class GameDataRegistry {
             nonnegative(region, "idleStonesPerSec");
             positiveInt(region, "exploreStaminaCost");
             if ("SECRET_REALM".equals(region.path("type").asText())) {
-                positiveInt(region.path("teamUnlockRule"), "minTeamSize");
+                JsonNode rule = region.path("teamUnlockRule");
+                positiveInt(rule, "minTeamSize");
+                if (rule.has("keyItemCode")) {
+                    String key = text(rule, "keyItemCode");
+                    reference(indexes, "items", key);
+                    check("TOKEN".equals(indexes.get("items").get(key).path("category").asText()), "秘境钥匙须为信物");
+                }
                 check(region.path("teamUnlockRule").path("minTeamSize").asInt() >= 2, "秘境需至少两人组队");
             }
         }
         for (JsonNode skill : tables.get("skills")) {
+            allowed(skill, "rarity", Set.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"));
             allowed(skill, "type", Set.of("CULTIVATION", "COMBAT"));
             nonnegativeInt(skill, "mpCost");
             nonnegativeInt(skill, "cooldown");
@@ -154,11 +172,20 @@ public class GameDataRegistry {
             }
         }
         for (JsonNode item : tables.get("items")) {
+            allowed(item, "rarity", Set.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"));
             allowed(item, "category", Set.of("ELIXIR", "EQUIP", "MATERIAL", "TOKEN"));
             text(item, "icon");
             check(item.path("usableInBattle").isBoolean(), "物品需声明 usableInBattle");
+            if (item.has("requiredRealmOrder")) {
+                positiveInt(item, "requiredRealmOrder");
+                check(orders.contains(item.path("requiredRealmOrder").asInt()), "物品所需境界不存在");
+            }
             if (item.has("learnsSkillCode")) reference(indexes, "skills", item.path("learnsSkillCode").asText());
             if ("EQUIP".equals(item.path("category").asText())) {
+                if (item.has("recycleStones")) positiveLong(item, "recycleStones");
+                JsonNode effects = item.path("specialEffects");
+                for (String key : List.of("battleStartShieldMaxHpRatio", "tribulationDamageReduction"))
+                    if (effects.has(key)) ratio(effects, key);
                 allowed(item, "equipSlot", Set.of("WEAPON", "ARMOR", "ACCESSORY", "ARTIFACT"));
                 JsonNode stats = item.path("baseStats");
                 check(stats.isObject(), "装备基础属性必须为对象");
@@ -182,6 +209,8 @@ public class GameDataRegistry {
             }
             if (item.has("breakthroughBonus")) ratio(item, "breakthroughBonus");
             JsonNode effect = item.path("useEffect");
+            if (effect.has("shieldMaxHpRatio")) ratio(effect, "shieldMaxHpRatio");
+            if ("THUNDER_WARD".equals(effect.path("type").asText())) ratio(effect, "value");
             if (item.path("usableInBattle").booleanValue()) {
                 positiveInt(item, "combatUseLimit");
                 nonnegativeInt(item, "combatCooldown");

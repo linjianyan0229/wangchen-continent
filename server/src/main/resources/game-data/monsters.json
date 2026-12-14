@@ -308,5 +308,333 @@
         "broadcast": true
       }
     ]
+  },
+  {
+    "code": "monster_thunder_leopard",
+    "name": "雷纹玄豹",
+    "title": "绝渊逐电者",
+    "portrait": "actors/monster_thunder_leopard.png",
+    "regionCodes": [
+      "thunder_abyss"
+    ],
+    "minRealmOrder": 7,
+    "baseStats": {
+      "maxHp": 1280,
+      "atk": 128,
+      "def": 72,
+      "spd": 52
+    },
+    "skills": [
+      {
+        "code": "leopard_thunder_pounce",
+        "name": "奔雷突袭",
+        "type": "DAMAGE",
+        "damageMultiplier": 1.55,
+        "description": "身化雷弧扑向敌手。"
+      },
+      {
+        "code": "leopard_arc_guard",
+        "name": "雷弧护体",
+        "type": "DEFENSE_BUFF",
+        "damageReduction": 0.3,
+        "durationRounds": 2,
+        "description": "以雷弧护住周身。"
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        780,
+        1120
+      ],
+      "spiritStonesRange": [
+        140,
+        220
+      ]
+    },
+    "drops": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "chance": 0.5,
+        "quantityRange": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemCode": "item_lightning_talisman",
+        "chance": 0.18,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_thunder_spear",
+        "chance": 0.025,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_frost_armor",
+        "chance": 0.028,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "token_key_thunder_palace",
+        "chance": 0.12,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_frost_prison",
+        "chance": 0.06,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      }
+    ]
+  },
+  {
+    "code": "monster_flame_wyrm",
+    "name": "赤炎蛟蛇",
+    "title": "龙墟遗脉",
+    "portrait": "actors/monster_flame_wyrm.png",
+    "regionCodes": [
+      "thunder_abyss",
+      "void_star_sea"
+    ],
+    "minRealmOrder": 9,
+    "baseStats": {
+      "maxHp": 2650,
+      "atk": 235,
+      "def": 148,
+      "spd": 58
+    },
+    "skills": [
+      {
+        "code": "wyrm_sea_fire",
+        "name": "焚海龙息",
+        "type": "DAMAGE",
+        "damageMultiplier": 1.75,
+        "description": "喷吐赤炎灼烧前方。"
+      },
+      {
+        "code": "wyrm_scale_mend",
+        "name": "蛟鳞愈合",
+        "type": "HEAL_AND_SHIELD",
+        "healMaxHpRatio": 0.1,
+        "shieldMaxHpRatio": 0.08,
+        "description": "蛟鳞聚拢灵气恢复伤势。"
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        1850,
+        2600
+      ],
+      "spiritStonesRange": [
+        290,
+        440
+      ]
+    },
+    "drops": [
+      {
+        "itemCode": "mat_star_sand",
+        "chance": 0.55,
+        "quantityRange": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "chance": 0.28,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "elixir_yuanying",
+        "chance": 0.1,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_tribulation_jade",
+        "chance": 0.022,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_nine_nether_seal",
+        "chance": 0.022,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "item_substitute_doll",
+        "chance": 0.045,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "token_key_dragon_ruin",
+        "chance": 0.1,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_fire_lotus",
+        "chance": 0.05,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      }
+    ]
+  },
+  {
+    "code": "monster_void_sword_spirit",
+    "name": "太虚剑灵",
+    "title": "星海精英",
+    "portrait": "actors/monster_void_sword_spirit.png",
+    "regionCodes": [
+      "void_star_sea"
+    ],
+    "minRealmOrder": 11,
+    "isElite": true,
+    "baseStats": {
+      "maxHp": 5400,
+      "atk": 410,
+      "def": 260,
+      "spd": 82
+    },
+    "skills": [
+      {
+        "code": "void_sword_rain",
+        "name": "太虚剑雨",
+        "type": "DAMAGE",
+        "damageMultiplier": 1.95,
+        "description": "星剑如雨，追击来敌。"
+      },
+      {
+        "code": "void_intent_aegis",
+        "name": "剑意星盾",
+        "type": "DEFENSE_BUFF",
+        "damageReduction": 0.35,
+        "durationRounds": 2,
+        "description": "以剑意凝成星盾。",
+        "shieldMaxHpRatio": 0.15
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        4200,
+        5800
+      ],
+      "spiritStonesRange": [
+        620,
+        920
+      ]
+    },
+    "drops": [
+      {
+        "itemCode": "mat_dragon_marrow",
+        "chance": 0.65,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "chance": 0.75,
+        "quantityRange": [
+          2,
+          3
+        ]
+      },
+      {
+        "itemCode": "elixir_huashen",
+        "chance": 0.1,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_chaos_lotus_lamp",
+        "chance": 0.015,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_nine_heavens_sword",
+        "chance": 0.015,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "token_key_chaos_gate",
+        "chance": 0.12,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_chaos_sutra",
+        "chance": 0.04,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_star_aegis",
+        "chance": 0.05,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      }
+    ]
   }
 ]

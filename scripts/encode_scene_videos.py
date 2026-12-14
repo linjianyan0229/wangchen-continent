@@ -1,5 +1,6 @@
-"""Encode v0.2 media. Requires FFmpeg on PATH or pip install imageio-ffmpeg."""
+"""Encode scene loops and breakthrough and tribulation effects. Requires FFmpeg on PATH or pip install imageio-ffmpeg."""
 from pathlib import Path
+import argparse
 import re
 import shutil
 import subprocess
@@ -9,7 +10,8 @@ RAW = ROOT / 'assets/video/raw'
 OUT = ROOT / 'web/public/assets'
 POSTER = 'scenes/scene-cave-idle-loop-poster.webp'
 LIMITS = {'scene-cave-idle-loop': 1500000, 'scene-market-street-loop': 1500000,
-          'scene-sect-hall-loop': 1500000, 'fx-breakthrough-ascend': 1000000}
+          'scene-sect-hall-loop': 1500000, 'fx-breakthrough-ascend': 1000000,
+          'fx-tribulation-lightning': 1000000}
 
 
 def ffmpeg(*args):
@@ -36,13 +38,23 @@ def verify_video(path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--only', choices=tuple(LIMITS))
+    parser.add_argument('--verify-only', action='store_true')
+    args = parser.parse_args()
     (OUT / 'video').mkdir(parents=True, exist_ok=True)
     (OUT / 'scenes').mkdir(exist_ok=True)
     for name, limit in LIMITS.items():
+        if args.only and name != args.only:
+            continue
+        if args.verify_only:
+            for ext in ('webm', 'mp4'):
+                verify_video(OUT / 'video' / f'{name}.{ext}')
+            print('Verified', name)
+            continue
         source = RAW / f'{name}.mp4'
         if not source.exists():
-            print('Skipping missing source:', source)
-            continue
+            raise ValueError(f'Missing source: {source}')
         if name == 'scene-cave-idle-loop':
             ffmpeg('-i', source, '-an', '-frames:v', '1', '-vf', 'scale=1280:720,format=rgb24',
                    '-c:v', 'libwebp', '-lossless', '1', OUT / POSTER)

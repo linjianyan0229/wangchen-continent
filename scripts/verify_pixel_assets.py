@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only QA for v0.2 assets, flood-fill safety and source-specific details.
+"""Read-only QA for v0.2.5 assets, flood-fill safety and source-specific details.
 
 Run after slice_pixel_assets.py using .local/pixel-venv/Scripts/python.exe.
 --report writes an optional JSON report; --preview-dir writes inspection PNGs.
@@ -249,6 +249,11 @@ def verify_bindings(data_dir: Path, output: Path) -> dict:
         "mist_bamboo": "scenes/scene-mist-bamboo.webp",
         "crimson_ridge": "scenes/scene-crimson-ridge.webp",
         "secret_sword_tomb": "scenes/scene-secret-sword-tomb.webp",
+        "thunder_abyss": "scenes/scene-thunder-abyss.webp",
+        "void_star_sea": "scenes/scene-void-star-sea.webp",
+        "secret_thunder_palace": "scenes/scene-thunder-abyss.webp",
+        "secret_dragon_ruin": "scenes/scene-void-star-sea.webp",
+        "secret_chaos_gate": "scenes/scene-void-star-sea.webp",
     }
     expected_items = {
         **{code: f"icon_{code}.png" for code in (
@@ -269,7 +274,24 @@ def verify_bindings(data_dir: Path, output: Path) -> dict:
     for code, icon in expected_items.items():
         require(by_item.get(code, {}).get("icon") == icon, f"{code}: wrong icon binding")
         require((output / "icons" / icon).is_file(), f"{code}: missing bound icon {icon}")
-    return {"regions": expected_regions, "items": expected_items, "exploreStaminaCost": 1}
+    skills = json.loads((data_dir / "skills.json").read_text(encoding="utf-8"))
+    monsters = json.loads((data_dir / "monsters.json").read_text(encoding="utf-8"))
+    icons = {f"{name}.png" for name in slicer.ALL_ICONS}
+    for entry in items + skills:
+        icon = entry.get("icon")
+        require(isinstance(icon, str) and icon in icons and (output / "icons" / icon).is_file(),
+                f"{entry['code']}: missing or unknown icon {icon}")
+    # Monster portraits include their folder, unlike item and skill icon names.
+    portraits = {entry["code"]: entry.get("portrait") for entry in monsters}
+    expected_monsters = {name for name in slicer.ALL_ACTORS if name.startswith("monster_")}
+    require(portraits.keys() == expected_monsters, "Monster codes and portrait inventory differ")
+    for code in portraits:
+        portrait = f"actors/{code}.png"
+        require(portraits.get(code) == portrait, f"{code}: expected portrait {portrait}")
+        require((output / portrait).is_file(), f"{code}: missing portrait {portrait}")
+    require(len(slicer.V025_ICONS) == 28 and len(slicer.V025_ACTORS) == 3, "Wrong expansion counts")
+    return {"regions": expected_regions, "items": {i["code"]: i["icon"] for i in items},
+            "skills": {s["code"]: s["icon"] for s in skills}, "monsters": portraits, "exploreStaminaCost": 1}
 
 
 def preview_assets(output: Path, folder: Path) -> None:
@@ -282,12 +304,13 @@ def preview_assets(output: Path, folder: Path) -> None:
                 sheet.paste(sprite, (x, y), sprite)
             ImageDraw.Draw(sheet).text((x + 3, y + 258), name.removeprefix("vfx_"), fill=(90, 110, 120))
         sheet.save(folder / f"vfx-{ground}.png")
+    actor_rows = (len(slicer.ALL_ACTORS) + 2) // 3
     for ground in ("checker", "light", "dark"):
         color = {"checker": (120, 140, 145), "light": (222, 214, 189),
                  "dark": (31, 43, 47)}[ground]
-        canvas = Image.new("RGB", (1536, 1620), color)
+        canvas = Image.new("RGB", (1536, actor_rows * 540), color)
         draw = ImageDraw.Draw(canvas)
-        for index, name in enumerate(slicer.ACTOR_NAMES + slicer.MEDITATE_ACTOR_NAMES):
+        for index, name in enumerate(slicer.ALL_ACTORS):
             x, y = index % 3 * 512, index // 3 * 540
             if ground == "checker":
                 for yy in range(y, y + 512, 16):
@@ -299,12 +322,13 @@ def preview_assets(output: Path, folder: Path) -> None:
                 canvas.paste(enlarged, (x, y), enlarged)
             draw.text((x + 4, y + 518), name, fill="white")
         canvas.save(folder / f"actors-{ground}.png")
-    icons = Image.new("RGB", (768, 1728), (35, 45, 48))
+    icons = Image.new("RGB", (768, ((len(slicer.ALL_ICONS) + 3) // 4) * 216), (35, 45, 48))
     draw = ImageDraw.Draw(icons)
     for index, name in enumerate(slicer.ALL_ICONS):
         x, y = index % 4 * 192, index // 4 * 216
         with Image.open(output / "icons" / f"{name}.png") as icon:
-            icons.paste(icon.resize((192, 192), Image.Resampling.NEAREST), (x, y))
+            enlarged = icon.convert('RGBA').resize((192, 192), Image.Resampling.NEAREST)
+            icons.paste(enlarged, (x, y), enlarged)
         draw.text((x + 2, y + 194), name.removeprefix("icon_"), fill="white")
     icons.save(folder / "icons.png")
     avatars = Image.new("RGB", (576, 216), (130, 150, 155))
@@ -315,7 +339,7 @@ def preview_assets(output: Path, folder: Path) -> None:
             avatars.paste(enlarged, (index * 192, 0), enlarged)
         ImageDraw.Draw(avatars).text((index * 192 + 2, 196), name, fill="white")
     avatars.save(folder / "avatars.png")
-    scenes = Image.new("RGB", (1280, 1900), (35, 45, 48))
+    scenes = Image.new("RGB", (1280, ((len(slicer.SCENE_NAMES) + 1) // 2) * 380), (35, 45, 48))
     for index, name in enumerate(slicer.SCENE_NAMES):
         with Image.open(output / "scenes" / f"{name}.webp") as scene:
             x, y = index % 2 * 640, index // 2 * 380
@@ -373,6 +397,18 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
     actor_checks = verify_source_actors(sources, output)
     meditate_checks = verify_meditating_actors(sources, output)
     verify_icons_and_scenes(sources, output, scene_resample)
+    for source_name, rows, columns, names in slicer.V025_ATLASES:
+        for index, name in enumerate(names):
+            expected = slicer.expansion_sprite(slicer.grid_cell(sources[source_name], rows, columns, index), slicer.ICON_SIZE)
+            with Image.open(output / 'icons' / f'{name}.png') as actual:
+                require(actual.tobytes() == expected.tobytes(), f'{name}: wrong expansion atlas cell/alpha')
+                left, top, right, bottom = actual.getchannel("A").getbbox()
+                require(min(left, top, actual.width - right, actual.height - bottom) >= 6,
+                        f"{name}: missing transparent margin for rarity frame")
+    for index, name in enumerate(slicer.V025_ACTORS):
+        expected = slicer.expansion_sprite(slicer.grid_cell(sources['sprites/sprites-v025-monsters-1x3.jpg'], 1, 3, index), slicer.ACTOR_SIZE, bottom=True)
+        with Image.open(output / 'actors' / f'{name}.png') as actual:
+            require(actual.tobytes() == expected.tobytes(), f'{name}: wrong monster atlas cell/alpha')
     vfx_checks = verify_vfx(sources, output)
     for stem in media.LIMITS:
         for ext in ('webm', 'mp4'):
@@ -382,9 +418,9 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
                           'size': [1280, 720], 'sha256': sha256(path.read_bytes()).hexdigest()})
     bindings = verify_bindings(data_dir, output)
     return {"passed": True,
-            "counts": {"videos": 8, "posters": 1, "scenes": len(slicer.SCENE_NAMES),
+            "counts": {"videos": len(media.LIMITS) * 2, "posters": 1, "scenes": len(slicer.SCENE_NAMES),
                        "icons": len(slicer.ALL_ICONS),
-                       "actors": len(slicer.ACTOR_NAMES + slicer.MEDITATE_ACTOR_NAMES),
+                       "actors": len(slicer.ALL_ACTORS),
                        "avatars": len(slicer.PORTRAIT_FOCUS_X), "vfx": len(slicer.VFX_NAMES)},
             "total_bytes": sum(f["bytes"] for f in files),
             "checks": ["file format and size", "binary alpha", "transparent corners",
@@ -394,7 +430,7 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
                        "synthetic enclosed dark detail and fixed-seed flood tests",
                        "exterior speck cleanup preserves diagonal/enclosed details",
                        "exact icon grid mapping and decorative frames",
-                       "lossless scene pixels", "item and region bindings; four region costs = 1"],
+                       "lossless scene pixels", "item and skill icons, monster portraits, region backgrounds and exploration costs"],
             "actor_source_checks": actor_checks, "meditate_source_checks": meditate_checks,
             "vfx_checks": vfx_checks,
             "bindings": bindings, "scene_resample": scene_resample,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Slice pixel assets from EXECUTION_PLAN.md section 2 and V01 Opt-2.
+"""Slice the original pixel assets and expansions through v0.2.5.
 
 Run from the repository root on Windows (no activation or global install needed)::
 
@@ -8,7 +8,7 @@ Run from the repository root on Windows (no activation or global install needed)
     .local/pixel-venv/Scripts/python.exe scripts/slice_pixel_assets.py
 
 Paths default to this script's repository, independent of the working directory.
-Repeated runs overwrite only the 77 named outputs; unrelated files are untouched.
+Repeated runs overwrite only named outputs; unrelated files are untouched.
 NEAREST preserves sprite pixels and binary alpha. Scenes may optionally use
 --scene-resample lanczos. Actor tolerance is Euclidean RGB distance, capped at 28,
 and is always measured against the four original corner colors, never neighbors.
@@ -46,6 +46,8 @@ SCENE_SOURCES = {
     "scene-sect-hall": (1344, 756),
     "scene-alchemy-room": (1344, 756),
     "scene-ranking-hall": (1344, 756),
+    "scene-thunder-abyss": (2720, 1530),
+    "scene-void-star-sea": (2720, 1530),
 }
 SCENE_NAMES = tuple(SCENE_SOURCES)
 # Row-major order is the exact (row, column) mapping in the execution plan.
@@ -81,7 +83,22 @@ V02_ATLASES = (
     ("sprites/sprites-v02-alchemy-1x4.jpg", 1, 4, (
         "icon_mat_spirit_dew", "icon_mat_earth_ember", "icon_mat_monster_core", "icon_badge_alchemist_jr")),
 )
-ALL_ICONS = ICON_NAMES + EXTRA_ICON_NAMES + tuple(n for *_, names in V02_ATLASES for n in names)
+V025_ATLASES = (
+    ("sprites/sprites-v025-elixirs-mats-2x4.jpg", 2, 4, tuple("icon_" + n for n in (
+        "elixir_hp_medium", "elixir_mp_medium", "elixir_thunder_ward", "elixir_yuanying",
+        "elixir_huashen", "elixir_dujie", "mat_thunder_wood", "mat_star_sand"))),
+    ("sprites/sprites-v025-equips-items-2x4.jpg", 2, 4, tuple("icon_" + n for n in (
+        "equip_frost_armor", "equip_thunder_spear", "equip_tribulation_jade", "equip_nine_nether_seal",
+        "equip_chaos_lotus_lamp", "equip_nine_heavens_sword", "item_lightning_talisman", "item_substitute_doll"))),
+    ("sprites/sprites-v025-skills-keys-2x4.jpg", 2, 4, tuple("icon_" + n for n in (
+        "cult_purple_star", "cult_chaos_sutra", "skill_frost_prison", "skill_fire_lotus",
+        "skill_star_aegis", "key_thunder_palace", "key_dragon_ruin", "key_chaos_gate"))),
+    ("sprites/sprites-v025-system-1x4.jpg", 1, 4, tuple("icon_" + n for n in (
+        "mat_dragon_marrow", "recycle_furnace", "tribulation_cloud", "escape_ward"))),
+)
+V025_ICONS = tuple(n for *_, names in V025_ATLASES for n in names)
+V025_ACTORS = ("monster_thunder_leopard", "monster_flame_wyrm", "monster_void_sword_spirit")
+ALL_ICONS = ICON_NAMES + EXTRA_ICON_NAMES + tuple(n for *_, names in V02_ATLASES for n in names) + V025_ICONS
 ACTOR_NAMES = (
     "actor_cultivator_cyan",
     "actor_cultivator_white",
@@ -92,6 +109,7 @@ ACTOR_NAMES = (
 )
 ACTOR_TOLERANCE_CAPS = (12, 12, 10, 10, 12, 28)
 MEDITATE_ACTOR_NAMES = tuple(f"{name}_meditate" for name in ACTOR_NAMES[:3])
+ALL_ACTORS = ACTOR_NAMES + MEDITATE_ACTOR_NAMES + V025_ACTORS
 # Reviewed against the JPEG on light/dark/checkered backgrounds. Higher
 # tolerances eat the cyan boots, white cultivator's hair and elder's black robe.
 MEDITATE_TOLERANCE_CAPS = (8, 10, 8)
@@ -112,7 +130,7 @@ SOURCE_SPECS = tuple(
     ("sprites/sprites-actors-2x3.jpg", (2048, 2048)),
     ("sprites/sprites-actors-meditate-1x3.jpg", (1344, 756)),
     ("sprites/sprites-icons-extra-2x2.jpg", (1024, 1024)),
-) + tuple((path, (1344, 756)) for path, *_ in V02_ATLASES) + tuple((f"vfx/{name}.jpg", (1344, 756)) for name in VFX_GROUPS)
+) + tuple((path, (1344, 756)) for path, *_ in V02_ATLASES) + tuple((f"vfx/{name}.jpg", (1344, 756)) for name in VFX_GROUPS) + tuple((path, (2720, 1530)) for path, *_ in V025_ATLASES) + (("sprites/sprites-v025-monsters-1x3.jpg", (2720, 1530)),)
 # The source is logically 2x3, but the wolf's tail extends beyond x=682.
 # Shift only the shared lower-row boundary to x=720, in the empty gap before
 # the golem. This keeps the complete tail without importing it into the golem.
@@ -428,13 +446,24 @@ def make_vfx(cell: Image.Image, name: str) -> Image.Image:
     return canvas
 
 
+def expansion_sprite(cell: Image.Image, size: tuple[int, int], *, bottom: bool = False) -> Image.Image:
+    # Fixed corner seeds remove only exterior background, preserving pale details
+    # enclosed in the subject. Reserve an icon safety margin for rarity frames.
+    subject = remove_external_background(cell, 28, clear_edge_fragments=True, clear_external_specks=True)
+    if bottom:
+        return fit_canvas(subject, size, bottom=True)
+    canvas = Image.new("RGBA", size)
+    canvas.alpha_composite(fit_canvas(subject, (size[0] - 12, size[1] - 12)), (6, 6))
+    return canvas
+
+
 def asset_specs() -> list[tuple[str, tuple[int, int], bool]]:
     """The complete named output inventory; never glob/delete public assets."""
     specs = [(f"scenes/{name}.webp", SCENE_SIZE, False) for name in SCENE_NAMES]
-    specs += [(f"icons/{name}.png", ICON_SIZE, False)
+    specs += [(f"icons/{name}.png", ICON_SIZE, name in V025_ICONS)
               for name in ALL_ICONS]
     specs += [(f"actors/{name}.png", ACTOR_SIZE, True)
-              for name in ACTOR_NAMES + MEDITATE_ACTOR_NAMES]
+              for name in ALL_ACTORS]
     specs += [(f"actors/{name.replace('actor_', 'avatar_', 1)}.png", AVATAR_SIZE, True)
               for name in ACTOR_NAMES[:3]]
     specs += [(f"vfx/{name}.png", (256, 256), True) for name in VFX_NAMES]
@@ -526,6 +555,17 @@ def build_assets(
             path = output_dir / "icons" / f"{name}.png"
             icon.resize(ICON_SIZE, Image.Resampling.NEAREST).save(path, optimize=True)
             outputs.append((path, ICON_SIZE, False))
+    for source, rows, columns, names in V025_ATLASES:
+        for index, name in enumerate(names):
+            icon = expansion_sprite(grid_cell(sources[source], rows, columns, index), ICON_SIZE)
+            path = output_dir / "icons" / f"{name}.png"
+            icon.save(path, optimize=True)
+            outputs.append((path, ICON_SIZE, True))
+    for index, name in enumerate(V025_ACTORS):
+        actor = expansion_sprite(grid_cell(sources["sprites/sprites-v025-monsters-1x3.jpg"], 1, 3, index), ACTOR_SIZE, bottom=True)
+        path = output_dir / "actors" / f"{name}.png"
+        actor.save(path, optimize=True)
+        outputs.append((path, ACTOR_SIZE, True))
     for index, name in enumerate(ACTOR_NAMES):
         actor = remove_external_background(
             actor_cell(actors, index),

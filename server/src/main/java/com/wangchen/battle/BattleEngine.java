@@ -97,7 +97,9 @@ public final class BattleEngine {
                     double multiplier = skill.path("damageMultiplier").asDouble() * rankPercent / 100;
                     if ("THUNDER".equals(player.path("spiritRoot").asText()) && "THUNDER".equals(effect.path("element").asText()))
                         multiplier *= 1.10;
-                    hit(state, player, enemy, multiplier, "CAST_SKILL", code, name);
+                    if (effect.path("element").asText().equals(player.path("spiritRoot").asText()))
+                        multiplier *= effect.path("rootDamageMultiplier").asDouble(1.0);
+                    hit(state, player, enemy, multiplier, "CAST_SKILL", code, name, effect);
                 } else apply(state, player, effect, rankPercent, "CAST_SKILL", code, name);
             }
             case "USE_ITEM" -> {
@@ -165,7 +167,9 @@ public final class BattleEngine {
         buff.put("code", code).put("name", name).put("remainingRounds", effect.path("durationRounds").asInt(2))
                 .put("appliedRound", state.path("round").asInt());
         buff.put("damageReduction", effect.path("damageReduction").asDouble());
-        buff.put("attackBonus", "ATTACK_BUFF".equals(effect.path("type").asText()) ? effect.path("value").asDouble() : 0);
+        buff.put("attackBonus", effect.has("attackBonus") ? effect.path("attackBonus").asDouble()
+                : "ATTACK_BUFF".equals(effect.path("type").asText()) ? effect.path("value").asDouble() : 0);
+        buff.put("attackReduction", effect.path("attackReduction").asDouble());
         int shielding = "ICE".equals(target.path("spiritRoot").asText()) ? 112 : 100;
         buff.put("shield", scaled(target.path("maxHp").asDouble() * effect.path("shieldMaxHpRatio").asDouble(),
                 rankPercent, shielding));
@@ -173,6 +177,11 @@ public final class BattleEngine {
     }
 
     private void hit(ObjectNode state, ObjectNode actor, ObjectNode target, double multiplier, String kind, String code, String name) {
+        hit(state, actor, target, multiplier, kind, code, name, null);
+    }
+
+    private void hit(ObjectNode state, ObjectNode actor, ObjectNode target, double multiplier, String kind, String code,
+                     String name, JsonNode effect) {
         ObjectNode event = event(state, actor, target, kind, code, name);
         int attackerSpd = actor.path("spd").asInt(), defenderSpd = target.path("spd").asInt();
         if (roll.random() < BattleRoll.dodgeChance(attackerSpd, defenderSpd)) {
@@ -180,10 +189,15 @@ public final class BattleEngine {
             log(state, target.path("name").asText() + "闪避了【" + name + "】。");
             return;
         }
-        boolean crit = roll.random() < BattleRoll.critChance(attackerSpd, defenderSpd);
+        double bonusCrit = effect == null ? 0 : effect.path("bonusCritChance").asDouble();
+        boolean crit = roll.random() < Math.clamp(BattleRoll.critChance(attackerSpd, defenderSpd) + bonusCrit, 0, .75);
         double critMultiplier = "FIRE".equals(actor.path("spiritRoot").asText()) ? 1.6 : 1.5;
-        double attack = 1, reduction = 0;
+        if (effect != null && effect.path("element").asText().equals(actor.path("spiritRoot").asText()))
+            critMultiplier = effect.path("rootCritMultiplier").asDouble(critMultiplier);
+        double attack = 1, attackReduction = 0, reduction = 0;
         for (JsonNode buff : actor.withArray("buffs")) attack += buff.path("attackBonus").asDouble();
+        for (JsonNode buff : actor.withArray("buffs")) attackReduction += buff.path("attackReduction").asDouble();
+        attack *= 1 - Math.clamp(attackReduction, 0, .9);
         for (JsonNode buff : target.withArray("buffs")) reduction = Math.max(reduction, buff.path("damageReduction").asDouble());
         long value = Math.max(1, Math.round((actor.path("atk").asDouble() * multiplier * attack
                 - target.path("def").asDouble() * .5) * (.92 + roll.random() * .16) * (1 - reduction) * (crit ? critMultiplier : 1)));
@@ -198,6 +212,12 @@ public final class BattleEngine {
         // Damage matches the existing log (after shields, including overkill). Expiry is not a shield break.
         event.put("crit", crit).put("damage", damage).put("shieldAbsorbed", absorbed)
                 .put("shieldBroken", absorbed > 0 && target.path("shield").asInt() == 0).put("killed", !alive(target));
+        if (effect != null && effect.path("attackReduction").asDouble() > 0) {
+            ObjectNode weakened = effect.deepCopy();
+            weakened.put("type", "DEBUFF");
+            buff(state, target, weakened, 100, code + "_weakness", name + "·攻势受制");
+            event.put("buffCode", code + "_weakness");
+        }
         log(state, actor.path("name").asText() + "使出【" + name + "】，" + (crit ? "会心一击！" : "") + target.path("name").asText()
                 + "气血 -" + damage + (absorbed > 0 ? "（护盾吸收 " + absorbed + "）" : ""));
     }

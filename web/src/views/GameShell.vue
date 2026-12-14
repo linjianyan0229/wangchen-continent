@@ -12,6 +12,7 @@ import { gameSocket } from '../services/gameSocket'
 import { useChatStore } from '../stores/chat'
 import ChatRoom from '../components/chat/ChatRoom.vue'
 import { sectIdentity } from '../utils/sectIdentity'
+import TribulationPanel from '../components/TribulationPanel.vue'
 import MailModal from '../components/MailModal.vue'
 import PixelModal from '../components/pixel/PixelModal.vue'
 import { normalizeBattle, record, text } from '../components/battle/battleSnapshot'
@@ -43,9 +44,11 @@ const mainStage = ref<HTMLElement>()
 const compact = ref(window.innerWidth < 1024)
 function resize() { compact.value = window.innerWidth < 1024; if (!compact.value) chatOpen.value = false }
 const battle = ref<BattleSnapshot | null>(null), battleOpen = ref(false)
-watch(() => [store.player, store.realm, battle.value?.regionCode] as const, () => {
+watch(() => [store.player, store.realm, battle.value?.regionCode, store.player?.activeTribulation] as const, () => {
   if (!store.player || hasPlayerDied()) return
-  rememberDeathContext({ daoName: store.player.daoName, realmName: store.realm?.name, avatarCode: store.player.avatarCode,
+  const gate = store.player.activeTribulation
+  rememberDeathContext({ ...(gate ? { cause: 'TRIBULATION' as const, tribulationName: gate.name, totalWaves: gate.totalWaves } : {}),
+    daoName: store.player.daoName, realmName: store.realm?.name, avatarCode: store.player.avatarCode,
     regionName: useGameDataStore().bundle?.regions.find(region => region.code === (battle.value?.regionCode || store.player?.idleRegionCode))?.name })
 }, { immediate: true, flush: 'sync' })
 watch(playerDeath, state => {
@@ -208,7 +211,8 @@ async function reincarnate() {
   await router.replace('/login?mode=register&reincarnated=1')
 }
 </script>
-<template><main v-if="store.player" class="game-layout">
+<template>
+  <TribulationPanel v-if="store.player && !playerDeath" /><main v-if="store.player" class="game-layout">
   <header class="topbar pixel-panel">
     <div class="identity">
       <button class="avatar-frame" aria-label="查看修士详情" title="查看修士详情" @click="profileOpen = true"><img :src="'/assets/actors/' + avatar + '.png'" alt="修士头像" /></button>
@@ -221,7 +225,7 @@ async function reincarnate() {
       <button class="utility-button mail-entry" :class="{ 'has-mail': mailPending }" :aria-label="mailPending ? '山门飞书，有新信或附件' : '山门飞书'" title="山门飞书" @click="mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /></button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
     </div>
   </header>
-  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.2 · 仙门同修</small></div></aside>
+  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.2.5 · 渡劫归元</small></div></aside>
   <section ref="mainStage" class="main-stage"><div v-if="!playerDeath && chat.connection === 'unauthenticated'" class="error-banner" role="alert"><template v-if="waitingForFinalBattle">会话已中断，正在等候最终战况，请留在此处。</template><template v-else>会话已失效，请重新登录。<button @click="logout">返回山门</button></template></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><RouterView v-if="!playerDeath" /></section>
   <div v-if="chatOpen" class="chat-drawer-backdrop" aria-hidden="true" @click="chatOpen = false"></div>
   <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :role="compact && chatOpen ? 'dialog' : undefined" :aria-modal="compact && chatOpen ? true : undefined" aria-label="山海传音"><ChatRoom :open="chatOpen" @close="chatOpen = false" /><PixelPanel class="journey-note"><div class="eyebrow">修行手札</div><h3>道心如水，静待潮生。</h3><p>洞府所得可收功领取；修为积累，仙途渐进。</p></PixelPanel></aside>

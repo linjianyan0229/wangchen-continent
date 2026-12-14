@@ -321,6 +321,48 @@ class ItemServiceIT {
         }
     }
 
+    @Test void recyclePricesBatchAndRejectsReplay() {
+        long sword = item("equip_jade_sword", 1), box = item("equip_sword_box", 1);
+        jdbc.update("UPDATE player_items SET extra_data='{\"affixes\":[{\"name\":\"锋锐\"}]}'::jsonb WHERE id=?", sword);
+        var result = asUser(() -> service.recycle(List.of(sword, box)));
+        assertThat(result).containsEntry("recycledCount", 2).containsEntry("spiritStonesGained", 369L);
+        assertThat(player().get("spirit_stones")).isEqualTo(369L);
+        assertThatThrownBy(() -> asUser(() -> service.recycle(List.of(sword)))).isInstanceOf(BusinessException.class);
+        assertThat(logs()).isEqualTo(1);
+    }
+
+    @Test void invalidRecycleBatchAndAuditFailureRollbackEverything() {
+        long sword = item("equip_jade_sword", 1), herb = item("mat_spirit_herb", 1);
+        assertThatThrownBy(() -> asUser(() -> service.recycle(List.of(sword, herb)))).isInstanceOf(BusinessException.class);
+        assertThat(exists(sword)).isTrue(); assertThat(exists(herb)).isTrue();
+        rejectAudit();
+        try { assertThatThrownBy(() -> asUser(() -> service.recycle(List.of(sword)))).isInstanceOf(DataIntegrityViolationException.class); }
+        finally { allowAudit(); }
+        assertThat(exists(sword)).isTrue(); assertThat(player().get("spirit_stones")).isEqualTo(0L);
+        assertThat(logs()).isZero();
+    }
+
+    @Test void recyclingIsBlockedByCombatTribulationEquipmentAndOverflow() {
+        long sword = item("equip_jade_sword", 1);
+        for (String flags : List.of("{\"activeBattleId\":\"b\"}", "{\"activeTribulationId\":\"t\"}")) {
+            jdbc.update("UPDATE players SET flags=CAST(? AS jsonb) WHERE id=?", flags, playerId);
+            assertThatThrownBy(() -> asUser(() -> service.recycle(List.of(sword)))).isInstanceOf(BusinessException.class);
+        }
+        jdbc.update("UPDATE players SET flags='{}'::jsonb WHERE id=?", playerId);
+        jdbc.update("UPDATE player_items SET status='EQUIPPED',equip_slot='WEAPON' WHERE id=?", sword);
+        assertThatThrownBy(() -> asUser(() -> service.recycle(List.of(sword)))).isInstanceOf(BusinessException.class);
+        jdbc.update("UPDATE player_items SET status='BAG' WHERE id=?", sword);
+        jdbc.update("UPDATE players SET spirit_stones=? WHERE id=?", Long.MAX_VALUE, playerId);
+        assertThatThrownBy(() -> asUser(() -> service.recycle(List.of(sword)))).isInstanceOf(BusinessException.class);
+        assertThat(exists(sword)).isTrue(); assertThat(logs()).isZero();
+    }
+
+    @Test void concurrentRecyclingCreditsOnlyOnce() throws Exception {
+        long sword = item("equip_jade_sword", 1);
+        assertThat(race(() -> status(() -> service.recycle(List.of(sword))))).containsExactlyInAnyOrder(200, 409);
+        assertThat(player().get("spirit_stones")).isEqualTo(45L); assertThat(logs()).isEqualTo(1);
+    }
+
     private long item(String code, int quantity) {
         return jdbc.queryForObject("""
                 INSERT INTO player_items (player_id, item_code, category, quantity) VALUES (?, ?, ?, ?) RETURNING id

@@ -49,7 +49,7 @@ class PhaseOneIT {
     private static final List<String> BUSINESS_TABLES = List.of(
             "users", "players", "player_items", "player_region_progress",
             "player_skills", "chat_messages", "economy_logs", "mails", "market_listings",
-            "sects", "sect_members", "sect_applications", "alchemy_exams", "moderation_logs");
+            "sects", "sect_members", "sect_applications", "alchemy_exams", "moderation_logs", "tribulation_logs");
     private static final Map<String, Integer> STARTING_ITEMS = Map.of(
             "elixir_hp_small", 5, "elixir_mp_small", 3, "elixir_breakthrough", 1);
 

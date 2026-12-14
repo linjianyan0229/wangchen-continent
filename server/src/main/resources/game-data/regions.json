@@ -46,8 +46,69 @@
     "background": "scenes/scene-secret-sword-tomb.webp",
     "teamUnlockRule": {
       "minTeamSize": 2,
-      "unlockMode": "PERMANENT"
+      "unlockMode": "PERMANENT",
+      "keyItemCode": "token_secret_key"
     },
     "description": "封印中的古代剑修墓府，需多人组队破阵开启。"
+  },
+  {
+    "code": "thunder_abyss",
+    "name": "落雷绝渊",
+    "type": "OPEN_WORLD",
+    "requiredRealmOrder": 7,
+    "idleExpPerSec": 0.45,
+    "idleStonesPerSec": 0.052,
+    "exploreStaminaCost": 1,
+    "background": "scenes/scene-thunder-abyss.webp",
+    "teamUnlockRule": null,
+    "description": "雷云终年压在绝渊上空，玄豹逐电而行，古木间残留着渡劫修士的雷痕。"
+  },
+  {
+    "code": "void_star_sea",
+    "name": "太虚星海",
+    "type": "OPEN_WORLD",
+    "requiredRealmOrder": 10,
+    "idleExpPerSec": 0.78,
+    "idleStonesPerSec": 0.088,
+    "exploreStaminaCost": 1,
+    "background": "scenes/scene-void-star-sea.webp",
+    "teamUnlockRule": null,
+    "description": "星河坠入太虚，蛟影穿梭于陨星之间，古老剑意仍在群星深处回响。"
+  },
+  {
+    "code": "secret_thunder_palace",
+    "name": "紫霄雷宫",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 7,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/scene-thunder-abyss.webp",
+    "teamUnlockRule": { "minTeamSize": 2, "unlockMode": "PERMANENT", "keyItemCode": "token_key_thunder_palace" },
+    "description": "雷宫深锁在绝渊雷眼之中，须持玉钥与同道合力破阵。"
+  },
+  {
+    "code": "secret_dragon_ruin",
+    "name": "赤炎龙墟",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 10,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/scene-void-star-sea.webp",
+    "teamUnlockRule": { "minTeamSize": 2, "unlockMode": "PERMANENT", "keyItemCode": "token_key_dragon_ruin" },
+    "description": "上古蛟龙葬身之地，赤墟中仍有真火不灭，需持赤钥组队探索。"
+  },
+  {
+    "code": "secret_chaos_gate",
+    "name": "混沌仙墟",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 13,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/scene-void-star-sea.webp",
+    "teamUnlockRule": { "minTeamSize": 2, "unlockMode": "PERMANENT", "keyItemCode": "token_key_chaos_gate" },
+    "description": "混沌初开时遗落的仙门废墟，门后洞天尚未向凡界开放。"
   }
 ]

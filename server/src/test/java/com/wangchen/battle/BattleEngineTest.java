@@ -689,6 +689,31 @@ class BattleEngineTest {
         assertThat(event(1).path("seq").asInt()).isEqualTo(2);
     }
 
+    @Test void frostPrisonWeakensAttackForTwoRoundsWithoutProtectingTheEnemy() {
+        equipSkill("skill_frost_prison");
+        player().put("spiritRoot", "ICE");
+        step(cast("skill_frost_prison"));
+        assertThat(event(0).path("damage").asInt()).isEqualTo(83);
+        assertThat(event(1).path("damage").asInt()).isEqualTo(19);
+        assertThat(enemy().path("buffs").get(0).path("attackReduction").asDouble()).isEqualTo(.2);
+        assertThat(enemy().path("buffs").get(0).path("damageReduction").asDouble()).isZero();
+        step(action("ATTACK"));
+        assertThat(event(1).path("damage").asInt()).isEqualTo(19);
+        step(action("ATTACK"));
+        assertThat(event(1).path("damage").asInt()).isEqualTo(25);
+    }
+
+    @Test void starAegisCombinesShieldResistanceAndAttackBonus() {
+        player().put("mp", 100);
+        equipSkill("skill_star_aegis");
+        step(cast("skill_star_aegis"));
+        assertThat(player().path("hp").asInt()).isEqualTo(200);
+        assertThat(event(1).path("shieldAbsorbed").asInt()).isEqualTo(14);
+        assertThat(player().path("shield").asInt()).isEqualTo(30);
+        step(action("ATTACK"));
+        assertThat(event(0).path("damage").asInt()).isEqualTo(42);
+    }
+
     private void step(ObjectNode action) {
         engine.validate(state, action);
         engine.advance(state, action, monster, .65);

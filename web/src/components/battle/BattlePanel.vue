@@ -44,10 +44,21 @@ function potionKind(item: BattleItem) {
   return 2
 }
 // A missing category never moves another potion onto its shortcut.
-const pills = computed(() => [0, 1, 2].map(kind => {
-  const candidates = (snapshot.value?.items ?? []).filter(item => item.usableInBattle !== false && potionKind(item) === kind)
-  return candidates.find(item => item.quantity > 0) ?? candidates[0]
+const potionChoices = computed(() => potionKeys.map((_, kind) => {
+  const distinct = new Map<string, BattleItem>()
+  for (const item of snapshot.value?.items ?? []) {
+    if (item.usableInBattle === false || potionKind(item) !== kind) continue
+    if (!distinct.get(item.itemCode)?.quantity) distinct.set(item.itemCode, item)
+  }
+  return [...distinct.values()]
 }))
+const preferredPills = ref<string[]>([])
+const pills = computed(() => potionChoices.value.map((items, index) =>
+  items.find(item => item.itemCode === preferredPills.value[index]) ?? items.find(item => item.quantity > 0) ?? items[0]))
+function switchPotion(index: number, event: Event) {
+  preferredPills.value[index] = (event.target as HTMLSelectElement).value
+  panel.value?.focus({ preventScroll: true })
+}
 function itemStock(item: BattleItem) {
   return (snapshot.value?.items ?? []).filter(entry => entry.itemCode === item.itemCode).reduce((sum, entry) => sum + entry.quantity, 0)
 }
@@ -65,7 +76,8 @@ const actionBlockReason = computed(() => {
 })
 const commandHint = computed(() => isPresenting.value ? '正在呈现本回合战况 · 请稍候'
   : actionBlockReason.value || '轮到你了 · 1–4 神通 · Q W E 丹药 · A 普攻 · R 逃跑')
-const resultTitle = computed(() => isDeath.value ? '道消身陨' : ({ ACTIVE: '激战正酣', VICTORY: '剑定乾坤', DEFEAT: '斗法落败 · 账号保留', FLED: '留得青山在', EXPIRED: '战局已散' })[snapshot.value?.status ?? 'ACTIVE'])
+const tribulationDeath = computed(() => snapshot.value?.deathSummary?.cause === 'TRIBULATION')
+const resultTitle = computed(() => tribulationDeath.value ? '渡劫陨落' : isDeath.value ? '道消身陨' : ({ ACTIVE: '激战正酣', VICTORY: '剑定乾坤', DEFEAT: '斗法落败 · 账号保留', FLED: '留得青山在', EXPIRED: '战局已散' })[snapshot.value?.status ?? 'ACTIVE'])
 const resultDescription = computed(() => isDeath.value ? '此世仙途已终。账号、角色与物品已永久删除，旧账号无法再次登录；可轮回注册新号。' : ({ ACTIVE: '', VICTORY: '妖兽已伏，机缘入囊。', DEFEAT: '本次结算未销号，可返回洞府调息。', FLED: '已脱离战斗，且待来日。', EXPIRED: '此番战局已结束，请返回历练。' })[snapshot.value?.status ?? 'ACTIVE'])
 const deathTime = computed(() => { const value = snapshot.value?.deathSummary?.diedAt; return value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '未收到准确时辰' })
 function signed(value: unknown) { const amount = number(value); return (amount >= 0 ? '+' : '') + amount.toLocaleString('zh-CN') }
@@ -257,7 +269,7 @@ function focusScope() { return showResult.value ? resultSurface.value : panel.va
 function foreignDialog(target: HTMLElement) { return !!target.closest('[role="dialog"], [aria-modal="true"]') && !panel.value?.contains(target) }
 function trapFocus(event: KeyboardEvent) {
   const scope = focusScope()
-  const entries = Array.from(scope?.querySelectorAll<HTMLElement>('button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])') ?? [])
+  const entries = Array.from(scope?.querySelectorAll<HTMLElement>('button:not(:disabled), select:not(:disabled), [href], [tabindex]:not([tabindex="-1"])') ?? [])
     .filter(entry => entry.tabIndex >= 0 && !entry.closest('[inert], [hidden]') && entry.getClientRects().length > 0)
   const first = entries[0], last = entries[entries.length - 1]
   if (!first || !last) { event.preventDefault(); scope?.focus(); return }
@@ -317,7 +329,7 @@ defineExpose({ reconnect })
 </script>
 <template>
   <section ref="panel" class="battle-panel" :class="{ 'reduce-motion': reducedMotion }" role="dialog" aria-modal="true" :aria-labelledby="showResult ? 'battle-result-title' : 'battle-title'" tabindex="-1" :aria-busy="isRecovering">
-    <div class="battle-content" :inert="showResult">
+    <div v-if="!tribulationDeath" class="battle-content" :inert="showResult">
       <header class="battle-heading">
         <div><span class="eyebrow">望尘大陆 · 剑试山海</span><h1 id="battle-title">临阵斗法</h1></div>
         <span class="battle-rule-pill" :title="ruleText" tabindex="0">望尘法则 · 生死一瞬<span role="tooltip">{{ ruleText }}</span></span>
@@ -382,6 +394,9 @@ defineExpose({ reconnect })
                   <span class="battle-slot-art"><kbd>{{ potionKeys[index] }}</kbd><img v-if="item" :src="battleAsset(item.icon, 'icons', 'icon_talisman.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="item" class="battle-quantity">×{{ itemStock(item) }}</small><span v-if="item && item.remainingCooldown > 0" class="battle-cooldown"><b>{{ item.remainingCooldown }}</b><small>回合 CD</small></span></span>
                   <strong>{{ item?.name ?? potionNames[index] }}</strong><small v-if="item" class="battle-slot-limit">本场余 {{ Math.max(0, item.combatUseLimit - item.used) }}/{{ item.combatUseLimit }} 次</small><small class="battle-slot-state">{{ item ? itemReason(item) || '可服用' : '行囊暂无' }}</small>
                 </button>
+                <select v-if="(potionChoices[index]?.length ?? 0) > 1" class="battle-potion-picker" :aria-label="`切换 ${potionKeys[index]} 丹药`" :value="item?.itemCode" :disabled="!actionsReady" @change="switchPotion(index, $event)">
+                  <option v-for="choice in potionChoices[index]" :key="choice.itemCode" :value="choice.itemCode">{{ choice.name }}</option>
+                </select>
                 <span :id="'battle-potion-info-' + index" class="battle-slot-tooltip" role="tooltip"><b>{{ item?.name ?? potionNames[index] }}</b>{{ itemTitle(item) }}</span>
               </div>
             </div>
@@ -404,9 +419,15 @@ defineExpose({ reconnect })
         <PixelPanel class="battle-result" :class="{ 'battle-death': isDeath }" variant="scroll">
           <span class="eyebrow">{{ isDeath ? '仙途终章 · 永久销号' : snapshot.status === 'VICTORY' ? '凯旋 · 机缘已结算' : '归途 · 斗法终了' }}</span><h2 id="battle-result-title">{{ resultTitle }}</h2><p id="battle-result-description">{{ resultDescription }}</p>
           <template v-if="isDeath">
-            <dl class="death-summary"><div><dt>陨落道号</dt><dd>{{ snapshot.deathSummary?.daoName || snapshot.player.name }}</dd></div><div><dt>最终境界</dt><dd>{{ snapshot.deathSummary?.realmName || '境界未详' }}</dd></div><div><dt>战死之地</dt><dd>{{ snapshot.deathSummary?.regionName || '地区未详' }}</dd></div><div><dt>致命妖兽</dt><dd>{{ snapshot.deathSummary?.killerName || snapshot.enemy.name }}</dd></div><div><dt>陨落时辰</dt><dd>{{ deathTime }}</dd></div></dl>
+            <dl class="death-summary"><div><dt>陨落道号</dt><dd>{{ snapshot.deathSummary?.daoName || snapshot.player.name }}</dd></div><div><dt>最终境界</dt><dd>{{ snapshot.deathSummary?.realmName || '境界未详' }}</dd></div>
+              <template v-if="tribulationDeath">
+                <div><dt>所渡天劫</dt><dd>{{ snapshot.deathSummary?.tribulationName ?? '天劫' }}</dd></div>
+                <div><dt>已渡天雷</dt><dd>{{ snapshot.deathSummary?.wavesSurvived ?? '未知' }} / {{ snapshot.deathSummary?.totalWaves ?? '未知' }} 道</dd></div>
+              </template>
+              <template v-else><div><dt>战死之地</dt><dd>{{ snapshot.deathSummary?.regionName || '地区未详' }}</dd></div><div><dt>致命妖兽</dt><dd>{{ snapshot.deathSummary?.killerName || snapshot.enemy.name }}</dd></div></template>
+              <div><dt>陨落时辰</dt><dd>{{ deathTime }}</dd></div></dl>
             <p v-if="snapshot.deathSummaryIncomplete" class="death-incomplete">销号已确认，但完整终章未送达。以上尽量保留最后已知信息；未知的陨落时辰和战况不作推测。</p>
-            <div class="death-last-logs"><h3>最后战报</h3><p v-for="(log, index) in snapshot.recentLogs.slice(-6)" :key="index">[{{ log.round }}] {{ log.text }}</p><p v-if="!snapshot.recentLogs.length">最终战报未送达。</p></div>
+            <div v-if="!tribulationDeath" class="death-last-logs"><h3>最后战报</h3><p v-for="(log, index) in snapshot.recentLogs.slice(-6)" :key="index">[{{ log.round }}] {{ log.text }}</p><p v-if="!snapshot.recentLogs.length">最终战报未送达。</p></div>
             <PixelButton type="button" tone="gold" @click="emit('reincarnate')">轮回重修（重新注册）</PixelButton>
           </template>
           <div v-if="!isDeath && snapshot.rewards" class="battle-rewards"><span>修为 <b>{{ signed(snapshot.rewards.exp) }}</b></span><span>灵石 <b>{{ signed(snapshot.rewards.spiritStones) }}</b></span></div>

@@ -58,6 +58,19 @@ public class ItemController {
         return ApiResponse.ok(items.unequip(id(request)));
     }
 
+    @PostMapping("/v1/item/recycle")
+    public ApiResponse<Map<String, Object>> recycleEquipment(@RequestBody ItemRecycleRequest request) {
+        var ids = request.ids();
+        if (ids.size() != request.itemIds().size()) throw new BusinessException(400, "请勿重复选择同一件装备");
+        return ApiResponse.ok(items.recycle(ids));
+    }
+
+    // The unversioned route accepts repeated IDs but only credits each item once.
+    @PostMapping("/item/recycle")
+    public ApiResponse<Map<String, Object>> recycle(@RequestBody ItemRecycleRequest request) {
+        return ApiResponse.ok(items.recycle(request.ids()));
+    }
+
     private static Long id(ItemRequest request) {
         if (request == null || request.itemId() == null || !request.itemId().isIntegralNumber()
                 || !request.itemId().canConvertToLong() || request.itemId().longValue() <= 0) {

@@ -47,10 +47,59 @@
 .wc-social .sc-feedback { margin: 10px 0; padding: 9px 12px; background: #183d32; color: #b0e3c6; border-left: 3px solid #90cbac; font-size: 13px }
 .wc-social .sc-feedback.fail { background: #462c23; color: #ffcab1; border-color: #db9374 }
 :is(.wc-social,.wc-paper) .sc-pages { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 13px; margin-top: 12px }
+/* v0.2.5 compact bazaar and sect surfaces */
+.wc-social :is(.sc-btn, .filters select, .query input) { min-height:34px }
+.wc-social .sc-hero-copy { min-width:0 }
+.wc-social .sc-hero-actions { display:flex; align-items:center; justify-content:flex-end; gap:7px; flex-wrap:wrap }
+.wc-social.bazaar .sc-hero { min-height:clamp(86px,12cqw,112px); align-items:center; gap:8px; padding:9px 13px; margin-bottom:8px }
+.wc-social.bazaar .sc-hero h2 { margin:1px 0; font-size:clamp(18px,3cqw,24px); letter-spacing:2px }
+.wc-social.bazaar .sc-hero .sc-row { gap:5px; font-size:11px }
+.wc-social.bazaar .sc-hero .sc-btn { min-height:34px; padding:5px 9px; white-space:nowrap }
+.wc-social.bazaar .purse { padding:4px 7px; white-space:nowrap }
+.wc-social.bazaar .sc-tabs { gap:4px; margin:7px 0; padding-bottom:6px; border-bottom-width:2px }
+.wc-social.bazaar .sc-tabs button { min-height:34px; padding:5px 7px }
+.wc-social.bazaar .filters { gap:6px }
+.wc-social.bazaar .filters select,.wc-social.bazaar .query input { min-height:34px; padding:5px 8px; font-size:12px }
+.wc-social.bazaar .query .sc-btn { min-height:34px; padding:5px 9px }
+.wc-social.bazaar .toolbar { margin-top:7px; font-size:11px }
+.wc-social.bazaar .toolbar .sc-row { gap:5px }
+.wc-social.bazaar .toolbar .sc-btn { min-height:32px; padding:4px 8px }
+.wc-social.bazaar .sc-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); gap:7px; margin-top:7px }
+.wc-social.bazaar .sc-card.lot { min-width:0; min-height:86px; padding:8px; border-color:color-mix(in srgb,var(--rarity-color,#627460) 60%,#627460); box-shadow:inset 0 0 0 1px #142e27 }
+.wc-social.bazaar .lot-main .treasure { gap:7px }
+.wc-social.bazaar .lot-main .treasure img { width:40px; height:40px; padding:2px }
+.wc-social.bazaar .lot-main .treasure strong { display:block; overflow:hidden; max-width:100%; font-size:12px; text-overflow:ellipsis; white-space:nowrap }
+.wc-social.bazaar .lot-main .treasure span { font-size:10px; white-space:nowrap }
+.wc-social.bazaar .lot-main .rarity-tag { padding:1px 4px; font-size:9px }
+.wc-social.bazaar .lot-meta { font-size:10px; line-height:1.45 }
+.wc-social.bazaar .lot-side { min-width:78px }
+.wc-social.bazaar .lot-side b { font-size:11px }
+.wc-social.sect .sc-hero { min-height:clamp(92px,13cqw,118px); align-items:center; gap:8px; padding:10px 13px; margin-bottom:8px }
+.wc-social.sect .sc-hero h2 { margin:2px 0; font-size:clamp(18px,3cqw,25px); letter-spacing:2px }
+.wc-social.sect .sc-hero p { margin:1px 0; font-size:10px; line-height:1.4 }
+.wc-social.sect .sc-hero .sc-btn { min-height:32px; padding:5px 8px; white-space:nowrap }
+.wc-social.sect > .sc-row.sc-between { min-height:30px; font-size:11px }
+.wc-social.sect > .sc-row.sc-between .sc-btn { min-height:30px; padding:4px 8px }
+.wc-social.sect .sc-grid { gap:7px; margin-top:7px }
+.wc-social.sect .sc-card.school { gap:6px; padding:9px; box-shadow:inset 0 0 0 1px #142e27 }
+.wc-social.sect .sc-card.school h3 { font-size:13px }
+.wc-social.sect .sc-card.school :is(.sc-row, div, span) { gap:5px; font-size:11px }
+.wc-social.sect .boon { padding:2px 5px; font-size:10px }
+.wc-social.sect .offering { min-height:38px; padding:6px 8px; font-size:10px }
+.wc-social.sect .offering b { margin-bottom:2px }
+.wc-social.sect .sect-depart { margin-top:7px }
 @container social (max-width: 460px) {
-  .wc-social .sc-hero { min-height: 164px; align-content: end; gap: 9px }
-  .wc-social .sc-btn { min-height: 44px; padding-inline: 9px }
-  .wc-social .sc-tabs button { padding-inline: 2px; font-size: 13px }
+  .wc-social .sc-hero { min-height:120px; align-content:center; gap:7px }
+  .wc-social .sc-btn { min-height:36px; padding-inline:7px }
+  .wc-social .sc-tabs button { padding-inline:2px; font-size:11px }
+  .wc-social.bazaar .sc-hero { min-height:86px; padding:7px 8px }
+  .wc-social.bazaar .sc-hero-actions { gap:4px }
+  .wc-social.bazaar .sc-hero .sc-btn { min-height:32px; padding:4px 6px; font-size:10px }
+  .wc-social.bazaar .purse { gap:3px; padding:3px 5px; font-size:10px }
+  .wc-social.bazaar .purse img { width:18px; height:18px }
+  .wc-social.bazaar .sc-grid { grid-template-columns:minmax(0,1fr) }
+  .wc-social.sect .sc-hero { min-height:92px; padding:8px }
+  .wc-social.sect .sc-hero .sc-btn { min-height:30px; padding:4px 6px; font-size:10px }
 }
 @media (max-width: 600px) {
   .wc-paper .sc-btn { min-height: 44px; padding-inline: 10px }

@@ -51,7 +51,7 @@ public final class AlchemyCatalog {
         var view = data.readView();
         Set<String> codes = new HashSet<>();
         Set<String> outputs = new HashSet<>();
-        if (recipes.size() != 4) throw new IllegalStateException("需要四种丹方");
+        if (recipes.size() < 4 || recipes.size() > 10) throw new IllegalStateException("丹方数量须为 4 至 10 种");
         for (var recipe : recipes) {
             if (!codes.add(recipe.code()) || !outputs.add(recipe.outputItemCode()) || recipe.name().isBlank()
                     || recipe.requiredRealmOrder() < 1 || recipe.spiritStones() <= 0 || recipe.materials().size() != 3

@@ -80,6 +80,45 @@ public class PlayerDeathService {
         return true;
     }
 
+    /** Hard permadeath path used when a high realm tribulation kills the player. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean deleteOnTribulationDeath(PlayerEntity player, ObjectNode state, String realmName) {
+        var user = jdbc.queryForMap("SELECT role,registered_ip FROM users WHERE id=? FOR UPDATE", player.getUserId());
+        if ("GM".equals(user.get("role")) && !gmPermadeath) return false;
+        sockets.beginDeath(player.getId());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED) sockets.cancelDeath(player.getId());
+            }
+            @Override public void afterCommit() {
+                try { sockets.sendDeathSnapshot(player.getId(), state); }
+                finally { finishDelivery(player.getUserId(), player.getId()); }
+            }
+        });
+        ObjectNode summary = mapper.createObjectNode().put("daoName", player.getDaoName())
+                .put("realmCode", player.getRealmCode()).put("cause", "TRIBULATION")
+                .put("toRealmCode", state.path("toRealmCode").asText());
+        if (user.get("registered_ip") == null) summary.putNull("registeredIp");
+        else summary.put("registeredIp", user.get("registered_ip").toString());
+        jdbc.update("INSERT INTO economy_logs(player_id,source_type,delta_stones,item_changes,created_at) VALUES(?,'PLAYER_DEATH',?,CAST(? AS jsonb),?)",
+                player.getId(), Math.negateExact(player.getSpiritStones()), mapper.createArrayNode().add(summary).toString(), Timestamp.from(time.now()));
+        messages.announce("【渡劫陨落】" + player.getDaoName() + "（" + realmName + "）未能渡过天劫，身死道消，归入轮回。");
+        jdbc.update("UPDATE market_listings SET status='CANCELLED_DEAD',version=version+1 WHERE seller_id=? AND status='ACTIVE'", player.getId());
+        jdbc.update("DELETE FROM mails WHERE receiver_id=?", player.getId());
+        sects.onDeath(player, "天劫之下");
+        jdbc.update("DELETE FROM player_items WHERE player_id=?", player.getId());
+        jdbc.update("DELETE FROM player_region_progress WHERE player_id=?", player.getId());
+        jdbc.update("DELETE FROM player_skills WHERE player_id=?", player.getId());
+        jdbc.update("DELETE FROM players WHERE id=?", player.getId());
+        jdbc.update("DELETE FROM users WHERE id=?", player.getUserId());
+        state.put("accountDeleted", true);
+        state.putObject("deathSummary").put("daoName", player.getDaoName()).put("realmName", realmName)
+                .put("regionName", "天劫之下").put("killerName", "天雷").put("diedAt", time.now().toString())
+                .put("cause", "TRIBULATION").put("tribulationName", state.path("tribulationName").asText())
+                .put("wavesSurvived", state.path("wavesSurvived").asInt()).put("totalWaves", state.path("totalWaves").asInt());
+        return true;
+    }
+
     /** Called only after the committed final snapshot has been attempted on every bound connection. */
     public void finishDelivery(long userId, long playerId) {
         try { StpUtil.logout(userId); }

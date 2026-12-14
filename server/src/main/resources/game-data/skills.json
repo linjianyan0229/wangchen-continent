@@ -15,7 +15,8 @@
     },
     "effect": {
       "type": "PASSIVE"
-    }
+    },
+    "rarity": "COMMON"
   },
   {
     "code": "cult_azure_cloud",
@@ -33,7 +34,8 @@
     },
     "effect": {
       "type": "PASSIVE"
-    }
+    },
+    "rarity": "UNCOMMON"
   },
   {
     "code": "skill_sword_qi",
@@ -48,7 +50,8 @@
     "targetType": "SINGLE_ENEMY",
     "effect": {
       "type": "DAMAGE"
-    }
+    },
+    "rarity": "COMMON"
   },
   {
     "code": "skill_thunder",
@@ -64,7 +67,8 @@
     "effect": {
       "type": "DAMAGE",
       "element": "THUNDER"
-    }
+    },
+    "rarity": "RARE"
   },
   {
     "code": "skill_qi_shield",
@@ -82,7 +86,8 @@
       "shieldMaxHpRatio": 0.12,
       "damageReduction": 0.4,
       "durationRounds": 2
-    }
+    },
+    "rarity": "UNCOMMON"
   },
   {
     "code": "skill_talisman_heal",
@@ -98,6 +103,107 @@
     "effect": {
       "type": "HEAL",
       "maxHpRatio": 0.3
+    },
+    "rarity": "UNCOMMON"
+  },
+  {
+    "code": "cult_purple_star",
+    "name": "紫微星辰诀",
+    "type": "CULTIVATION",
+    "rarity": "RARE",
+    "description": "引紫微星辉入周天，稳固灵台并提升吐纳效率。",
+    "icon": "icon_cult_purple_star.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 7,
+    "passiveBonus": {
+      "idleExpMultiplier": 0.22,
+      "maxMpFlat": 65,
+      "spdFlat": 4
+    },
+    "effect": {
+      "type": "PASSIVE"
+    }
+  },
+  {
+    "code": "cult_chaos_sutra",
+    "name": "太虚混沌经",
+    "type": "CULTIVATION",
+    "rarity": "LEGENDARY",
+    "description": "纳混沌星气淬炼仙躯，修为与根基皆大幅精进。",
+    "icon": "icon_cult_chaos_sutra.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 10,
+    "passiveBonus": {
+      "idleExpMultiplier": 0.35,
+      "maxHpFlat": 160,
+      "maxMpFlat": 120,
+      "atkFlat": 15
+    },
+    "effect": {
+      "type": "PASSIVE"
+    }
+  },
+  {
+    "code": "skill_frost_prison",
+    "name": "玄冰镇狱印",
+    "type": "COMBAT",
+    "rarity": "RARE",
+    "description": "凝玄冰为印镇压敌手，冰灵根修士可催发额外威能。",
+    "icon": "icon_skill_frost_prison.png",
+    "mpCost": 26,
+    "cooldown": 2,
+    "damageMultiplier": 2.0,
+    "unlockRealmOrder": 5,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE",
+      "element": "ICE",
+      "rootDamageMultiplier": 1.1,
+      "durationRounds": 2,
+      "attackReduction": 0.2
+    }
+  },
+  {
+    "code": "skill_fire_lotus",
+    "name": "焚天青莲斩",
+    "type": "COMBAT",
+    "rarity": "EPIC",
+    "description": "青莲业火化作斩击，火灵根施展时更易会心。",
+    "icon": "icon_skill_fire_lotus.png",
+    "mpCost": 42,
+    "cooldown": 3,
+    "damageMultiplier": 2.85,
+    "unlockRealmOrder": 7,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE",
+      "element": "FIRE",
+      "bonusCritChance": 0.1,
+      "rootCritMultiplier": 1.65
+    }
+  },
+  {
+    "code": "skill_star_aegis",
+    "name": "周天星斗阵",
+    "type": "COMBAT",
+    "rarity": "LEGENDARY",
+    "description": "引周天星斗结成护阵，兼具护体、减伤与攻势增幅。",
+    "icon": "icon_skill_star_aegis.png",
+    "mpCost": 50,
+    "cooldown": 4,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 10,
+    "targetType": "SELF",
+    "effect": {
+      "type": "SHIELD_AND_DAMAGE_REDUCTION",
+      "shieldMaxHpRatio": 0.22,
+      "damageReduction": 0.45,
+      "durationRounds": 2,
+      "attackBonus": 0.18
     }
   }
 ]

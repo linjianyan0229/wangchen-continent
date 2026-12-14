@@ -48,10 +48,10 @@ class GameDataRegistryTest {
     @Test
     void realConfigurationIsCompleteAndVersionIsStable() {
         Map<String, Object> bundle = registry.bundle();
-        assertThat((JsonNode) bundle.get("realms")).hasSize(7);
-        assertThat((JsonNode) bundle.get("regions")).hasSize(4);
-        assertThat((JsonNode) bundle.get("events")).hasSize(26);
-        assertThat((JsonNode) bundle.get("items")).hasSize(18);
+        assertThat((JsonNode) bundle.get("realms")).hasSize(15);
+        assertThat((JsonNode) bundle.get("regions")).hasSize(9);
+        assertThat((JsonNode) bundle.get("events")).hasSize(42);
+        assertThat((JsonNode) bundle.get("items")).hasSize(43);
         for (String code : java.util.List.of("mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
                 "equip_azure_jade", "equip_ember_orb", "equip_sword_box")) {
             assertThat(registry.require("items", code).path("icon").asText()).isEqualTo("icon_" + code + ".png");
@@ -59,6 +59,55 @@ class GameDataRegistryTest {
         }
         assertThat(bundle.get("versionHash").toString()).matches("[a-f0-9]{64}");
         assertThat(registry.reload()).isEqualTo(bundle.get("versionHash"));
+    }
+
+    @Test
+    void secretRealmPreviewsReferenceTheirOwnKeys() {
+        Map.of("secret_sword_tomb", "token_secret_key",
+                "secret_thunder_palace", "token_key_thunder_palace",
+                "secret_dragon_ruin", "token_key_dragon_ruin",
+                "secret_chaos_gate", "token_key_chaos_gate").forEach((region, key) ->
+                assertThat(registry.require("regions", region).at("/teamUnlockRule/keyItemCode").asText())
+                        .as(region).isEqualTo(key));
+    }
+
+    @Test
+    void onlyStarredHighRealmDropsAreBroadcast() {
+        Map<String, Set<String>> expected = Map.of(
+                "monster_thunder_leopard", Set.of("equip_thunder_spear", "equip_frost_armor",
+                        "token_key_thunder_palace", "book_frost_prison"),
+                "monster_flame_wyrm", Set.of("equip_tribulation_jade", "equip_nine_nether_seal",
+                        "item_substitute_doll", "token_key_dragon_ruin", "book_fire_lotus"),
+                "monster_void_sword_spirit", Set.of("equip_chaos_lotus_lamp", "equip_nine_heavens_sword",
+                        "token_key_chaos_gate", "book_chaos_sutra", "book_star_aegis"));
+        expected.forEach((monster, codes) -> {
+            var announced = new java.util.ArrayList<String>();
+            for (JsonNode drop : registry.require("monsters", monster).path("drops")) {
+                if (drop.path("broadcast").asBoolean()) announced.add(drop.path("itemCode").asText());
+            }
+            assertThat(announced).as(monster).containsExactlyInAnyOrderElementsOf(codes);
+        });
+    }
+
+    @Test
+    void rejectBrokenTribulationsAndSecretKeysBeforePublishing() throws IOException {
+        Object version = registry.bundle().get("versionHash");
+        ArrayNode realms = read("realms");
+        ObjectNode gate = (ObjectNode) realms.get(3).path("tribulation");
+        gate.put("totalWaves", 0);
+        replace("realms", realms);
+        assertThatThrownBy(registry::reload).hasMessageContaining("totalWaves");
+        gate.put("totalWaves", 3);
+        ((ObjectNode) realms.get(3)).put("breakthroughStones", -1);
+        replace("realms", realms);
+        assertThatThrownBy(registry::reload).hasMessageContaining("breakthroughStones");
+        ((ObjectNode) realms.get(3)).put("breakthroughStones", 30);
+        replace("realms", realms);
+        ArrayNode regions = read("regions");
+        ((ObjectNode) regions.get(6).path("teamUnlockRule")).put("keyItemCode", "mat_monster_core");
+        replace("regions", regions);
+        assertThatThrownBy(registry::reload).hasMessageContaining("秘境钥匙");
+        assertThat(registry.bundle().get("versionHash")).isEqualTo(version);
     }
 
     @Test
@@ -91,7 +140,7 @@ class GameDataRegistryTest {
         ((ArrayNode) registry.bundle().get("regions")).removeAll();
 
         assertThat(registry.require("realms", "LIANQI_1").path("order").asInt()).isEqualTo(1);
-        assertThat((JsonNode) registry.bundle().get("regions")).hasSize(4);
+        assertThat((JsonNode) registry.bundle().get("regions")).hasSize(9);
     }
 
     @Test

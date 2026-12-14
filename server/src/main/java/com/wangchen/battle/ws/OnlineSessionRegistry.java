@@ -28,6 +28,16 @@ public class OnlineSessionRegistry {
         dying.remove(playerId);
     }
 
+    /** Send only to already-bound sockets after commit, before their identity is revoked. */
+    public void sendDeathSnapshot(long playerId, Object snapshot) {
+        try {
+            TextMessage frame = encode(WsEnvelope.of("BATTLE_UPDATE", null, snapshot));
+            for (WebSocketSession target : connections(playerId)) send(target, frame);
+        } catch (JsonProcessingException error) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).warn("无法编码陨落终章 playerId={}", playerId, error);
+        }
+    }
+
     void register(WsIdentity identity, WebSocketSession session) {
         session.setTextMessageSizeLimit(GameWebSocketHandler.MAX_TEXT_BYTES);
         WebSocketSession safe = new ConcurrentWebSocketSessionDecorator(session, 10_000, 256 * 1024);

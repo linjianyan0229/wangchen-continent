@@ -144,17 +144,17 @@ class BreakthroughServiceIT {
     }
 
     @Test
-    void failureLosesOnlyTenPercentAndConsumesSelectedPills() throws Exception {
-        jdbc.update("UPDATE players SET realm_code='JINDAN_1',realm_order=7,exp=16000 WHERE id=?", playerId);
+    void failureUsesTierLossAndConsumesSelectedPills() throws Exception {
+        jdbc.update("UPDATE players SET realm_code='DUJIE_1',realm_order=15,exp=999999 WHERE id=?", playerId);
         // Highest realm rejects before consuming anything.
         assertThatThrownBy(() -> logged(() -> service.breakthrough(1))).isInstanceOf(BusinessException.class);
         assertThat(pills()).isEqualTo(1);
-        jdbc.update("UPDATE players SET realm_code='ZHUJI_2',realm_order=6,exp=8000 WHERE id=?", playerId);
+        jdbc.update("UPDATE players SET realm_code='JINDAN_1',realm_order=7,exp=16000,spirit_stones=200 WHERE id=?", playerId);
         random.set(0.99);
         var result = logged(() -> service.breakthrough(1));
         assertThat(result.get("success")).isEqualTo(false);
-        assertThat(result.get("expLost")).isEqualTo(800L);
-        assertThat(balance("exp")).isEqualTo(7200); assertThat(balance("realm_order")).isEqualTo(6);
+        assertThat(result.get("expLost")).isEqualTo(2400L);
+        assertThat(balance("exp")).isEqualTo(13600); assertThat(balance("realm_order")).isEqualTo(7);
         assertThat(balance("hp")).isEqualTo(25); assertThat(pills()).isZero();
         assertThat(audits()).isEqualTo(1);
     }
@@ -177,8 +177,11 @@ class BreakthroughServiceIT {
     }
 
     @Test
-    void activeBattleAndDisabledAccountCannotBreakthrough() {
+    void activeBattleAndDisabledAccountCannotBreakthrough() throws Exception {
+        jdbc.update("UPDATE players SET flags=jsonb_build_object('activeTribulationId','t1') WHERE id=?", playerId);
+        assertThat(logged(service::preview).get("ready")).isEqualTo(false);
         jdbc.update("UPDATE players SET flags=jsonb_build_object('activeBattleId','b1') WHERE id=?", playerId);
+        assertThat(logged(service::preview).get("ready")).isEqualTo(false);
         assertThatThrownBy(() -> logged(() -> service.breakthrough(1))).isInstanceOf(BusinessException.class);
         jdbc.update("UPDATE users SET status=0 WHERE id=?", userId);
         assertThatThrownBy(() -> logged(() -> service.preview())).isInstanceOf(BusinessException.class);

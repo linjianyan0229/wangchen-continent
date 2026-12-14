@@ -1,10 +1,60 @@
 # 像素素材切图清单与定位
 
-依据 `EXECUTION_PLAN.md` 第二节与 `V01_OPTIMIZATION_PLAN.md` Opt-2。
-原图在 `assets/pixel/`，运行时产物在 `web/public/assets/`，浏览器引用前缀为 `/assets/`。
-共 38 份：6 张背景、20 枚图标、9 张完整立绘、3 张头像。
+## v0.2.5 运行时清单
 
-## Opt-2 新增原图与产物
+浏览器通过 `/assets/` 加载 `web/public/assets/` 下的 121 个文件，共 23,727,733 字节。按[扩展计划](V02_OPTIMIZATION_PLAN.md)的统计方式，v0.2 已有 86 份，加上本次 33 张图片为 119 份，再计入落雷的两种视频格式得到 121 份。
+
+| 生成步骤 | 产物 | 数量 |
+| --- | --- | ---: |
+| `slice_pixel_assets.py` | 11 张场景、60 枚图标、12 张立绘、3 张头像、24 张战斗特效 | 110 |
+| `encode_scene_videos.py` | 洞府视频首帧 1 张，3 组场景循环和 2 组特效各有 MP4、WebM 两种格式 | 11 |
+
+### 新增原图和切图位置
+
+用户提供的 7 张 JPEG 原图均为 2720×1530，保存在 `assets/pixel/`。下表按先行后列列出图集内容。图标名均在 `icons/` 下，加 `icon_` 前缀和 `.png` 后缀，例如 `icons/icon_elixir_hp_medium.png`。立绘名在 `actors/` 下，加 `.png` 后缀。
+
+| 原图相对路径 | 产物或格位顺序 | 数量 |
+| --- | --- | ---: |
+| `scenes/scene-thunder-abyss.jpg` | `scenes/scene-thunder-abyss.webp`，落雷绝渊及紫霄雷宫预览 | 1 |
+| `scenes/scene-void-star-sea.jpg` | `scenes/scene-void-star-sea.webp`，太虚星海、赤炎龙墟及混沌仙墟预览 | 1 |
+| `sprites/sprites-v025-monsters-1x3.jpg` | `monster_thunder_leopard`、`monster_flame_wyrm`、`monster_void_sword_spirit` | 3 |
+| `sprites/sprites-v025-elixirs-mats-2x4.jpg` | 首行 `elixir_hp_medium`、`elixir_mp_medium`、`elixir_thunder_ward`、`elixir_yuanying`<br>次行 `elixir_huashen`、`elixir_dujie`、`mat_thunder_wood`、`mat_star_sand` | 8 |
+| `sprites/sprites-v025-equips-items-2x4.jpg` | 首行 `equip_frost_armor`、`equip_thunder_spear`、`equip_tribulation_jade`、`equip_nine_nether_seal`<br>次行 `equip_chaos_lotus_lamp`、`equip_nine_heavens_sword`、`item_lightning_talisman`、`item_substitute_doll` | 8 |
+| `sprites/sprites-v025-skills-keys-2x4.jpg` | 首行 `cult_purple_star`、`cult_chaos_sutra`、`skill_frost_prison`、`skill_fire_lotus`<br>次行 `skill_star_aegis`、`key_thunder_palace`、`key_dragon_ruin`、`key_chaos_gate` | 8 |
+| `sprites/sprites-v025-system-1x4.jpg` | `mat_dragon_marrow`、`recycle_furnace`、`tribulation_cloud`、`escape_ward` | 4 |
+
+场景默认最近邻缩放到 1280×720，编码为无损 WebP。妖兽使用 256×256 透明 PNG，底部居中。新增图标使用 128×128 透明 PNG，四周至少留 6 px 给品阶框。去底从图格外缘开始，只清理与外部连通的背景，保留主体内的浅色细节。旧图标沿用原有回纹框。
+
+### 天劫落雷
+
+原片为 `assets/video/raw/fx-tribulation-lightning.mp4`。运行时在 `web/public/assets/video/` 提供 VP9 WebM（883,017 字节）和 H.264 MP4（897,443 字节）。两者均为 1280×720、18 fps、无音轨，每个文件上限为 1,000,000 字节。`TribulationPanel.vue` 在落雷时以 `screen` 混合模式叠加特效，渡劫成功再播放破境短片。系统减动、游戏减动或省流时停播。
+
+### 重切与验证
+
+在仓库根目录使用已安装 Pillow 的 Python 环境，视频编码和校验还需要 FFmpeg 或 `imageio-ffmpeg`。保留仓库中的旧视频和洞府首帧时，可以只重压落雷。若要重建全部视频和首帧，去掉 `--only fx-tribulation-lightning`。
+
+```powershell
+$python = '.\.local\pixel-venv\Scripts\python.exe'
+& $python scripts/slice_pixel_assets.py
+& $python scripts/encode_scene_videos.py --only fx-tribulation-lightning
+& $python scripts/encode_scene_videos.py --verify-only
+& $python scripts/verify_pixel_assets.py --report .local/v025-assets.json --preview-dir .local/v025-preview
+```
+
+只检查现有产物时可直接执行最后一条命令。报告记录 28 张原图与 121 份成品的 SHA-256，检查图集格位、透明通道、立绘锚点、场景像素、视频规格，以及物品、功法、妖兽和地区的配置引用。`actors-checker.png`、`actors-light.png`、`actors-dark.png` 均包含全部 12 张立绘。2026-12-13 使用 `--output-dir .local/v025-reslice` 独立重切，110 张图片与运行时成品逐字节一致。
+
+生产构建后可另开终端运行 `npm --prefix web run preview -- --port 4185 --strictPort`，再从仓库根目录检查所有公开文件及应用入口。
+
+```powershell
+$env:STATIC_BASE_URL = 'http://127.0.0.1:4185'
+node scripts/verify-static-assets.mjs
+```
+
+## 历史记录 · v0.1 Opt-2
+
+以下保留 `EXECUTION_PLAN.md` 第二节与 `V01_OPTIMIZATION_PLAN.md` Opt-2 的原始切图记录。当时共 38 份，含 6 张背景、20 枚图标、9 张完整立绘、3 张头像。当前版本请使用上方的清单与验证步骤。
+
+### Opt-2 新增原图与产物
 
 | 原图（相对 `assets/pixel/`） | 输入尺寸 | 产物（相对 `web/public/assets/`） | 输出规格 |
 | --- | --- | --- | --- |
@@ -36,7 +86,7 @@
 青石荒野保留 `scene-explore-wild.webp`，其余三区分别绑定竹林、赤炎古道、剑冢背景。
 四区 `exploreStaminaCost` 均为 1，由素材任务统一写入，避免并行覆盖。
 
-## 处理规则与旧素材保护
+### 处理规则与旧素材保护
 
 背景默认 NEAREST 缩放并无损编码；可选择 `--scene-resample lanczos`，验证时须传相同参数。
 图标只紧裁外围深灰边距，保留装饰框和内部底色；角色始终使用 NEAREST 与二值 alpha。
@@ -49,7 +99,7 @@ JPEG 碎点，保留八向相连轮廓与封闭内部暗纹。透明像素隐藏
 脚本只覆盖清单中的命名文件，保留输出目录其他文件；全部原图预检通过后才开始写入。
 缺图会一次列出缺失路径；分辨率错误明确给出实际/预期尺寸并拒绝错位切图。
 
-## 本地重切与校验
+### 本地重切与校验
 
 在仓库根目录用已有 Pillow 环境运行（无需激活或全局安装）：
 
@@ -75,7 +125,7 @@ JPEG 碎点，保留八向相连轮廓与封闭内部暗纹。透明像素隐藏
 复现与失败测试明细分别为 `.local/pixel-opt2/reproducibility.json`、
 `.local/pixel-opt2/failure-tests.json`。
 
-## 前端贴图定位建议
+### 前端贴图定位建议
 
 洞府使用 `/assets/actors/${player.avatarCode}_meditate.png`，加载失败时回退原站姿。
 透明画布已底部居中，可用 `transform: translate(-50%, -100%)` 将底部中点对齐蒲团。

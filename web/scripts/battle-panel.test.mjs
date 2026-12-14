@@ -211,6 +211,38 @@ function harness(t, initial = snapshot()) {
   }
 }
 
+test('Q/W select the chosen recovery tier, combine split stacks and preserve the E slot', t => {
+  const pill = (itemId, itemCode, type, quantity) => ({ itemId, itemCode, useEffect: { type }, quantity })
+  const items = [pill(1, 'elixir_hp_small', 'HEAL', 1), pill(2, 'elixir_mp_small', 'RESTORE_MP', 2),
+    pill(3, 'elixir_hp_medium', 'HEAL', 0), pill(4, 'elixir_hp_medium', 'HEAL', 4),
+    pill(5, 'elixir_mp_medium', 'RESTORE_MP', 5), pill(6, 'elixir_minor_tonic', 'BUFF', 6),
+    pill(7, 'elixir_hp_medium', 'HEAL', 3)]
+  const h = harness(t, snapshot({ items }))
+  const selected = () => Array.from(h.state.pills, item => item?.itemId)
+  assert.deepEqual(selected(), [1, 2, 6])
+  h.state.switchPotion(0, { target: { value: 'elixir_hp_medium' } })
+  h.state.switchPotion(1, { target: { value: 'elixir_mp_medium' } })
+  assert.deepEqual(selected(), [4, 5, 6])
+  assert.equal(h.state.itemStock(h.state.pills[0]), 7)
+  assert.equal(h.state.potionChoices[0].length, 2)
+  assert.equal(h.state.itemReason(h.state.pills[0]), '气血已满')
+  h.publish(snapshot({ revision: 2, player: { hp: 50, mp: 50 }, items: items.filter(item => item.itemId !== 4) }))
+  assert.deepEqual(selected(), [7, 5, 6])
+  assert.equal(h.state.itemReason(h.state.pills[1]), '灵力已满')
+})
+
+test('a fatal tribulation has a distinct ending from a combat death', t => {
+  const deathSummary = { cause: 'TRIBULATION', tribulationName: '六道玄雷劫', wavesSurvived: 1, totalWaves: 6 }
+  const h = harness(t, snapshot({ status: 'DEFEAT', accountDeleted: true, deathSummary }))
+  assert.equal(h.state.showResult, true)
+  assert.equal(h.state.tribulationDeath, true)
+  assert.equal(h.state.resultTitle, '渡劫陨落')
+  assert.match(h.state.resultDescription, /永久删除/)
+  h.publish(snapshot({ revision: 2, status: 'DEFEAT', accountDeleted: true, deathSummary: { cause: 'BATTLE' } }))
+  assert.equal(h.state.tribulationDeath, false)
+  assert.equal(h.state.resultTitle, '道消身陨')
+})
+
 for (const scenario of [
   { name: 'victory', status: 'VICTORY', target: 'enemy', connection: 'closed' },
   { name: 'protected defeat', status: 'DEFEAT', target: 'player', connection: 'closed' },

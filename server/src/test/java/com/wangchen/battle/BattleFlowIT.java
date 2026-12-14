@@ -1013,6 +1013,39 @@ class BattleFlowIT {
         return jdbc.queryForObject("SELECT flags ->> 'exploreRegionCode' FROM players WHERE id = ?", String.class, playerId);
     }
 
+    @Test void higherRealmPotionsCannotBeUsedBeforeTheirRealmRequirement() {
+        long medium = item(playerId, "elixir_hp_medium", 3);
+        jdbc.update("UPDATE players SET realm_order=3,realm_code='LIANQI_3' WHERE id=?", playerId);
+        JsonNode initial = start();
+        assertThat(initial.path("items").findValuesAsText("itemCode")).doesNotContain("elixir_hp_medium");
+        assertRejectedWithoutWrites(initial, request(initial, "USE_ITEM", null, medium));
+        assertThat(quantity(medium)).isEqualTo(3);
+    }
+
+    @Test void mediumPotionsAreAvailableInBattleFromFourthRealm() {
+        long hp = item(playerId, "elixir_hp_medium", 3), mp = item(playerId, "elixir_mp_medium", 3);
+        jdbc.update("UPDATE players SET realm_order=4,realm_code='LIANQI_4',hp=10,mp=1 WHERE id=?", playerId);
+        JsonNode initial = start();
+        for (long id : List.of(hp, mp)) {
+            assertThat(potion(initial, id).required("combatUseLimit").asInt()).isEqualTo(3);
+            assertThat(potion(initial, id).required("combatCooldown").asInt()).isEqualTo(1);
+        }
+        JsonNode healed = act(initial, "USE_ITEM", null, hp);
+        assertThat(healed.path("player").path("hp").asInt()).isGreaterThan(10);
+        JsonNode restored = act(healed, "USE_ITEM", null, mp);
+        assertThat(restored.path("player").path("mp").asInt()).isGreaterThan(1);
+        assertThat(quantity(hp)).isEqualTo(2);
+        assertThat(quantity(mp)).isEqualTo(2);
+    }
+
+    @Test void chaosLampGrantsOnlyFirstRoundShield() {
+        jdbc.update("INSERT INTO player_items(player_id,item_code,category,quantity,status,equip_slot) VALUES(?,'equip_chaos_lotus_lamp','EQUIP',1,'EQUIPPED','ARTIFACT')", playerId);
+        JsonNode initial = start();
+        assertThat(initial.path("player").path("shield").asInt()).isEqualTo((int)Math.round(initial.path("player").path("maxHp").asInt() * .1));
+        JsonNode next = act(initial, "ATTACK", null, null);
+        assertThat(next.path("player").path("shield").asInt()).isZero();
+    }
+
     private JsonNode start() {
         // start() is deliberately not called outside a transaction or without the player row lock.
         return transactions.execute(transaction -> {

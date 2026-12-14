@@ -237,6 +237,7 @@ public class PlayerService {
         result.put("version", player.getVersion());
         result.put("lastOnlineAt", player.getLastOnlineAt());
         result.put("createdAt", player.getCreatedAt());
+        result.put("activeTribulation", player.getFlags() == null ? null : player.getFlags().get("activeTribulation"));
         result.put("items", items(player.getId()));
         result.put("skills", skills(player.getId()));
         result.put("unlockedRegions", unlockedRegions(player));

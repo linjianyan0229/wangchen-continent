@@ -103,10 +103,12 @@ public class IdleService {
         // used to resolve identity and must never supply settlement balances.
         List<PlayerEntity> locked = jdbc.query("""
                 SELECT id, user_id, realm_order, exp, spirit_stones, stamina,
-                       max_stamina, stamina_updated_at, idle_region_code, idle_settled_at
+                       max_stamina, stamina_updated_at, idle_region_code, idle_settled_at, flags->>'activeTribulationId' AS tribulation
                 FROM players WHERE id = ? AND user_id = ? FOR UPDATE
                 """, (rs, row) -> {
             PlayerEntity player = new PlayerEntity();
+            if (rs.getString("tribulation") != null)
+                throw new BusinessException(409, "渡雷劫进行中，请先结束天劫");
             player.setId(rs.getLong("id"));
             player.setUserId(rs.getLong("user_id"));
             player.setRealmOrder(rs.getInt("realm_order"));

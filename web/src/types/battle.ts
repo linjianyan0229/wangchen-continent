@@ -3,7 +3,10 @@ export interface BattlePayload { [key: string]: unknown }
 export type BattleStatus = 'ACTIVE' | 'VICTORY' | 'DEFEAT' | 'FLED' | 'EXPIRED'
 export type BattleActionType = 'ATTACK' | 'CAST_SKILL' | 'USE_ITEM' | 'FLEE'
 export type BattleConnection = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline' | 'unauthenticated' | 'closed' | 'dead'
-export interface DeathSummary { daoName: string; realmName: string; regionName: string; killerName: string; diedAt: string }
+export interface DeathSummary {
+  daoName: string; realmName: string; regionName: string; killerName: string; diedAt: string
+  cause?: 'TRIBULATION'; tribulationName?: string; wavesSurvived?: number; totalWaves?: number
+}
 
 export interface BattleBuff extends BattlePayload {
   code?: string

@@ -713,6 +713,22 @@
         },
         "type": "object"
       },
+      "ItemRecycleRequest": {
+        "properties": {
+          "itemIds": {
+            "description": "1 至 50 个不同的背包装备 ID，均为正整数",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "itemIds"
+        ],
+        "type": "object"
+      },
       "ItemRequest": {
         "properties": {
           "itemId": {
@@ -973,6 +989,9 @@
       },
       "Request": {
         "properties": {
+          "pillCode": {
+            "type": "string"
+          },
           "pillCount": {
             "$ref": "#/components/schemas/JsonNode"
           }
@@ -1298,6 +1317,53 @@
           }
         },
         "type": "object"
+      },
+      "TribulationActionRequest": {
+        "properties": {
+          "actionType": {
+            "enum": [
+              "ENDURE",
+              "TALISMAN",
+              "HEAL",
+              "ABORT"
+            ],
+            "type": "string"
+          },
+          "itemId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "revision": {
+            "description": "当前天劫的 active.revision，服丹同样会改变此值",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sessionId": {
+            "description": "当前天劫的 active.id，用于阻止跨会话重放",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actionType"
+        ],
+        "type": "object"
+      },
+      "TribulationStartRequest": {
+        "properties": {
+          "pillCode": {
+            "type": "string"
+          },
+          "pillCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "wardPillItemId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -1311,7 +1377,7 @@
   "info": {
     "description": "修仙冒险、战斗、天骄榜、聊天与管理接口。先登录，复制 tokenValue 到 Authorize 的 satoken 字段。",
     "title": "望尘大陆 API",
-    "version": "0.2.0"
+    "version": "0.2.5"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1347,7 +1413,7 @@
     },
     "/api/alchemy/exam/start": {
       "post": {
-        "operationId": "start",
+        "operationId": "start_2",
         "responses": {
           "200": {
             "content": {
@@ -1517,7 +1583,7 @@
     },
     "/api/battle/current": {
       "get": {
-        "operationId": "current",
+        "operationId": "current_2",
         "responses": {
           "200": {
             "content": {
@@ -1908,6 +1974,36 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "item-controller"
+        ]
+      }
+    },
+    "/api/item/recycle": {
+      "post": {
+        "operationId": "recycle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemRecycleRequest"
               }
             }
           },
@@ -2469,7 +2565,7 @@
     },
     "/api/player/breakthrough-preview": {
       "get": {
-        "operationId": "preview",
+        "operationId": "preview_1",
         "responses": {
           "200": {
             "content": {
@@ -2534,6 +2630,86 @@
         },
         "tags": [
           "player-controller"
+        ]
+      }
+    },
+    "/api/player/tribulation/action": {
+      "post": {
+        "operationId": "action_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TribulationActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tribulation-controller"
+        ]
+      }
+    },
+    "/api/player/tribulation/current": {
+      "get": {
+        "operationId": "current_1",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tribulation-controller"
+        ]
+      }
+    },
+    "/api/player/tribulation/start": {
+      "post": {
+        "operationId": "start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TribulationStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tribulation-controller"
         ]
       }
     },
@@ -3077,6 +3253,166 @@
         },
         "tags": [
           "skill-controller"
+        ]
+      }
+    },
+    "/api/v1/item/recycle": {
+      "post": {
+        "operationId": "recycleEquipment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemRecycleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "item-controller"
+        ]
+      }
+    },
+    "/api/v1/player/breakthrough": {
+      "post": {
+        "operationId": "breakthrough_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "breakthrough-controller"
+        ]
+      }
+    },
+    "/api/v1/player/breakthrough-preview": {
+      "get": {
+        "operationId": "preview",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "breakthrough-controller"
+        ]
+      }
+    },
+    "/api/v1/player/tribulation/action": {
+      "post": {
+        "operationId": "action",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TribulationActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tribulation-controller"
+        ]
+      }
+    },
+    "/api/v1/player/tribulation/current": {
+      "get": {
+        "operationId": "current",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tribulation-controller"
+        ]
+      }
+    },
+    "/api/v1/player/tribulation/start": {
+      "post": {
+        "operationId": "start_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TribulationStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tribulation-controller"
         ]
       }
     }

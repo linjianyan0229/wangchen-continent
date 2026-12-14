@@ -90,5 +90,143 @@
         "quantity": 2
       }
     ]
+  },
+  {
+    "code": "recipe_hp_medium",
+    "name": "大还丹",
+    "outputItemCode": "elixir_hp_medium",
+    "requiredRealmOrder": 4,
+    "spiritStones": 35,
+    "successPercent": 85,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 2
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_medium",
+    "name": "紫元聚灵丹",
+    "outputItemCode": "elixir_mp_medium",
+    "requiredRealmOrder": 4,
+    "spiritStones": 40,
+    "successPercent": 85,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_thunder_ward",
+    "name": "护心避雷丹",
+    "outputItemCode": "elixir_thunder_ward",
+    "requiredRealmOrder": 4,
+    "spiritStones": 90,
+    "successPercent": 80,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 2
+      }
+    ]
+  },
+  {
+    "code": "recipe_yuanying",
+    "name": "凝婴灵丹",
+    "outputItemCode": "elixir_yuanying",
+    "requiredRealmOrder": 7,
+    "spiritStones": 240,
+    "successPercent": 70,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 3
+      }
+    ]
+  },
+  {
+    "code": "recipe_huashen",
+    "name": "化神天丹",
+    "outputItemCode": "elixir_huashen",
+    "requiredRealmOrder": 10,
+    "spiritStones": 520,
+    "successPercent": 62,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 4
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 3
+      }
+    ]
+  },
+  {
+    "code": "recipe_dujie",
+    "name": "九转渡劫金丹",
+    "outputItemCode": "elixir_dujie",
+    "requiredRealmOrder": 12,
+    "spiritStones": 1200,
+    "successPercent": 55,
+    "critPercent": 6,
+    "materials": [
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 4
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 5
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 5
+      }
+    ]
   }
 ]

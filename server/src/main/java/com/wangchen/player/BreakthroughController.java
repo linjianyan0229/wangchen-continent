@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/player")
+@RequestMapping({"/api/player", "/api/v1/player"})
 public class BreakthroughController {
     private final BreakthroughService service;
     public BreakthroughController(BreakthroughService service) { this.service = service; }
@@ -25,7 +25,8 @@ public class BreakthroughController {
         JsonNode pills = request.pillCount();
         if (pills != null && !pills.isNull() && (!pills.isIntegralNumber() || !pills.canConvertToInt()))
             throw new BusinessException(400, "破境丹数量须为整数");
-        return ApiResponse.ok(service.breakthrough(pills == null || pills.isNull() ? 0 : pills.intValue()));
+        int count = pills == null || pills.isNull() ? 0 : pills.intValue();
+        return ApiResponse.ok(request.pillCode() == null ? service.breakthrough(count) : service.breakthrough(count, request.pillCode()));
     }
-    public record Request(JsonNode pillCount) { }
+    public record Request(JsonNode pillCount, String pillCode) { }
 }

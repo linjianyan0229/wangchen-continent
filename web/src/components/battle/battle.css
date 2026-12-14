@@ -86,6 +86,7 @@
 .battle-skill-slots, .battle-potion-slots { display: grid; gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
 .battle-potion-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .battle-slot-wrap { min-width: 0; }
+.battle-potion-picker { display:block; width:100%; min-width:0; min-height:32px; margin-top:5px; padding:4px; border:1px solid #788664; background:#142f24; color:#f1dfad; font:inherit; font-size:11px; }
 .battle-slot { display: flex; min-width: 0; width: 100%; min-height: 44px; flex-direction: column; gap: 5px; align-items: stretch; padding: 0 0 2px; background: transparent; border: 0; border-radius: 0; color: #e5e6cb; text-align: center; }
 .battle-slot[aria-disabled='true'] { cursor: not-allowed; }.battle-slot[aria-disabled='true'] img { filter: saturate(.3) brightness(.75); }
 .battle-slot[aria-disabled='true'] .battle-slot-art { border-color: #6c7b63; }.battle-slot[aria-disabled='true'] .battle-slot-state { color: #e0c495; }
@@ -118,7 +119,7 @@
 .battle-result-surface { width: min(470px, 100%); max-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; padding: 3px; outline: none; scrollbar-width: thin; }
 .battle-result { width: 100%; text-align: center; padding: 30px 26px; }
 .battle-result.battle-death { color: #e9c9bd; border-color: #ad6252; background: linear-gradient(145deg, #2c1b20, #130f16); box-shadow: 0 0 0 2px #120d12, inset 0 0 0 1px #9e6d59, inset 0 0 0 5px #24141b; }
-.battle-death h2 { color: #e99883; }.battle-death .eyebrow { color: #d9a180; }.battle-death :deep(.corner) { border-color: #af695b; }
+.battle-death h2 { color: #e99883; }.battle-result.battle-death .eyebrow { color: #d9a180; }.battle-death :deep(.corner) { border-color: #af695b; }
 .death-summary { display: grid; gap: 10px; margin: 20px 0; text-align: left; font-size: 12px; line-height: 1.8; }
 .death-summary > div { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 10px; border-bottom: 1px solid #9b655344; padding-bottom: 7px; }.death-summary dt { color: #bfa393; }.death-summary dd { min-width: 0; margin: 0; color: #f0d7c3; overflow-wrap: anywhere; }
 .battle-death .death-incomplete { font-size: 11px; color: #d6b098; text-align: left; padding: 10px; border: 1px solid #86534a; }

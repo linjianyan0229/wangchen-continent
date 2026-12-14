@@ -583,5 +583,316 @@
         }
       ]
     }
+  },
+  {
+    "code": "abyss_thunder_wood",
+    "name": "雷火桃林",
+    "regionCode": "thunder_abyss",
+    "type": "GATHER",
+    "weight": 24,
+    "text": "雷霆劈落，焦木中仍有一截桃木蘊着生机。",
+    "choices": [],
+    "rewards": {
+      "exp": 55,
+      "spiritStones": 12,
+      "items": [
+        {
+          "itemCode": "mat_thunder_wood",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "abyss_lightning_talisman",
+    "name": "避劫符遗",
+    "regionCode": "thunder_abyss",
+    "type": "GATHER",
+    "weight": 12,
+    "text": "石壁夹层藏着一张完好的引雷避劫符。",
+    "choices": [],
+    "rewards": {
+      "exp": 40,
+      "spiritStones": 6,
+      "items": [
+        {
+          "itemCode": "item_lightning_talisman",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "abyss_thunder_leopard",
+    "name": "雷纹玄豹",
+    "regionCode": "thunder_abyss",
+    "type": "COMBAT",
+    "weight": 20,
+    "text": "紫电掠过绝渊，雷纹玄豹挡住前路。",
+    "choices": [],
+    "monsterCode": "monster_thunder_leopard",
+    "minRealmOrder": 7
+  },
+  {
+    "code": "abyss_flame_wyrm",
+    "name": "赤炎蛟蛇",
+    "regionCode": "thunder_abyss",
+    "type": "COMBAT",
+    "weight": 12,
+    "text": "崖底传来蛟吟，赤炎翻涌而上。",
+    "choices": [],
+    "monsterCode": "monster_flame_wyrm",
+    "minRealmOrder": 9
+  },
+  {
+    "code": "abyss_heart_guard",
+    "name": "护心丹匣",
+    "regionCode": "thunder_abyss",
+    "type": "GATHER",
+    "weight": 7,
+    "text": "残破丹匣中尚存一颗护心避雷丹。",
+    "choices": [],
+    "rewards": {
+      "exp": 90,
+      "spiritStones": 15,
+      "items": [
+        {
+          "itemCode": "elixir_thunder_ward",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "abyss_frost_seal",
+    "name": "玄冰古碑",
+    "regionCode": "thunder_abyss",
+    "type": "CHOICE",
+    "weight": 15,
+    "text": "古碑受雷火洗炼，碑后露出几道玄冰镇狱印的残文。",
+    "choices": [
+      {
+        "code": "study_frost",
+        "text": "静心摹录残文",
+        "rewards": {
+          "exp": 100,
+          "spiritStones": 18,
+          "items": [
+            {
+              "itemCode": "book_frost_prison",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "gather_wood",
+        "text": "采下雷击桃木",
+        "rewards": {
+          "exp": 60,
+          "spiritStones": 25,
+          "items": [
+            {
+              "itemCode": "mat_thunder_wood",
+              "quantity": 2
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "code": "star_sea_sand",
+    "name": "星海拾砂",
+    "regionCode": "void_star_sea",
+    "type": "GATHER",
+    "weight": 24,
+    "text": "星辉退潮后，滩上留下细密的太虚星砂。",
+    "choices": [],
+    "rewards": {
+      "exp": 120,
+      "spiritStones": 22,
+      "items": [
+        {
+          "itemCode": "mat_star_sand",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "code": "star_sea_marrow",
+    "name": "蛟髓遗蜕",
+    "regionCode": "void_star_sea",
+    "type": "GATHER",
+    "weight": 10,
+    "text": "古蛟蜕下的骨髓尚未散尽，可收取少许真髓。",
+    "choices": [],
+    "rewards": {
+      "exp": 160,
+      "spiritStones": 30,
+      "items": [
+        {
+          "itemCode": "mat_dragon_marrow",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "star_sea_wyrm",
+    "name": "星海蛟影",
+    "regionCode": "void_star_sea",
+    "type": "COMBAT",
+    "weight": 18,
+    "text": "星河间蛟影翻腾，赤焰映亮整片海面。",
+    "choices": [],
+    "monsterCode": "monster_flame_wyrm",
+    "minRealmOrder": 10
+  },
+  {
+    "code": "star_sea_sword_spirit",
+    "name": "太虚剑灵",
+    "regionCode": "void_star_sea",
+    "type": "COMBAT",
+    "weight": 10,
+    "text": "无主古剑骤然化形，剑气直指来者。",
+    "choices": [],
+    "monsterCode": "monster_void_sword_spirit",
+    "minRealmOrder": 11
+  },
+  {
+    "code": "star_sea_array",
+    "name": "周天阵图",
+    "regionCode": "void_star_sea",
+    "type": "CHOICE",
+    "weight": 14,
+    "text": "浮空石台上刻有周天星斗阵图，阵眼还留有传承。",
+    "choices": [
+      {
+        "code": "copy_array",
+        "text": "拓印阵图带回",
+        "rewards": {
+          "exp": 240,
+          "spiritStones": 40,
+          "items": [
+            {
+              "itemCode": "book_star_aegis",
+              "quantity": 1,
+              "broadcast": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "absorb_stars",
+        "text": "引星辉入体",
+        "rewards": {
+          "exp": 190,
+          "spiritStones": 80,
+          "items": [
+            {
+              "itemCode": "mat_star_sand",
+              "quantity": 3
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "code": "star_sea_chaos_key",
+    "name": "混沌仙门残匣",
+    "regionCode": "void_star_sea",
+    "type": "GATHER",
+    "weight": 5,
+    "text": "古匣在星海中沉浮，匣内封存混沌仙门金钥。",
+    "choices": [],
+    "rewards": {
+      "exp": 280,
+      "spiritStones": 60,
+      "items": [
+        {
+          "itemCode": "token_key_chaos_gate",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "abyss_star_insight",
+    "name": "紫微观星",
+    "regionCode": "thunder_abyss",
+    "type": "GATHER",
+    "weight": 9,
+    "text": "雷云裂开一线星光，你悟得紫微吐纳之理。",
+    "choices": [],
+    "rewards": {
+      "exp": 120,
+      "spiritStones": 30,
+      "items": [
+        {
+          "itemCode": "book_purple_star",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "abyss_lightning_relic",
+    "name": "雷宫遗匣",
+    "regionCode": "thunder_abyss",
+    "type": "GATHER",
+    "weight": 5,
+    "text": "雷击古木下露出一枚紫霄玉钥。",
+    "choices": [],
+    "rewards": {
+      "exp": 100,
+      "spiritStones": 30,
+      "items": [
+        {
+          "itemCode": "token_key_thunder_palace",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "star_sea_fire_lotus",
+    "name": "青莲火悟",
+    "regionCode": "void_star_sea",
+    "type": "GATHER",
+    "weight": 8,
+    "text": "星火凝成青莲，残碑记述着焚天一斩。",
+    "choices": [],
+    "rewards": {
+      "exp": 220,
+      "spiritStones": 30,
+      "items": [
+        {
+          "itemCode": "book_fire_lotus",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "star_sea_chaos_insight",
+    "name": "太虚悟道",
+    "regionCode": "void_star_sea",
+    "type": "GATHER",
+    "weight": 4,
+    "text": "混沌星涡映照残经，天道片言渐次清晰。",
+    "choices": [],
+    "rewards": {
+      "exp": 300,
+      "spiritStones": 30,
+      "items": [
+        {
+          "itemCode": "book_chaos_sutra",
+          "quantity": 1
+        }
+      ]
+    }
   }
 ]
