@@ -46,7 +46,7 @@ const equipmentSlots = computed(() => slots.map(slot => ({ ...slot, item: equipp
 const visibleItems = computed(() => items.value.filter(item => matches(item, filter.value)
   && `${name(item)} ${config(item)?.description ?? ''} ${item.itemCode}`.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())))
 const selected = computed(() => items.value.find(item => item.id === selectedId.value))
-const selectedConfig = computed(() => selected.value ? config(selected.value) : undefined)
+const selectedConfig = computed<(ItemData & { usableInBattle?: boolean }) | undefined>(() => selected.value ? config(selected.value) : undefined)
 const currentEquipment = computed(() => {
   const item = selected.value
   return item?.category === 'EQUIP' ? equipped.value.find(entry => itemSlot(entry) === itemSlot(item)) : undefined
@@ -222,7 +222,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
         if (elixirTimer) clearTimeout(elixirTimer)
         elixirVfx.value = frame
         elixirFloatText.value = text
-        elixirTimer = setTimeout(() => { elixirVfx.value = ''; elixirFloatText.value = '' }, 700)
+        elixirTimer = setTimeout(() => { elixirVfx.value = ''; elixirFloatText.value = '' }, 1100)
       }
     }
     needsRefresh.value = true
@@ -271,10 +271,12 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       </section>
     </div>
   </PixelPanel>
-  <div v-if="elixirVfx && elixirFloatText" class="wc-elixir-feedback" :class="{ 'wc-elixir-reduced': reduceMotion }" role="status" aria-live="polite">
-    <img :src="`/assets/vfx/${elixirVfx}.png`" alt="" />
-    <strong>{{ elixirFloatText }}</strong>
-  </div>
+  <Teleport to="body">
+    <div v-if="elixirVfx && elixirFloatText" class="wc-elixir-feedback" :class="{ 'wc-elixir-reduced': reduceMotion }" role="status" aria-live="polite">
+      <img :src="`/assets/vfx/${elixirVfx}.png`" alt="" />
+      <strong>{{ elixirFloatText }}</strong>
+    </div>
+  </Teleport>
   <PixelModal v-if="selected" :title="name(selected)" :dismissible="!busy" @close="selectedId = null">
     <div class="wc-item-detail" :aria-busy="busy">
       <div class="wc-detail-intro"><span class="wc-rarity-frame wc-detail-rarity" :style="rarityStyle(selectedConfig)"><img :src="`/assets/icons/${selectedConfig?.icon ?? 'icon_storage_bag.png'}`" alt="" width="68" height="68" /></span><div><p>{{ selectedConfig?.description ?? '物品资料暂缺，请刷新后查看。' }}</p><p class="wc-detail-meta">{{ category(selected) }} · 持有 {{ selected.quantity }} 件 · {{ status(selected) }}</p><p class="wc-detail-meta">品阶：<b class="wc-rarity-tag" :style="rarityStyle(selectedConfig)">{{ rarityLabel(selectedConfig) }}</b></p></div></div>
@@ -296,7 +298,9 @@ async function act(action: 'use' | 'equip' | 'unequip') {
         <p v-if="useHint(selected, selectedConfig)" class="wc-detail-note">{{ useHint(selected, selectedConfig) }}</p>
         <div class="wc-detail-actions"><PixelButton type="button" tone="gold" :disabled="actionLocked || !!useHint(selected, selectedConfig)" @click="act('use')">{{ busy ? '正在使用…' : selectedConfig?.learnsSkillCode ? '研读 1 本书卷' : '服用 1 颗' }}</PixelButton><RouterLink v-if="selectedConfig?.learnsSkillCode && store.player?.skills.some(skill => skill.skillCode === selectedConfig?.learnsSkillCode)" to="/skills" class="wc-inline-link">前往装配 →</RouterLink></div>
       </template>
-      <p v-else class="wc-detail-note wc-detail-subtitle">{{ selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS' ? '突破境界时，可在突破面板选用此丹。' : selectedConfig?.useEffect?.type === 'ATTACK_BUFF' ? '此药仅用于战斗，请在战局中的丹药栏服用。' : '此物暂不能直接使用，可妥善收存。' }}</p>
+      <p v-else-if="selectedConfig?.usableInTribulation || ['THUNDER_WARD', 'LIGHTNING_TALISMAN', 'SUBSTITUTE_DOLL'].includes(selectedConfig?.useEffect?.type ?? '')" class="wc-detail-note wc-detail-subtitle">此物用于渡雷劫，请在突破渡劫时使用或随身携带生效。</p>
+      <p v-else-if="selectedConfig?.usableInBattle" class="wc-detail-note wc-detail-subtitle">此药仅用于战斗，请在战局中的丹药栏服用。</p>
+      <p v-else class="wc-detail-note wc-detail-subtitle">{{ selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS' ? '突破境界时，可在突破面板选用此丹。' : '此物暂不能直接使用，可妥善收存。' }}</p>
       <RouterLink v-if="selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS'" to="/idle" class="wc-inline-link">前往洞府突破 →</RouterLink>
       <p v-if="notice" class="wc-detail-success" role="status">{{ notice }}</p>
       <div v-if="error || (needsRefresh && !busy)" class="wc-detail-error" role="alert"><p>{{ needsRefresh ? '操作已完成，资料同步失败。请刷新角色后继续。' : error }}</p><button type="button" class="wc-inline-button" :disabled="busy" @click="run(refresh)">{{ busy ? '正在同步…' : '刷新角色' }}</button></div>
