@@ -142,6 +142,47 @@ class ItemServiceIT {
     }
 
     @Test
+    void permanentElixirsRespectTheLifetimeCapAndSurviveStatRecalculation() {
+        jdbc.update("UPDATE players SET realm_code='LIANQI_4', realm_order=4 WHERE id=?", playerId);
+        long pills = item("elixir_perm_atk", 11);
+        for (int i = 0; i < 10; i++) asUser(() -> service.use(pills));
+        int baseAttack = data.require("realms", "LIANQI_4").path("baseStats").path("atk").asInt();
+        assertThat(player().get("atk")).isEqualTo(baseAttack + 40);
+        assertThat(jdbc.queryForObject("SELECT used_count FROM player_elixir_usage WHERE player_id=? AND item_code='elixir_perm_atk'",
+                Integer.class, playerId)).isEqualTo(10);
+        assertThat(row(pills).get("quantity")).isEqualTo(1);
+        assertThatThrownBy(() -> asUser(() -> service.use(pills))).isInstanceOf(BusinessException.class)
+                .hasMessageContaining("终生服用上限");
+        assertThat(row(pills).get("quantity")).isEqualTo(1);
+
+        long sword = item("equip_jade_sword", 1);
+        asUser(() -> service.equip(sword));
+        asUser(() -> service.unequip(sword));
+        assertThat(player().get("atk")).isEqualTo(baseAttack + 40);
+    }
+
+    @Test
+    void permanentHpElixirRaisesTheMaximumAndCurrentVitalAndReturnsUsage() {
+        jdbc.update("UPDATE players SET realm_code='LIANQI_2', realm_order=2 WHERE id=?", playerId);
+        long pill = item("elixir_perm_hp", 1);
+        Map<String, Object> result = asUser(() -> service.use(pill));
+        int expectedMaximum = data.require("realms", "LIANQI_2").path("baseStats").path("maxHp").asInt() + 18;
+        assertThat(player()).containsEntry("max_hp", expectedMaximum).containsEntry("hp", 28);
+        assertThat(result).containsEntry("elixirUsage", Map.of("elixir_perm_hp", 1, "elixir_perm_mp", 0,
+                "elixir_perm_atk", 0, "elixir_perm_def", 0, "elixir_perm_spd", 0));
+    }
+
+    @Test
+    void permanentElixirUsageIsRemovedByPlayerDeletion() {
+        jdbc.update("INSERT INTO player_elixir_usage(player_id,item_code,used_count) VALUES (?,'elixir_perm_hp',3)", playerId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM player_elixir_usage WHERE player_id=?", Integer.class, playerId))
+                .isEqualTo(1);
+        jdbc.update("DELETE FROM players WHERE id=?", playerId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM player_elixir_usage WHERE player_id=?", Integer.class, playerId))
+                .isZero();
+    }
+
+    @Test
     void concurrentConsumptionOfTheLastPotionHasOneWinner() throws Exception {
         long potion = item("elixir_hp_small", 1);
         assertThat(race(() -> status(() -> service.use(potion)))).containsExactlyInAnyOrder(200, 404);

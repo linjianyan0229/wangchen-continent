@@ -50,8 +50,8 @@ class GameDataRegistryTest {
         Map<String, Object> bundle = registry.bundle();
         assertThat((JsonNode) bundle.get("realms")).hasSize(15);
         assertThat((JsonNode) bundle.get("regions")).hasSize(9);
-        assertThat((JsonNode) bundle.get("events")).hasSize(42);
-        assertThat((JsonNode) bundle.get("items")).hasSize(43);
+        assertThat((JsonNode) bundle.get("events")).hasSize(54);
+        assertThat((JsonNode) bundle.get("items")).hasSize(51);
         for (String code : java.util.List.of("mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
                 "equip_azure_jade", "equip_ember_orb", "equip_sword_box")) {
             assertThat(registry.require("items", code).path("icon").asText()).isEqualTo("icon_" + code + ".png");

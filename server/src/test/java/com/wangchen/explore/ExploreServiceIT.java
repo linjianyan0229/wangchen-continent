@@ -227,6 +227,47 @@ class ExploreServiceIT {
     }
 
     @Test
+    void storyFlagsGateAndRetireTheBrokenSwordChapters() throws Exception {
+        only("v026_broken_sword_1");
+        asUser(() -> service.step(null));
+        Map<String, Object> first = asUser(() -> service.choice("v026_broken_sword_1", "meet_sword"));
+        assertThat(first.get("outcomeText")).isNotNull();
+        JsonNode flags = mapper.readTree(jdbc.queryForObject("SELECT flags::text FROM players WHERE id=?", String.class, playerId));
+        assertThat(flags.path("storyFlags").path("story_sword_1").asBoolean()).isTrue();
+        int staminaAfterChapter = (int) player().get("stamina");
+        assertThatThrownBy(() -> asUser(() -> service.step(null))).isInstanceOf(BusinessException.class)
+                .hasMessageContaining("暂无可用探索事件");
+        assertThat(player().get("stamina")).isEqualTo(staminaAfterChapter);
+
+        jdbc.update("UPDATE players SET idle_region_code='mist_bamboo', realm_order=3, realm_code='LIANQI_3' WHERE id=?", playerId);
+        only("v026_broken_sword_2");
+        asUser(() -> service.step(null));
+        asUser(() -> service.choice("v026_broken_sword_2", "study_marks"));
+        flags = mapper.readTree(jdbc.queryForObject("SELECT flags::text FROM players WHERE id=?", String.class, playerId));
+        assertThat(flags.path("storyFlags").path("story_sword_2").asBoolean()).isTrue();
+    }
+
+    @Test
+    void paidChoiceRejectsInsufficientStonesThenAtomicallyChargesAndAwards() {
+        only("v026_merchant_wilderness");
+        Map<String, Object> opened = asUser(() -> service.step(null));
+        JsonNode pending = (JsonNode) opened.get("pendingEvent");
+        assertThatThrownBy(() -> asUser(() -> service.choice("v026_merchant_wilderness", "buy_secret_box")))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("灵石不足");
+        assertThat(asUser(service::regions).get("pendingEvent")).isEqualTo(pending);
+        assertThat(count("player_items")).isZero();
+        assertThat(count("economy_logs")).isZero();
+
+        jdbc.update("UPDATE players SET spirit_stones=30 WHERE id=?", playerId);
+        Map<String, Object> result = asUser(() -> service.choice("v026_merchant_wilderness", "buy_secret_box"));
+        assertThat(result.get("outcomeText")).isNotNull();
+        assertThat(player().get("spirit_stones")).isEqualTo(5L);
+        assertThat(count("player_items")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT delta_stones FROM economy_logs WHERE player_id=?",
+                Long.class, playerId)).isEqualTo(-25L);
+    }
+
+    @Test
     void insufficientStaminaAndCombatOnlyPoolLeaveEveryValueUnchanged() throws Exception {
         only("wild_herb_patch");
         jdbc.update("UPDATE players SET stamina = 0, stamina_updated_at = ? WHERE id = ?",

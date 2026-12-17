@@ -210,11 +210,26 @@ public class GameDataRegistry {
             if (item.has("breakthroughBonus")) ratio(item, "breakthroughBonus");
             JsonNode effect = item.path("useEffect");
             if (effect.has("shieldMaxHpRatio")) ratio(effect, "shieldMaxHpRatio");
+            if ("PERMANENT_STAT".equals(effect.path("type").asText())) {
+                positiveInt(effect, "maxUseCount");
+                JsonNode bonuses = effect.path("stats");
+                check(bonuses.isObject() && bonuses.size() == 1, "永久属性丹须提升一个属性");
+                bonuses.fieldNames().forEachRemaining(field -> {
+                    check(Set.of("maxHp", "maxMp", "atk", "def", "spd").contains(field), "无效永久丹药属性 " + field);
+                    positiveInt(bonuses, field);
+                });
+            }
+            if ("SPD_BUFF".equals(effect.path("type").asText())) {
+                ratio(effect, "spdBonusRatio"); positiveInt(effect, "durationRounds");
+            }
+            if ("BERSERK_BUFF".equals(effect.path("type").asText())) {
+                ratio(effect, "attackBonus"); ratio(effect, "critBonus"); positiveInt(effect, "durationRounds");
+            }
             if ("THUNDER_WARD".equals(effect.path("type").asText())) ratio(effect, "value");
             if (item.path("usableInBattle").booleanValue()) {
                 positiveInt(item, "combatUseLimit");
                 nonnegativeInt(item, "combatCooldown");
-                battleEffect(effect, Set.of("HEAL", "RESTORE_MP", "ATTACK_BUFF"));
+                battleEffect(effect, Set.of("HEAL", "RESTORE_MP", "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF"));
             }
             if (effect.isObject() && Set.of("HEAL", "RESTORE_MP").contains(effect.path("type").asText())) {
                 nonnegativeInt(effect, "flatAmount");
@@ -250,6 +265,10 @@ public class GameDataRegistry {
             positiveInt(event, "weight");
             text(event, "text");
             if (event.has("monsterCode")) reference(indexes, "monsters", text(event, "monsterCode"));
+            for (String field : List.of("npcCode", "npcName", "npcTitle", "npcPortrait", "storyLine", "requiredStoryFlag", "setsStoryFlag"))
+                if (event.has(field)) text(event, field);
+            if (event.has("storyChapter")) positiveInt(event, "storyChapter");
+            if (event.has("onceOnly")) check(event.path("onceOnly").isBoolean(), "onceOnly 必须为布尔值");
             if ("COMBAT".equals(event.path("type").asText())) text(event, "monsterCode");
             if ("CHOICE".equals(event.path("type").asText())) {
                 JsonNode choices = event.path("choices");
@@ -258,6 +277,8 @@ public class GameDataRegistry {
                 for (JsonNode choice : choices) {
                     check(choicesSeen.add(text(choice, "code")), "奇遇选项 code 不能重复");
                     text(choice, "text");
+                    if (choice.has("outcomeText")) text(choice, "outcomeText");
+                    if (choice.has("costStones")) nonnegativeLong(choice, "costStones");
                     rewards(indexes, choice.path("rewards"));
                     if (choice.has("monsterCode")) reference(indexes, "monsters", text(choice, "monsterCode"));
                 }
@@ -292,6 +313,8 @@ public class GameDataRegistry {
                 ratio(effect, "value");
                 positiveInt(effect, "durationRounds");
             }
+            case "SPD_BUFF" -> { ratio(effect, "spdBonusRatio"); positiveInt(effect, "durationRounds"); }
+            case "BERSERK_BUFF" -> { ratio(effect, "attackBonus"); ratio(effect, "critBonus"); positiveInt(effect, "durationRounds"); }
             default -> { /* DAMAGE uses the enclosing skill damageMultiplier. */ }
         }
         if (effect.has("flatAmount")) nonnegativeInt(effect, "flatAmount");
@@ -350,6 +373,11 @@ public class GameDataRegistry {
     private static void nonnegative(JsonNode row, String field) {
         JsonNode value = row.path(field);
         check(value.isNumber() && Double.isFinite(value.doubleValue()) && value.doubleValue() >= 0, "无效非负数 " + field);
+    }
+
+    private static void nonnegativeLong(JsonNode row, String field) {
+        JsonNode value = row.path(field);
+        check(value.isIntegralNumber() && value.canConvertToLong() && value.longValue() >= 0, "无效非负 long " + field);
     }
 
     private static void positiveInt(JsonNode row, String field) {

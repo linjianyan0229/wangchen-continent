@@ -48,6 +48,13 @@ public class PlayerStatCalculator {
                 add(values, field, affix.path("value").longValue());
             }
         }
+        var elixirUsage = jdbc.query("SELECT item_code, used_count FROM player_elixir_usage WHERE player_id = ?",
+                (rs, row) -> Map.entry(rs.getString("item_code"), rs.getInt("used_count")), playerId);
+        for (var usage : elixirUsage) {
+            JsonNode stats = configuration.require("items", usage.getKey()).path("useEffect").path("stats");
+            stats.fields().forEachRemaining(field -> add(values, field.getKey(),
+                    Math.multiplyExact(field.getValue().longValue(), usage.getValue())));
+        }
         List<String> main = jdbc.query("SELECT skill_code FROM player_skills WHERE player_id = ? AND is_main_cultivation",
                 (rs, row) -> rs.getString("skill_code"), playerId);
         if (!main.isEmpty()) {

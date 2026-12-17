@@ -57,7 +57,7 @@ public final class BattleEngine {
             playerTurn(state, action); enemyTurn(state, monster);
             finishRound(state, player, enemy, round); return;
         }
-        int playerSpd = player.path("spd").asInt(), enemySpd = enemy.path("spd").asInt();
+        int playerSpd = effectiveSpd(player), enemySpd = effectiveSpd(enemy);
         if ("FLEE".equals(action.path("actionType").asText())
                 && roll.random() < BattleRoll.fleeChance(baseFleeChance, playerSpd, enemySpd)) {
             event(state, player, player, "FLEE", "FLEE", "逃跑").put("fleeSuccess", true);
@@ -152,7 +152,7 @@ public final class BattleEngine {
                 event.put("restoreMp", target.path("mp").asInt() - previous);
                 log(state, "服用【" + name + "】，恢复灵力 +" + (target.path("mp").asInt() - previous));
             }
-            case "ATTACK_BUFF", "DEFENSE_BUFF", "SHIELD_AND_DAMAGE_REDUCTION" -> {
+            case "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF", "SHIELD_AND_DAMAGE_REDUCTION" -> {
                 event.put("buffCode", code);
                 buff(state, target, effect, rankPercent, code, name); log(state, target.path("name").asText() + "获得【" + name + "】加持。");
             }
@@ -169,6 +169,8 @@ public final class BattleEngine {
         buff.put("damageReduction", effect.path("damageReduction").asDouble());
         buff.put("attackBonus", effect.has("attackBonus") ? effect.path("attackBonus").asDouble()
                 : "ATTACK_BUFF".equals(effect.path("type").asText()) ? effect.path("value").asDouble() : 0);
+        buff.put("spdBonusRatio", effect.path("spdBonusRatio").asDouble());
+        buff.put("critBonus", effect.path("critBonus").asDouble());
         buff.put("attackReduction", effect.path("attackReduction").asDouble());
         int shielding = "ICE".equals(target.path("spiritRoot").asText()) ? 112 : 100;
         buff.put("shield", scaled(target.path("maxHp").asDouble() * effect.path("shieldMaxHpRatio").asDouble(),
@@ -183,14 +185,15 @@ public final class BattleEngine {
     private void hit(ObjectNode state, ObjectNode actor, ObjectNode target, double multiplier, String kind, String code,
                      String name, JsonNode effect) {
         ObjectNode event = event(state, actor, target, kind, code, name);
-        int attackerSpd = actor.path("spd").asInt(), defenderSpd = target.path("spd").asInt();
+        int attackerSpd = effectiveSpd(actor), defenderSpd = effectiveSpd(target);
         if (roll.random() < BattleRoll.dodgeChance(attackerSpd, defenderSpd)) {
             event.put("dodged", true);
             log(state, target.path("name").asText() + "闪避了【" + name + "】。");
             return;
         }
         double bonusCrit = effect == null ? 0 : effect.path("bonusCritChance").asDouble();
-        boolean crit = roll.random() < Math.clamp(BattleRoll.critChance(attackerSpd, defenderSpd) + bonusCrit, 0, .75);
+        for (JsonNode buff : actor.withArray("buffs")) bonusCrit += buff.path("critBonus").asDouble();
+        boolean crit = roll.random() < Math.clamp(BattleRoll.critChance(attackerSpd, defenderSpd) + bonusCrit, 0, .45);
         double critMultiplier = "FIRE".equals(actor.path("spiritRoot").asText()) ? 1.6 : 1.5;
         if (effect != null && effect.path("element").asText().equals(actor.path("spiritRoot").asText()))
             critMultiplier = effect.path("rootCritMultiplier").asDouble(critMultiplier);
@@ -251,6 +254,11 @@ public final class BattleEngine {
     private static void refreshShield(ObjectNode unit) {
         long sum = 0; for (JsonNode b : unit.withArray("buffs")) sum += b.path("shield").asInt();
         unit.put("shield", Math.min(Integer.MAX_VALUE, sum));
+    }
+    static int effectiveSpd(JsonNode unit) {
+        double ratio = 0;
+        for (JsonNode buff : unit.path("buffs")) ratio += buff.path("spdBonusRatio").asDouble();
+        return (int) Math.clamp(Math.round(unit.path("spd").asLong() * (1 + ratio)), 0, Integer.MAX_VALUE);
     }
     private static int recovery(JsonNode effect, int maximum, String field, int rankPercent, int rootPercent) {
         return scaled(effect.path("flatAmount").asDouble() + maximum * effect.path(field).asDouble(), rankPercent, rootPercent);

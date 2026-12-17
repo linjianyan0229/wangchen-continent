@@ -134,7 +134,8 @@ public class ExploreService {
 
         // Select before any mutation so a combat-only/empty pool never charges stamina.
         JsonNode event = selectEvent(table(bundle, "events"), player.regionCode(), player.realmOrder(),
-                bound -> ThreadLocalRandom.current().nextLong(bound), combatEnabled && battles != null);
+                bound -> ThreadLocalRandom.current().nextLong(bound), combatEnabled && battles != null,
+                player.flags().path("storyFlags"));
         ExploreStamina stamina = stamina(player, now);
         int cost = region.path("exploreStaminaCost").asInt();
         if (cost <= 0) throw new IllegalStateException("探索精力消耗配置无效");
@@ -198,6 +199,8 @@ public class ExploreService {
             }
         }
         if (selected == null) throw new BusinessException(400, "该奇遇不存在此选项");
+        long costStones = amount(selected.path("costStones"));
+        if (costStones > player.stones()) throw new BusinessException(409, "灵石不足，无法完成此项抉择");
         // Rewards come from the persisted snapshot, even after a configuration reload.
         Rewards rewards = rewards(selected.path("rewards"));
         Instant now = time.now();
@@ -206,13 +209,23 @@ public class ExploreService {
                 WHERE player_id = ? AND region_code = ? AND pending_event IS NOT NULL
                 """, Timestamp.from(now), player.id(), pending.regionCode());
         if (changed != 1) throw new BusinessException(409, "该奇遇已完成，请勿重复提交");
-        Player updated = grant(player, rewards, now);
+        Player updated = grant(player, rewards, now, costStones);
+        String storyFlag = event.path("setsStoryFlag").asText();
+        if (storyFlag.isBlank() && event.path("onceOnly").asBoolean(false)) storyFlag = event.path("code").asText();
+        if (!storyFlag.isBlank()) {
+            jdbc.update("""
+                    UPDATE players SET flags = jsonb_set(COALESCE(flags, '{}'::jsonb), '{storyFlags}',
+                        COALESCE(flags->'storyFlags', '{}'::jsonb) || jsonb_build_object(?, true), true),
+                        version = version + 1 WHERE id = ?
+                    """, storyFlag, player.id());
+        }
         Map<String, Object> response = state(updated, now, null);
         response.put("type", "CHOICE");
         response.put("eventCode", eventCode);
         response.put("choiceCode", choiceCode);
         response.put("event", event);
         response.put("choice", selected);
+        if (selected.has("outcomeText")) response.put("outcomeText", selected.path("outcomeText").asText());
         response.put("rewards", rewards.payload());
         response.put("exploreCount", pending.exploreCount());
         return response;
@@ -274,6 +287,12 @@ public class ExploreService {
     }
 
     static JsonNode selectEvent(JsonNode events, String regionCode, int realmOrder, LongUnaryOperator random, boolean combatEnabled) {
+        return selectEvent(events, regionCode, realmOrder, random, combatEnabled,
+                com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode());
+    }
+
+    static JsonNode selectEvent(JsonNode events, String regionCode, int realmOrder, LongUnaryOperator random,
+                                boolean combatEnabled, JsonNode storyFlags) {
         List<JsonNode> eligible = new ArrayList<>();
         long total = 0;
         for (JsonNode event : events) {
@@ -281,6 +300,13 @@ public class ExploreService {
                     || event.path("minRealmOrder").asInt(1) > realmOrder
                     || !(AVAILABLE_TYPES.contains(event.path("type").asText())
                         || (combatEnabled && "COMBAT".equals(event.path("type").asText())))) continue;
+            String requiredFlag = event.path("requiredStoryFlag").asText();
+            if (!requiredFlag.isBlank() && !hasStoryFlag(storyFlags, requiredFlag)) continue;
+            if (event.path("onceOnly").asBoolean(false)) {
+                String completedFlag = event.path("setsStoryFlag").asText(event.path("code").asText());
+                if (completedFlag.isBlank()) completedFlag = event.path("code").asText();
+                if (hasStoryFlag(storyFlags, completedFlag)) continue;
+            }
             long weight = event.path("weight").asLong();
             if (weight <= 0) continue;
             total = Math.addExact(total, weight);
@@ -296,6 +322,16 @@ public class ExploreService {
             if (ticket < 0) return event;
         }
         throw new IllegalStateException("无法选择探索事件");
+    }
+
+    private static boolean hasStoryFlag(JsonNode flags, String code) {
+        if (flags == null || flags.isMissingNode() || flags.isNull() || code == null || code.isBlank()) return false;
+        if (flags.isArray()) {
+            for (JsonNode flag : flags) if (code.equals(flag.asText())) return true;
+            return false;
+        }
+        JsonNode value = flags.path(code);
+        return value.asBoolean(false) || "true".equalsIgnoreCase(value.asText());
     }
 
     private Rewards rewards(JsonNode config) {
@@ -318,8 +354,13 @@ public class ExploreService {
     }
 
     private Player grant(Player player, Rewards rewards, Instant now) {
+        return grant(player, rewards, now, 0);
+    }
+
+    private Player grant(Player player, Rewards rewards, Instant now, long costStones) {
+        if (costStones < 0 || costStones > player.stones()) throw new BusinessException(409, "灵石不足，无法完成此项抉择");
         long exp = Math.addExact(player.exp(), rewards.exp());
-        long stones = Math.addExact(player.stones(), rewards.stones());
+        long stones = Math.addExact(player.stones() - costStones, rewards.stones());
         jdbc.update("""
                 UPDATE players SET exp = ?, spirit_stones = ?, version = version + 1 WHERE id = ?
                 """, exp, stones, player.id());
@@ -334,7 +375,7 @@ public class ExploreService {
         jdbc.update("""
                 INSERT INTO economy_logs (player_id, source_type, delta_stones, item_changes, created_at)
                 VALUES (?, 'EXPLORE', ?, CAST(? AS jsonb), ?)
-                """, player.id(), rewards.stones(), json(rewards.itemChanges()), Timestamp.from(now));
+                """, player.id(), rewards.stones() - costStones, json(rewards.itemChanges()), Timestamp.from(now));
         return new Player(player.id(), player.realmOrder(), player.regionCode(), exp, stones, player.stamina(),
                 player.maxStamina(), player.staminaUpdatedAt(), player.flags());
     }

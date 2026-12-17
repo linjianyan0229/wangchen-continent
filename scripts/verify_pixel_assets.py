@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only QA for v0.2.5 assets, flood-fill safety and source-specific details.
+"""Read-only QA for v0.2.6 assets, flood-fill safety and source-specific details.
 
 Run after slice_pixel_assets.py using .local/pixel-venv/Scripts/python.exe.
 --report writes an optional JSON report; --preview-dir writes inspection PNGs.
@@ -241,7 +241,7 @@ def verify_icons_and_scenes(sources: dict[str, Image.Image], output: Path,
                     f"{name}: wrong scene, resampling or non-lossless WebP")
 
 
-def verify_bindings(data_dir: Path, output: Path) -> dict:
+def verify_bindings(data_dir: Path, output: Path, sources: dict[str, Image.Image]) -> dict:
     regions = json.loads((data_dir / "regions.json").read_text(encoding="utf-8"))
     items = json.loads((data_dir / "items.json").read_text(encoding="utf-8"))
     expected_regions = {
@@ -289,7 +289,23 @@ def verify_bindings(data_dir: Path, output: Path) -> dict:
         portrait = f"actors/{code}.png"
         require(portraits.get(code) == portrait, f"{code}: expected portrait {portrait}")
         require((output / portrait).is_file(), f"{code}: missing portrait {portrait}")
-    require(len(slicer.V025_ICONS) == 28 and len(slicer.V025_ACTORS) == 3, "Wrong expansion counts")
+    require(len(slicer.V025_ICONS) == 28 and len(slicer.V025_ACTORS) == 3, "Wrong v0.2.5 expansion counts")
+    require(len(slicer.V026_ICONS) == 8 and len(slicer.V026_NPCS) == 6
+            and len(slicer.V026_VFX_GROUPS) == 5, "Wrong v0.2.6 expansion counts")
+    for atlas_index, atlas in enumerate(("sprites-v026-npcs-a-1x3", "sprites-v026-npcs-b-1x3")):
+        names = slicer.V026_NPCS[atlas_index * 3:(atlas_index + 1) * 3]
+        for index, name in enumerate(names):
+            expected = slicer.expansion_sprite(slicer.grid_cell(sources[f"sprites/{atlas}.jpg"], 1, 3, index), slicer.ACTOR_SIZE, bottom=True)
+            with Image.open(output / "npcs" / f"{name}.png") as actual:
+                require(actual.tobytes() == expected.tobytes(), f"{name}: wrong source atlas cell/alpha")
+    for code, portrait in {
+        "npc_herbalist_lin": "npcs/npc_herbalist_lin.png", "npc_sword_vagrant": "npcs/npc_sword_vagrant.png",
+        "npc_bamboo_maiden": "npcs/npc_bamboo_maiden.png", "npc_market_merchant": "npcs/npc_market_merchant.png",
+        "npc_fire_forger": "npcs/npc_fire_forger.png", "npc_star_astrologer": "npcs/npc_star_astrologer.png",
+    }.items():
+        for event in json.loads((data_dir / "events.json").read_text(encoding="utf-8")):
+            if event.get("npcCode") == code:
+                require(event.get("npcPortrait") == portrait and (output / portrait).is_file(), f"{code}: missing event portrait binding")
     return {"regions": expected_regions, "items": {i["code"]: i["icon"] for i in items},
             "skills": {s["code"]: s["icon"] for s in skills}, "monsters": portraits, "exploreStaminaCost": 1}
 
@@ -397,7 +413,7 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
     actor_checks = verify_source_actors(sources, output)
     meditate_checks = verify_meditating_actors(sources, output)
     verify_icons_and_scenes(sources, output, scene_resample)
-    for source_name, rows, columns, names in slicer.V025_ATLASES:
+    for source_name, rows, columns, names in (*slicer.V025_ATLASES, *slicer.V026_ATLASES):
         for index, name in enumerate(names):
             expected = slicer.expansion_sprite(slicer.grid_cell(sources[source_name], rows, columns, index), slicer.ICON_SIZE)
             with Image.open(output / 'icons' / f'{name}.png') as actual:
@@ -416,7 +432,7 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
             media.verify_video(path)
             files.append({'path': 'video/' + path.name, 'bytes': path.stat().st_size,
                           'size': [1280, 720], 'sha256': sha256(path.read_bytes()).hexdigest()})
-    bindings = verify_bindings(data_dir, output)
+    bindings = verify_bindings(data_dir, output, sources)
     return {"passed": True,
             "counts": {"videos": len(media.LIMITS) * 2, "posters": 1, "scenes": len(slicer.SCENE_NAMES),
                        "icons": len(slicer.ALL_ICONS),
@@ -433,6 +449,7 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
                        "lossless scene pixels", "item and skill icons, monster portraits, region backgrounds and exploration costs"],
             "actor_source_checks": actor_checks, "meditate_source_checks": meditate_checks,
             "vfx_checks": vfx_checks,
+            "counts_by_expansion": {"v025_icons": len(slicer.V025_ICONS), "v026_icons": len(slicer.V026_ICONS), "v026_npcs": len(slicer.V026_NPCS), "vfx_frames": len(slicer.VFX_NAMES)},
             "bindings": bindings, "scene_resample": scene_resample,
             "sources": [{"path": name, "size": list(size),
                          "sha256": sha256((source / name).read_bytes()).hexdigest()}

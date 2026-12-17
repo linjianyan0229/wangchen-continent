@@ -792,5 +792,152 @@
         "weight": 40
       }
     ]
+  },
+  {
+    "code": "elixir_perm_hp",
+    "name": "锻骨血参丹",
+    "category": "ELIXIR",
+    "rarity": "UNCOMMON",
+    "icon": "icon_elixir_perm_hp.png",
+    "description": "炼化药力，永久提升对应属性，单种最多服用 10 颗。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 2,
+    "useEffect": {
+      "type": "PERMANENT_STAT",
+      "stats": {
+        "maxHp": 18
+      },
+      "maxUseCount": 10
+    }
+  },
+  {
+    "code": "elixir_perm_mp",
+    "name": "拓脉聚元丹",
+    "category": "ELIXIR",
+    "rarity": "UNCOMMON",
+    "icon": "icon_elixir_perm_mp.png",
+    "description": "炼化药力，永久提升对应属性，单种最多服用 10 颗。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 2,
+    "useEffect": {
+      "type": "PERMANENT_STAT",
+      "stats": {
+        "maxMp": 15
+      },
+      "maxUseCount": 10
+    }
+  },
+  {
+    "code": "elixir_perm_atk",
+    "name": "庚金淬锋丹",
+    "category": "ELIXIR",
+    "rarity": "RARE",
+    "icon": "icon_elixir_perm_atk.png",
+    "description": "炼化药力，永久提升对应属性，单种最多服用 10 颗。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 4,
+    "useEffect": {
+      "type": "PERMANENT_STAT",
+      "stats": {
+        "atk": 4
+      },
+      "maxUseCount": 10
+    }
+  },
+  {
+    "code": "elixir_perm_def",
+    "name": "厚土金刚丹",
+    "category": "ELIXIR",
+    "rarity": "RARE",
+    "icon": "icon_elixir_perm_def.png",
+    "description": "炼化药力，永久提升对应属性，单种最多服用 10 颗。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 4,
+    "useEffect": {
+      "type": "PERMANENT_STAT",
+      "stats": {
+        "def": 4
+      },
+      "maxUseCount": 10
+    }
+  },
+  {
+    "code": "elixir_perm_spd",
+    "name": "疾风洗髓丹",
+    "category": "ELIXIR",
+    "rarity": "EPIC",
+    "icon": "icon_elixir_perm_spd.png",
+    "description": "炼化药力，永久提升对应属性，单种最多服用 10 颗。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 7,
+    "useEffect": {
+      "type": "PERMANENT_STAT",
+      "stats": {
+        "spd": 3
+      },
+      "maxUseCount": 10
+    }
+  },
+  {
+    "code": "elixir_battle_def",
+    "name": "玄龟护元丹",
+    "category": "ELIXIR",
+    "rarity": "UNCOMMON",
+    "icon": "icon_elixir_battle_def.png",
+    "description": "减伤 25%，持续 2 回合。",
+    "usableInBattle": true,
+    "combatUseLimit": 2,
+    "combatCooldown": 2,
+    "requiredRealmOrder": 1,
+    "useEffect": {
+      "type": "DEFENSE_BUFF",
+      "damageReduction": 0.25,
+      "durationRounds": 2
+    }
+  },
+  {
+    "code": "elixir_battle_spd",
+    "name": "缩地神行丹",
+    "category": "ELIXIR",
+    "rarity": "RARE",
+    "icon": "icon_elixir_battle_spd.png",
+    "description": "身法提升 30%，持续 3 回合。",
+    "usableInBattle": true,
+    "combatUseLimit": 2,
+    "combatCooldown": 2,
+    "requiredRealmOrder": 3,
+    "useEffect": {
+      "type": "SPD_BUFF",
+      "spdBonusRatio": 0.3,
+      "durationRounds": 3
+    }
+  },
+  {
+    "code": "elixir_battle_berserk",
+    "name": "燃血天罡丹",
+    "category": "ELIXIR",
+    "rarity": "EPIC",
+    "icon": "icon_elixir_battle_berserk.png",
+    "description": "攻击提升 30%、暴击率提升 12%，持续 2 回合。",
+    "usableInBattle": true,
+    "combatUseLimit": 1,
+    "combatCooldown": 3,
+    "requiredRealmOrder": 6,
+    "useEffect": {
+      "type": "BERSERK_BUFF",
+      "attackBonus": 0.3,
+      "critBonus": 0.12,
+      "durationRounds": 2
+    }
   }
 ]

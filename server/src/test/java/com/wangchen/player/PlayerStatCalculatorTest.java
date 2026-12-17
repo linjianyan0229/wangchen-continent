@@ -40,7 +40,7 @@ class PlayerStatCalculatorTest {
         var registry = new GameDataRegistry(mapper,resources); registry.initialize();
         var previous = registry.readView();
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        when(jdbc.query(contains("SELECT item_code"), any(RowMapper.class), eq(1L))).thenAnswer(call -> {
+        when(jdbc.query(contains("SELECT item_code, extra_data"), any(RowMapper.class), eq(1L))).thenAnswer(call -> {
             ArrayNode realms = (ArrayNode) mapper.readTree(files.get("classpath:game-data/realms.json"));
             ((ObjectNode) realms.get(0).path("baseStats")).put("atk",19);
             files.put("classpath:game-data/realms.json", mapper.writeValueAsBytes(realms));

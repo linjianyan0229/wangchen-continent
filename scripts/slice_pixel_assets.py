@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Slice the original pixel assets and expansions through v0.2.5.
+"""Slice the original pixel assets and expansions through v0.2.6.
 
 Run from the repository root on Windows (no activation or global install needed)::
 
@@ -98,7 +98,16 @@ V025_ATLASES = (
 )
 V025_ICONS = tuple(n for *_, names in V025_ATLASES for n in names)
 V025_ACTORS = ("monster_thunder_leopard", "monster_flame_wyrm", "monster_void_sword_spirit")
-ALL_ICONS = ICON_NAMES + EXTRA_ICON_NAMES + tuple(n for *_, names in V02_ATLASES for n in names) + V025_ICONS
+V026_ATLASES = (
+    ("sprites/sprites-v026-attr-elixirs-2x4.jpg", 2, 4, tuple("icon_" + n for n in (
+        "elixir_perm_hp", "elixir_perm_mp", "elixir_perm_atk", "elixir_perm_def",
+        "elixir_perm_spd", "elixir_battle_def", "elixir_battle_spd", "elixir_battle_berserk"))),
+)
+V026_NPCS = ("npc_herbalist_lin", "npc_sword_vagrant", "npc_bamboo_maiden",
+            "npc_market_merchant", "npc_fire_forger", "npc_star_astrologer")
+V026_ICONS = tuple(n for *_, names in V026_ATLASES for n in names)
+EXPANSION_ICONS = V025_ICONS + V026_ICONS
+ALL_ICONS = ICON_NAMES + EXTRA_ICON_NAMES + tuple(n for *_, names in V02_ATLASES for n in names) + EXPANSION_ICONS
 ACTOR_NAMES = (
     "actor_cultivator_cyan",
     "actor_cultivator_white",
@@ -113,6 +122,13 @@ ALL_ACTORS = ACTOR_NAMES + MEDITATE_ACTOR_NAMES + V025_ACTORS
 # Reviewed against the JPEG on light/dark/checkered backgrounds. Higher
 # tolerances eat the cyan boots, white cultivator's hair and elder's black robe.
 MEDITATE_TOLERANCE_CAPS = (8, 10, 8)
+V026_VFX_GROUPS = {
+    "vfx-frost-prison-1x4": ("frost_prison_cast", "frost_prison_release", "frost_prison_impact", "frost_prison_end"),
+    "vfx-fire-lotus-1x4": ("fire_lotus_cast", "fire_lotus_release", "fire_lotus_impact", "fire_lotus_end"),
+    "vfx-star-aegis-1x4": ("star_aegis_cast", "star_aegis_release", "star_aegis_impact", "star_aegis_end"),
+    "vfx-v026-monster-skills-1x4": ("leopard_thunder_dash", "wyrm_flame_breath", "sword_spirit_rain", "monster_star_shield"),
+    "vfx-v026-elixir-use-1x4": ("elixir_great_heal", "elixir_great_mana", "elixir_stat_burst", "elixir_iron_ward"),
+}
 VFX_GROUPS = {
     "vfx-sword-qi-1x4": ("sword_qi_cast", "sword_qi_release", "sword_qi_impact", "sword_qi_end"),
     "vfx-thunder-1x4": ("thunder_cast", "thunder_release", "thunder_impact", "thunder_end"),
@@ -121,6 +137,8 @@ VFX_GROUPS = {
     "vfx-monster-skills-1x4": ("wolf_howl_cast", "wolf_claw_slash", "golem_rock_slam", "deer_sword_wave"),
     "vfx-hit-feedback-1x4": ("basic_slash", "hit_spark", "heavy_hit", "flee_smoke"),
 }
+V025_VFX_GROUPS = dict(VFX_GROUPS)
+VFX_GROUPS.update(V026_VFX_GROUPS)
 VFX_NAMES = tuple(f"vfx_{name}" for group in VFX_GROUPS.values() for name in group)
 VFX_SOLID = {"vfx_thunder_release", "vfx_talisman_cast", "vfx_golem_rock_slam", "vfx_flee_smoke"}
 SOURCE_SPECS = tuple(
@@ -130,7 +148,7 @@ SOURCE_SPECS = tuple(
     ("sprites/sprites-actors-2x3.jpg", (2048, 2048)),
     ("sprites/sprites-actors-meditate-1x3.jpg", (1344, 756)),
     ("sprites/sprites-icons-extra-2x2.jpg", (1024, 1024)),
-) + tuple((path, (1344, 756)) for path, *_ in V02_ATLASES) + tuple((f"vfx/{name}.jpg", (1344, 756)) for name in VFX_GROUPS) + tuple((path, (2720, 1530)) for path, *_ in V025_ATLASES) + (("sprites/sprites-v025-monsters-1x3.jpg", (2720, 1530)),)
+) + tuple((path, (1344, 756)) for path, *_ in V02_ATLASES) + tuple((f"vfx/{name}.jpg", (1344, 756)) for name in V025_VFX_GROUPS) + tuple((path, (2720, 1530)) for path, *_ in V025_ATLASES) + (("sprites/sprites-v025-monsters-1x3.jpg", (2720, 1530)),) + tuple((path, (2720, 1530)) for path, *_ in V026_ATLASES) + tuple((f"sprites/{name}.jpg", (2720, 1530)) for name in ("sprites-v026-npcs-a-1x3", "sprites-v026-npcs-b-1x3")) + tuple((f"vfx/{name}.jpg", (2720, 1530)) for name in V026_VFX_GROUPS)
 # The source is logically 2x3, but the wolf's tail extends beyond x=682.
 # Shift only the shared lower-row boundary to x=720, in the empty gap before
 # the golem. This keeps the complete tail without importing it into the golem.
@@ -460,13 +478,14 @@ def expansion_sprite(cell: Image.Image, size: tuple[int, int], *, bottom: bool =
 def asset_specs() -> list[tuple[str, tuple[int, int], bool]]:
     """The complete named output inventory; never glob/delete public assets."""
     specs = [(f"scenes/{name}.webp", SCENE_SIZE, False) for name in SCENE_NAMES]
-    specs += [(f"icons/{name}.png", ICON_SIZE, name in V025_ICONS)
+    specs += [(f"icons/{name}.png", ICON_SIZE, name in EXPANSION_ICONS)
               for name in ALL_ICONS]
     specs += [(f"actors/{name}.png", ACTOR_SIZE, True)
               for name in ALL_ACTORS]
     specs += [(f"actors/{name.replace('actor_', 'avatar_', 1)}.png", AVATAR_SIZE, True)
               for name in ACTOR_NAMES[:3]]
     specs += [(f"vfx/{name}.png", (256, 256), True) for name in VFX_NAMES]
+    specs += [(f"npcs/{name}.png", ACTOR_SIZE, True) for name in V026_NPCS]
     return specs
 
 
@@ -524,7 +543,7 @@ def build_assets(
     extra_icons = sources["sprites/sprites-icons-extra-2x2.jpg"]
     actors = sources["sprites/sprites-actors-2x3.jpg"]
     meditating = sources["sprites/sprites-actors-meditate-1x3.jpg"]
-    for folder in ("scenes", "icons", "actors", "vfx"):
+    for folder in ("scenes", "icons", "actors", "vfx", "npcs"):
         (output_dir / folder).mkdir(parents=True, exist_ok=True)
     outputs: list[tuple[Path, tuple[int, int], bool]] = []
     resample = (
@@ -561,6 +580,19 @@ def build_assets(
             path = output_dir / "icons" / f"{name}.png"
             icon.save(path, optimize=True)
             outputs.append((path, ICON_SIZE, True))
+    for source, rows, columns, names in V026_ATLASES:
+        for index, name in enumerate(names):
+            icon = expansion_sprite(grid_cell(sources[source], rows, columns, index), ICON_SIZE)
+            path = output_dir / "icons" / f"{name}.png"
+            icon.save(path, optimize=True)
+            outputs.append((path, ICON_SIZE, True))
+    for atlas_name, names in (("sprites/sprites-v026-npcs-a-1x3", V026_NPCS[:3]), ("sprites/sprites-v026-npcs-b-1x3", V026_NPCS[3:])):
+        atlas = sources[atlas_name + ".jpg"]
+        for index, name in enumerate(names):
+            npc = expansion_sprite(grid_cell(atlas, 1, 3, index), ACTOR_SIZE, bottom=True)
+            path = output_dir / "npcs" / f"{name}.png"
+            npc.save(path, optimize=True)
+            outputs.append((path, ACTOR_SIZE, True))
     for index, name in enumerate(V025_ACTORS):
         actor = expansion_sprite(grid_cell(sources["sprites/sprites-v025-monsters-1x3.jpg"], 1, 3, index), ACTOR_SIZE, bottom=True)
         path = output_dir / "actors" / f"{name}.png"

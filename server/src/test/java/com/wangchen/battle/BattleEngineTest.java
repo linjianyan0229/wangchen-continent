@@ -609,6 +609,36 @@ class BattleEngineTest {
     }
 
     @Test
+    void speedElixirChangesEffectiveSpeedAndCanTurnTheNextRoundOrder() {
+        player().put("spd", 8);
+        enemy().put("spd", 10);
+        addItem("elixir_battle_spd", 1, 1);
+        step(use(1));
+        assertThat(player().required("buffs").get(0).path("spdBonusRatio").asDouble()).isEqualTo(.30);
+        assertThat(BattleEngine.effectiveSpd(player())).isEqualTo(10);
+
+        step(action("ATTACK"));
+
+        assertThat(logs().get(2)).startsWith("修士使出【普攻】");
+        assertThat(event(0).path("actor").asText()).isEqualTo("player");
+    }
+
+    @Test
+    void berserkElixirAddsItsCritChanceAndAttackBonus() {
+        addItem("elixir_battle_berserk", 1, 1);
+        step(use(1));
+        JsonNode buff = player().required("buffs").get(0);
+        assertThat(buff.path("attackBonus").asDouble()).isEqualTo(.30);
+        assertThat(buff.path("critBonus").asDouble()).isEqualTo(.12);
+
+        when(roll.random()).thenReturn(.5, .21, .5, .5, .5, .5);
+        step(action("ATTACK"));
+
+        assertThat(event(0).path("crit").asBoolean()).isTrue();
+        assertThat(logs().get(2)).contains("会心一击");
+    }
+
+    @Test
     void wolfSpecialExposesItsCodeInsteadOfBeingReportedAsAnOrdinaryAttack() {
         selectMonster("monster_demon_wolf");
         state.put("round", 3);

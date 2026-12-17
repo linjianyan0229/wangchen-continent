@@ -228,5 +228,189 @@
         "quantity": 5
       }
     ]
+  },
+  {
+    "code": "recipe_perm_hp",
+    "name": "锻骨血参丹",
+    "outputItemCode": "elixir_perm_hp",
+    "requiredRealmOrder": 2,
+    "spiritStones": 30,
+    "successPercent": 85,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 2
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_mp",
+    "name": "拓脉聚元丹",
+    "outputItemCode": "elixir_perm_mp",
+    "requiredRealmOrder": 2,
+    "spiritStones": 30,
+    "successPercent": 85,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 2
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_atk",
+    "name": "庚金淬锋丹",
+    "outputItemCode": "elixir_perm_atk",
+    "requiredRealmOrder": 4,
+    "spiritStones": 75,
+    "successPercent": 80,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_def",
+    "name": "厚土金刚丹",
+    "outputItemCode": "elixir_perm_def",
+    "requiredRealmOrder": 4,
+    "spiritStones": 75,
+    "successPercent": 80,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 4
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_spd",
+    "name": "疾风洗髓丹",
+    "outputItemCode": "elixir_perm_spd",
+    "requiredRealmOrder": 7,
+    "spiritStones": 160,
+    "successPercent": 75,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 4
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      }
+    ]
+  },
+  {
+    "code": "recipe_battle_def",
+    "name": "玄龟护元丹",
+    "outputItemCode": "elixir_battle_def",
+    "requiredRealmOrder": 1,
+    "spiritStones": 20,
+    "successPercent": 88,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_battle_spd",
+    "name": "缩地神行丹",
+    "outputItemCode": "elixir_battle_spd",
+    "requiredRealmOrder": 3,
+    "spiritStones": 45,
+    "successPercent": 82,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_battle_berserk",
+    "name": "燃血天罡丹",
+    "outputItemCode": "elixir_battle_berserk",
+    "requiredRealmOrder": 6,
+    "spiritStones": 120,
+    "successPercent": 76,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 1
+      }
+    ]
   }
 ]

@@ -23,7 +23,7 @@ const frames = computed(() => {
   }
   return result
 })
-const special = computed(() => ['CAST', 'RELEASE'].includes(props.playback?.phase ?? '') && ['skill_sword_qi', 'skill_thunder'].includes(props.playback?.event.actionCode ?? ''))
+const special = computed(() => ['CAST', 'RELEASE'].includes(props.playback?.phase ?? '') && ['skill_sword_qi', 'skill_thunder', 'skill_frost_prison', 'skill_fire_lotus', 'skill_star_aegis'].includes(props.playback?.event.actionCode ?? ''))
 </script>
 <template>
   <div class="battle-vfx-layer" :class="{ 'vfx-reduced': playback?.reduced }" aria-hidden="true">
@@ -31,7 +31,7 @@ const special = computed(() => ['CAST', 'RELEASE'].includes(props.playback?.phas
     <span v-if="special" class="vfx-action-name">【{{ playback?.event.actionName }}】</span>
     <img v-for="(frame, index) in frames" :key="playback!.key + '-' + playback!.phase + '-' + index" class="vfx-frame"
       :class="['vfx-' + frame.side, 'phase-' + playback!.phase.toLowerCase(), 'move-' + playback!.move.move, frame.extra,
-        { solid: solidVfx.has(frame.name), reverse: playback!.event.actor === 'enemy' && !['vfx_deer_sword_wave', 'vfx_wolf_claw_slash'].includes(frame.name) }]"
+        { solid: solidVfx.has(frame.name), reverse: playback!.event.actor === 'enemy' && !['vfx_deer_sword_wave', 'vfx_wolf_claw_slash', 'vfx_sword_spirit_rain'].includes(frame.name) }]"
       :style="{ '--origin-x': playback!.event.actor === 'player' ? '24%' : '76%', '--target-x': playback!.event.target === 'player' ? '24%' : '76%' }"
       :src="'/assets/vfx/' + frame.name + '.png'" alt="" />
   </div>

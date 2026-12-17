@@ -70,12 +70,42 @@ public class ItemService {
             JsonNode effect = config.path("useEffect");
             String type = effect.path("type").asText();
             if ("BREAKTHROUGH_RATE_BONUS".equals(type)) throw new BusinessException(400, "破境丹请在突破境界时使用");
-            if (!"HEAL".equals(type) && !"RESTORE_MP".equals(type)) throw new BusinessException(400, "该丹药只能在战斗中使用");
-            ElixirRecovery.apply(player, effect);
-            consume(item, now);
-            jdbc.update("UPDATE players SET hp = ?, mp = ?, version = version + 1 WHERE id = ?",
-                    player.getHp(), player.getMp(), player.getId());
+            Map<String, Integer> statChanges = new java.util.LinkedHashMap<>();
+            if ("PERMANENT_STAT".equals(type)) {
+                JsonNode statConfig = effect.path("stats");
+                if (!statConfig.isObject() || statConfig.size() != 1) throw new IllegalStateException("永久属性丹配置无效");
+                String stat = statConfig.fieldNames().next();
+                int amount = statConfig.path(stat).intValue();
+                int maximum = effect.path("maxUseCount").asInt();
+                if (maximum <= 0) throw new IllegalStateException("永久属性丹上限配置无效");
+                Integer persistedUsage = jdbc.queryForObject("SELECT COALESCE((SELECT used_count FROM player_elixir_usage WHERE player_id=? AND item_code=? FOR UPDATE),0)",
+                        Integer.class, player.getId(), item.code());
+                int used = persistedUsage == null ? 0 : persistedUsage;
+                if (used >= maximum) throw new BusinessException(409, "此种永久属性丹已达终生服用上限");
+                jdbc.update("""
+                        INSERT INTO player_elixir_usage(player_id,item_code,used_count,updated_at) VALUES(?,?,1,?)
+                        ON CONFLICT(player_id,item_code) DO UPDATE SET used_count=player_elixir_usage.used_count+1,updated_at=EXCLUDED.updated_at
+                        """, player.getId(), item.code(), Timestamp.from(now));
+                consume(item, now);
+                if ("maxHp".equals(stat)) player.setHp(Math.addExact(player.getHp(), amount));
+                if ("maxMp".equals(stat)) player.setMp(Math.addExact(player.getMp(), amount));
+                stats.recalculate(player, false);
+                statChanges.put(stat, amount);
+            } else if ("HEAL".equals(type) || "RESTORE_MP".equals(type)) {
+                int hp = player.getHp(), mp = player.getMp();
+                ElixirRecovery.apply(player, effect);
+                consume(item, now);
+                jdbc.update("UPDATE players SET hp = ?, mp = ?, version = version + 1 WHERE id = ?",
+                        player.getHp(), player.getMp(), player.getId());
+                if (player.getHp() != hp) statChanges.put("hp", player.getHp() - hp);
+                if (player.getMp() != mp) statChanges.put("mp", player.getMp() - mp);
+            } else throw new BusinessException(400, "该丹药只能在突破或战斗中使用");
             message = "服用了【" + config.path("name").asText(item.code()) + "】";
+            Map<String, Object> result = new java.util.LinkedHashMap<>();
+            result.put("message", message); result.put("itemCode", item.code()); result.put("useEffect", effect);
+            result.put("statChanges", statChanges); result.put("elixirUsage", elixirUsage(player.getId()));
+            audit(player.getId(), "ITEM_USE", List.of(Map.of("itemId", item.id(), "itemCode", item.code(), "quantity", -1)), now);
+            return result;
         }
         audit(player.getId(), "ITEM_USE", List.of(Map.of(
                 "itemId", item.id(), "itemCode", item.code(), "quantity", -1)), now);
@@ -196,6 +226,14 @@ public class ItemService {
                 """, player.getId(), total, json(changes), Timestamp.from(time.now())));
         return Map.of("recycledCount", items.size(), "spiritStonesGained", total, "spiritStones", balance,
                 "message", "已炼化回收 " + items.size() + " 件法器，获得 " + total + " 灵石。");
+    }
+
+    private Map<String, Integer> elixirUsage(long playerId) {
+        Map<String, Integer> result = new java.util.LinkedHashMap<>();
+        for (String code : List.of("elixir_perm_hp", "elixir_perm_mp", "elixir_perm_atk", "elixir_perm_def", "elixir_perm_spd")) result.put(code, 0);
+        jdbc.query("SELECT item_code,used_count FROM player_elixir_usage WHERE player_id=?",
+                rs -> { result.put(rs.getString("item_code"), rs.getInt("used_count")); }, playerId);
+        return result;
     }
 
     private PlayerEntity lockPlayer() {

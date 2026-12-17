@@ -48,8 +48,11 @@ const expansion = [
   ...expansionIcons.map(name => 'assets/icons/icon_' + name + '.png'),
   ...['thunder_leopard','flame_wyrm','void_sword_spirit'].map(name => 'assets/actors/monster_' + name + '.png'),
   ...['thunder-abyss','void-star-sea'].map(name => 'assets/scenes/scene-' + name + '.webp'),
+  ...['elixir_perm_hp','elixir_perm_mp','elixir_perm_atk','elixir_perm_def','elixir_perm_spd','elixir_battle_def','elixir_battle_spd','elixir_battle_berserk'].map(name => 'assets/icons/icon_' + name + '.png'),
+  ...['frost_prison_cast','frost_prison_release','frost_prison_impact','frost_prison_end','fire_lotus_cast','fire_lotus_release','fire_lotus_impact','fire_lotus_end','star_aegis_cast','star_aegis_release','star_aegis_impact','star_aegis_end','leopard_thunder_dash','wyrm_flame_breath','sword_spirit_rain','monster_star_shield','elixir_great_heal','elixir_great_mana','elixir_stat_burst','elixir_iron_ward'].map(name => 'assets/vfx/vfx_' + name + '.png'),
+  ...['herbalist_lin','sword_vagrant','bamboo_maiden','market_merchant','fire_forger','star_astrologer'].map(name => 'assets/npcs/npc_' + name + '.png'),
 ]
-assert.equal(expansion.length, 33)
+assert.equal(expansion.length, 67)
 for (const path of expansion) assert(paths.includes(path), 'Missing expansion asset: ' + path)
 for (const ext of ['mp4', 'webm']) {
   const path = 'assets/video/fx-tribulation-lightning.' + ext

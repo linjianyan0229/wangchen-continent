@@ -91,7 +91,7 @@ const idleStones = computed(() => Math.floor(elapsed.value * idleStonesRate.valu
 const duration = computed(() => `${Math.floor(elapsed.value / 3600)}时 ${Math.floor(elapsed.value % 3600 / 60)}分 ${elapsed.value % 60}秒`)
 const stamina = computed(() => recoveredStamina(player.value, now.value))
 const recovery = computed(() => stamina.value >= player.value.maxStamina ? '精力充盈' : `${nextStaminaSeconds(player.value, now.value)} 秒后恢复 1 点`)
-interface ExploreResult { type: string; event?: PendingEvent; pendingEvent?: PendingEvent | null; rewards?: { exp: number; spiritStones: number; items: { itemCode: string; quantity: number }[] }; regions?: Region[]; currentRegionCode?: string; battleId?: string; battleState?: unknown }
+interface ExploreResult { type: string; event?: PendingEvent; pendingEvent?: PendingEvent | null; choice?: { code: string; outcomeText?: string }; outcomeText?: string; rewards?: { exp: number; spiritStones: number; items: { itemCode: string; quantity: number }[] }; regions?: Region[]; currentRegionCode?: string; battleId?: string; battleState?: unknown }
 async function handle(task: () => Promise<void>) {
   if (disposed || busy.value || hasPlayerDied()) return
   const epoch = errorEpoch
@@ -129,6 +129,7 @@ function requestRegionsRefresh() {
   flushRegionsRefresh()
 }
 function realmName(order: number) { return data.bundle?.realms.find(r => r.order === order)?.name ?? '更高境界' }
+function npcPortraitSource(path: string) { return path.startsWith('/') ? path : '/assets/' + path.replace(/^assets\//, '') }
 function rewardText(result: ExploreResult) {
   const r = result.rewards
   if (!r) return ''
@@ -164,9 +165,12 @@ async function explore() {
 }
 async function choice(code: string) { await handle(async () => {
   if (!pending.value) return
+  const selected = pending.value.choices.find(option => option.code === code)
   const result = await api<ExploreResult>('/explore/choice', { eventCode: pending.value.eventCode ?? pending.value.code, choiceCode: code })
-  pending.value = null; await store.refresh(); journal.log(`机缘已定。${rewardText(result)}`)
-  celebrate(rewardText(result))
+  const outcome = result.outcomeText ?? result.choice?.outcomeText ?? selected?.outcomeText
+  pending.value = null; await store.refresh()
+  journal.log([outcome ? `结局：${outcome}` : '机缘已定。', rewardText(result)].filter(Boolean).join(' '))
+  celebrate([outcome, rewardText(result)].filter(Boolean).join(' · '))
 }) }
 watch(() => store.player?.realmOrder, (order, previous) => {
   if (order && previous && order !== previous) requestRegionsRefresh()
@@ -218,7 +222,10 @@ onBeforeUnmount(() => { disposed = true; sceneObserver?.disconnect(); regionsReq
   </PixelPanel>
   <AlchemyFurnace v-if="furnaceOpen" @close="furnaceOpen = false" />
   <PixelModal v-if="chooseRegion" title="寻一处灵地" dismissible @close="!busy && (chooseRegion = false)"><p>移步前将自动结算当前修行所得。</p><div class="region-choices"><button v-for="region in regions.filter(r => r.type === 'OPEN_WORLD')" :key="region.code" :disabled="!region.unlocked || actionLocked || region.code === player.idleRegionCode" @click="switchRegion(region)"><strong>{{ region.name }}</strong><small>{{ region.code === player.idleRegionCode ? '正在此地修行' : region.unlocked ? '前往修行' : region.reason }}</small></button></div><p v-if="error" class="error-text" role="alert">{{ error }}</p></PixelModal>
-  <PixelModal v-if="pending" :title="pending.name ?? '山野奇遇'"><div class="encounter-mark">缘</div><p class="encounter-text">{{ pending.text }}</p><div class="choice-options"><PixelButton v-for="option in pending.choices" :key="option.code" :disabled="actionLocked" @click="choice(option.code)">{{ option.text }}</PixelButton></div><p v-if="error" class="error-text" role="alert">{{ error }}</p><small>此番奇遇已记入行囊，重返山海仍可续缘。</small></PixelModal>
+  <PixelModal v-if="pending" :title="pending.name ?? '山野奇遇'"><div class="encounter-layout" :class="{ 'has-npc': pending.npcPortrait }">
+    <aside v-if="pending.npcPortrait" class="encounter-npc"><img :src="npcPortraitSource(pending.npcPortrait)" :alt="pending.npcName ?? '奇遇人物'" /><strong>{{ pending.npcName }}</strong><span>{{ pending.npcTitle }}</span><small v-if="pending.storyLine">山海奇缘<span v-if="pending.storyChapter"> · 第 {{ pending.storyChapter }} 章</span></small></aside>
+    <section class="encounter-story"><div v-if="!pending.npcPortrait" class="encounter-mark">缘</div><p class="encounter-text">{{ pending.text }}</p><div class="choice-options"><PixelButton v-for="option in pending.choices" :key="option.code" class="encounter-choice" :disabled="actionLocked || (option.costStones ?? 0) > (store.player?.spiritStones ?? 0)" @click="choice(option.code)"><span>{{ option.text }}</span><small v-if="(option.costStones ?? 0) > 0" class="choice-cost">消耗 {{ option.costStones }} 灵石</small><small v-if="(option.costStones ?? 0) > (store.player?.spiritStones ?? 0)" class="choice-insufficient">灵石不足</small></PixelButton></div><p v-if="error" class="error-text" role="alert">{{ error }}</p><small>此番奇遇已记入行囊，重返山海仍可续缘。</small></section>
+  </div></PixelModal>
 </div></template>
 <style scoped>
 .scene-stage-canvas { position: absolute; pointer-events: none; }
@@ -233,6 +240,19 @@ onBeforeUnmount(() => { disposed = true; sceneObserver?.disconnect(); regionsReq
 .furnace-entry { position: absolute; z-index: 2; right: 4%; top: 48%; display: grid; justify-items: center; gap: 4px; padding: 6px; color: #ffe29f; border: 1px solid #bd9e62; background: #102923df; font-size: 12px; box-shadow: 0 2px 0 #091e1b; }
 .furnace-entry img { width: clamp(32px, 4vw, 48px); image-rendering: pixelated; }
 .furnace-entry:hover { background: #34504a; }
+.encounter-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+.encounter-layout.has-npc { grid-template-columns:minmax(112px,136px) minmax(0,1fr); gap:16px; }
+.encounter-npc { display:flex; flex-direction:column; align-items:center; gap:5px; padding:8px 7px; border:4px ridge #997448; background:linear-gradient(145deg,#33291d,#d2bd91 48%,#433322); color:#f0ddb2; text-align:center; box-shadow:inset 0 0 0 2px #33271b,0 2px 7px #1d160e88; }
+.encounter-npc img { display:block; width:min(100%,128px); height:136px; object-fit:contain; image-rendering:pixelated; filter:drop-shadow(0 2px 1px #1b2118); }
+.encounter-npc strong { font-size:12px; line-height:1.5; }
+.encounter-npc > span { font-size:10px; line-height:1.5; color:#e2c98f; }
+.encounter-npc small { display:block; margin:0; color:#fff0c4; font-size:9px; line-height:1.5; }
+.encounter-story { min-width:0; }
+.encounter-story > .encounter-text { color:#344838; line-height:2; }
+.encounter-choice { width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:3px 10px; }
+.encounter-choice > span:first-child { min-width:0; flex:1; }
+.encounter-choice .choice-cost,.encounter-choice .choice-insufficient { margin:0; font-size:10px; line-height:1.4; color:#f5dfa4; }
+.encounter-choice .choice-insufficient { flex-basis:100%; color:#ffc2a8; }
 .secret-coming {
   justify-content: flex-start;
   height: auto;
@@ -269,6 +289,16 @@ onBeforeUnmount(() => { disposed = true; sceneObserver?.disconnect(); regionsReq
 .secret-coming > .pixel-button { margin-top: 16px; }
 @media (max-width: 700px) {
   .secret-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width:560px) {
+  .encounter-layout.has-npc { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .encounter-npc { display:grid; grid-template-columns:82px minmax(0,1fr); justify-items:start; align-items:center; column-gap:10px; padding:6px 8px; text-align:left; }
+  .encounter-npc img { grid-row:span 3; width:82px; height:92px; }
+  .encounter-npc strong,.encounter-npc > span,.encounter-npc small { justify-self:start; }
+  .encounter-npc strong { font-size:11px; }
+  .encounter-npc > span { font-size:9px; }
+  .encounter-story > .encounter-text { font-size:12px; line-height:1.8; }
+  .encounter-choice { padding:8px 10px; }
 }
 @media(max-width:420px) { .main-actions > small { white-space: normal; line-height: 1.8; } }
 </style>

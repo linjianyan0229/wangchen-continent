@@ -240,6 +240,7 @@ public class PlayerService {
         result.put("activeTribulation", player.getFlags() == null ? null : player.getFlags().get("activeTribulation"));
         result.put("items", items(player.getId()));
         result.put("skills", skills(player.getId()));
+        result.put("elixirUsage", elixirUsage(player.getId()));
         result.put("unlockedRegions", unlockedRegions(player));
         return result;
     }
@@ -259,6 +260,15 @@ public class PlayerService {
             item.put("updatedAt", rs.getTimestamp("updated_at").toInstant());
             return item;
         }, playerId);
+    }
+
+    private Map<String, Integer> elixirUsage(long playerId) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (String code : List.of("elixir_perm_hp", "elixir_perm_mp", "elixir_perm_atk", "elixir_perm_def", "elixir_perm_spd"))
+            counts.put(code, 0);
+        jdbc.query("SELECT item_code, used_count FROM player_elixir_usage WHERE player_id=?",
+                rs -> { counts.put(rs.getString("item_code"), rs.getInt("used_count")); }, playerId);
+        return counts;
     }
 
     private List<Map<String, Object>> skills(long playerId) {

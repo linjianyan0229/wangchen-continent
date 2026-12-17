@@ -96,7 +96,11 @@
           "items": []
         }
       }
-    ]
+    ],
+    "npcCode": "npc_herbalist_lin",
+    "npcName": "林悬壶",
+    "npcTitle": "青囊老药师",
+    "npcPortrait": "npcs/npc_herbalist_lin.png"
   },
   {
     "code": "wild_sword_whisper",
@@ -221,7 +225,11 @@
       "exp": 52,
       "spiritStones": 6,
       "items": []
-    }
+    },
+    "npcCode": "npc_bamboo_maiden",
+    "npcName": "苏清音",
+    "npcTitle": "竹海琴仙",
+    "npcPortrait": "npcs/npc_bamboo_maiden.png"
   },
   {
     "code": "mist_bamboo_lost_cultivator",
@@ -273,7 +281,11 @@
           ]
         }
       }
-    ]
+    ],
+    "npcCode": "npc_bamboo_maiden",
+    "npcName": "苏清音",
+    "npcTitle": "竹海琴仙",
+    "npcPortrait": "npcs/npc_bamboo_maiden.png"
   },
   {
     "code": "mist_bamboo_golem",
@@ -379,7 +391,11 @@
           ]
         }
       }
-    ]
+    ],
+    "npcCode": "npc_fire_forger",
+    "npcName": "炎无极",
+    "npcTitle": "赤炎铸师",
+    "npcPortrait": "npcs/npc_fire_forger.png"
   },
   {
     "code": "crimson_stone_golem",
@@ -894,5 +910,653 @@
         }
       ]
     }
+  },
+  {
+    "code": "v026_herbalist_remedy",
+    "name": "青囊问药",
+    "regionCode": "wild_bluestone",
+    "type": "CHOICE",
+    "weight": 8,
+    "minRealmOrder": 1,
+    "text": "林悬壶在荒野边采药，药篓中的灵草已有枯萎之象。他请你辨识药性。",
+    "choices": [
+      {
+        "code": "identify_herb",
+        "text": "辨识灵草药性",
+        "outcomeText": "药性已明，林悬壶以锻骨血参丹相赠。",
+        "rewards": {
+          "exp": 24,
+          "spiritStones": 5,
+          "items": [
+            {
+              "itemCode": "elixir_perm_hp",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "dry_herbs",
+        "text": "帮忙晒药",
+        "outcomeText": "药香渐浓，老人赠你一枚拓脉聚元丹。",
+        "rewards": {
+          "exp": 16,
+          "spiritStones": 4,
+          "items": [
+            {
+              "itemCode": "elixir_perm_mp",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "leave_herbs",
+        "text": "采些余草便离去",
+        "outcomeText": "你采下几株百年灵草，留给老人继续配药。",
+        "rewards": {
+          "exp": 12,
+          "spiritStones": 2,
+          "items": [
+            {
+              "itemCode": "mat_spirit_herb",
+              "quantity": 2
+            }
+          ]
+        }
+      }
+    ],
+    "npcCode": "npc_herbalist_lin",
+    "npcName": "林悬壶",
+    "npcTitle": "青囊老药师",
+    "npcPortrait": "npcs/npc_herbalist_lin.png"
+  },
+  {
+    "code": "v026_broken_sword_1",
+    "name": "残剑初逢·上",
+    "regionCode": "wild_bluestone",
+    "type": "CHOICE",
+    "weight": 7,
+    "minRealmOrder": 1,
+    "text": "山道尽头，斗笠剑客以半截古剑横在石阶前。他问你可愿听一段旧事。",
+    "choices": [
+      {
+        "code": "meet_sword",
+        "text": "拔剑接招",
+        "outcomeText": "剑锋相触，沈沧澜收剑一笑。你们约定竹林再会。",
+        "rewards": {
+          "exp": 35,
+          "spiritStones": 18,
+          "items": [
+            {
+              "itemCode": "elixir_battle_def",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "offer_wine",
+        "text": "赠酒听剑",
+        "outcomeText": "一盏薄酒换来一声长吟，残剑中的剑意为你所感。",
+        "rewards": {
+          "exp": 48,
+          "spiritStones": 10,
+          "items": [
+            {
+              "itemCode": "elixir_battle_def",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ],
+    "npcCode": "npc_sword_vagrant",
+    "npcName": "沈沧澜",
+    "npcTitle": "孤峰剑客",
+    "npcPortrait": "npcs/npc_sword_vagrant.png",
+    "storyLine": "story_broken_sword",
+    "storyChapter": 1,
+    "setsStoryFlag": "story_sword_1",
+    "onceOnly": true
+  },
+  {
+    "code": "v026_merchant_wilderness",
+    "name": "山道游商",
+    "regionCode": "wild_bluestone",
+    "type": "CHOICE",
+    "weight": 9,
+    "minRealmOrder": 1,
+    "text": "钱多宝推着货箱赶上山道，笑问你愿不愿用灵石换些稀罕货。",
+    "choices": [
+      {
+        "code": "buy_secret_box",
+        "text": "花 25 灵石买秘药匣",
+        "outcomeText": "匣中丹香馥郁，你得到一枚拓脉聚元丹。",
+        "rewards": {
+          "exp": 5,
+          "spiritStones": 0,
+          "items": [
+            {
+              "itemCode": "elixir_perm_mp",
+              "quantity": 1
+            }
+          ]
+        },
+        "costStones": 25
+      },
+      {
+        "code": "ask_market",
+        "text": "免费打探坊市消息",
+        "outcomeText": "钱多宝将坊市近况娓娓道来，你记下了几处商号。",
+        "rewards": {
+          "exp": 32,
+          "spiritStones": 0,
+          "items": []
+        }
+      },
+      {
+        "code": "trade_spirit",
+        "text": "以旅途消息换灵石",
+        "outcomeText": "你的山路消息帮他避开险处，商贾赠你灵石。",
+        "rewards": {
+          "exp": 8,
+          "spiritStones": 22,
+          "items": []
+        }
+      }
+    ],
+    "npcCode": "npc_market_merchant",
+    "npcName": "钱多宝",
+    "npcTitle": "万宝行商",
+    "npcPortrait": "npcs/npc_market_merchant.png"
+  },
+  {
+    "code": "v026_flute_song",
+    "name": "焦尾琴音",
+    "regionCode": "mist_bamboo",
+    "type": "CHOICE",
+    "weight": 8,
+    "minRealmOrder": 1,
+    "text": "竹海深处琴声如雾，苏清音停弦相邀。琴音里藏着引气法门。",
+    "choices": [
+      {
+        "code": "listen_song",
+        "text": "静听仙曲",
+        "outcomeText": "一曲终了，周天灵息贯通，你获得拓脉聚元丹。",
+        "rewards": {
+          "exp": 72,
+          "spiritStones": 8,
+          "items": [
+            {
+              "itemCode": "elixir_perm_mp",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "give_dew",
+        "text": "赠灵露求护身丹",
+        "outcomeText": "苏清音以竹露调成护元丹，愿你行路平安。",
+        "rewards": {
+          "exp": 18,
+          "spiritStones": 4,
+          "items": [
+            {
+              "itemCode": "elixir_battle_def",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "ask_sword",
+        "text": "问剑竹林旧痕",
+        "outcomeText": "琴仙指向林间剑痕，你参悟片刻后心境清明。",
+        "rewards": {
+          "exp": 48,
+          "spiritStones": 12,
+          "items": []
+        }
+      }
+    ],
+    "npcCode": "npc_bamboo_maiden",
+    "npcName": "苏清音",
+    "npcTitle": "竹海琴仙",
+    "npcPortrait": "npcs/npc_bamboo_maiden.png"
+  },
+  {
+    "code": "v026_broken_sword_2",
+    "name": "残剑竹约·中",
+    "regionCode": "mist_bamboo",
+    "type": "CHOICE",
+    "weight": 7,
+    "minRealmOrder": 1,
+    "text": "沈沧澜在竹影间等候，地上三道剑痕指向北斗。他请你一同复原失传剑势。",
+    "choices": [
+      {
+        "code": "study_marks",
+        "text": "共参竹林剑痕",
+        "outcomeText": "两人合力补全剑势，残剑回响并凝出庚金淬锋丹。",
+        "rewards": {
+          "exp": 65,
+          "spiritStones": 20,
+          "items": [
+            {
+              "itemCode": "elixir_perm_atk",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "trace_stars",
+        "text": "循剑痕辨星位",
+        "outcomeText": "你校准了星位，沈沧澜将庚金淬锋丹赠你。",
+        "rewards": {
+          "exp": 45,
+          "spiritStones": 12,
+          "items": [
+            {
+              "itemCode": "elixir_perm_atk",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ],
+    "npcCode": "npc_sword_vagrant",
+    "npcName": "沈沧澜",
+    "npcTitle": "孤峰剑客",
+    "npcPortrait": "npcs/npc_sword_vagrant.png",
+    "storyLine": "story_broken_sword",
+    "storyChapter": 2,
+    "requiredStoryFlag": "story_sword_1",
+    "setsStoryFlag": "story_sword_2",
+    "onceOnly": true
+  },
+  {
+    "code": "v026_bamboo_teahouse",
+    "name": "雾隐茶寮",
+    "regionCode": "mist_bamboo",
+    "type": "CHOICE",
+    "weight": 8,
+    "minRealmOrder": 1,
+    "text": "林悬壶在雾中搭起茶寮，炉上药汤翻滚。他请你看护炉火或旁听辨药。",
+    "choices": [
+      {
+        "code": "tend_fire",
+        "text": "帮控炉火",
+        "outcomeText": "炉火稳住，药师取出一枚厚土金刚丹答谢。",
+        "rewards": {
+          "exp": 20,
+          "spiritStones": 5,
+          "items": [
+            {
+              "itemCode": "elixir_perm_def",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "study_medicine",
+        "text": "请教药理",
+        "outcomeText": "你学会辨认药性，老人赠下一缕青竹灵露。",
+        "rewards": {
+          "exp": 38,
+          "spiritStones": 5,
+          "items": [
+            {
+              "itemCode": "mat_spirit_dew",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      {
+        "code": "drink_tea",
+        "text": "讨一壶灵茶",
+        "outcomeText": "灵茶入腹，气息舒畅，老人另赠少许盘缠。",
+        "rewards": {
+          "exp": 18,
+          "spiritStones": 18,
+          "items": []
+        }
+      }
+    ],
+    "npcCode": "npc_herbalist_lin",
+    "npcName": "林悬壶",
+    "npcTitle": "青囊老药师",
+    "npcPortrait": "npcs/npc_herbalist_lin.png"
+  },
+  {
+    "code": "v026_fire_forge",
+    "name": "地火铸兵",
+    "regionCode": "crimson_ridge",
+    "type": "CHOICE",
+    "weight": 8,
+    "minRealmOrder": 1,
+    "text": "炎无极正以玄铁淬火，锤声与地火共鸣。他请你引风助铸，或换一枚成品丹。",
+    "choices": [
+      {
+        "code": "fan_forge",
+        "text": "引火助铸",
+        "outcomeText": "火候恰到好处，铸师赠你缩地神行丹与修为。",
+        "rewards": {
+          "exp": 56,
+          "spiritStones": 8,
+          "items": [
+            {
+              "itemCode": "elixir_battle_spd",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "pay_def_pill",
+        "text": "花 40 灵石换属性丹",
+        "outcomeText": "炎无极交给你一枚厚土金刚丹，灵石已当面收下。",
+        "rewards": {
+          "exp": 0,
+          "spiritStones": 0,
+          "items": [
+            {
+              "itemCode": "elixir_perm_def",
+              "quantity": 1
+            }
+          ]
+        },
+        "costStones": 40
+      },
+      {
+        "code": "watch_forge",
+        "text": "观摩炉火",
+        "outcomeText": "你从淬火纹理中领会几分炼器之道。",
+        "rewards": {
+          "exp": 42,
+          "spiritStones": 12,
+          "items": []
+        }
+      }
+    ],
+    "npcCode": "npc_fire_forger",
+    "npcName": "炎无极",
+    "npcTitle": "赤炎铸师",
+    "npcPortrait": "npcs/npc_fire_forger.png"
+  },
+  {
+    "code": "v026_crimson_merchant",
+    "name": "赤岩奇货",
+    "regionCode": "crimson_ridge",
+    "type": "CHOICE",
+    "weight": 8,
+    "minRealmOrder": 1,
+    "text": "钱多宝在赤岩道旁摆出几只旧木匣，称其中藏着古道所得。",
+    "choices": [
+      {
+        "code": "open_red_box",
+        "text": "花 60 灵石开赤炎宝匣",
+        "outcomeText": "木匣开启，内有庚金淬锋丹。",
+        "rewards": {
+          "exp": 10,
+          "spiritStones": 0,
+          "items": [
+            {
+              "itemCode": "elixir_perm_atk",
+              "quantity": 1
+            }
+          ]
+        },
+        "costStones": 60
+      },
+      {
+        "code": "trade_ember",
+        "text": "换取地火赤晶",
+        "outcomeText": "你用旅途所闻换到数枚地火赤晶。",
+        "rewards": {
+          "exp": 22,
+          "spiritStones": 0,
+          "items": [
+            {
+              "itemCode": "mat_earth_ember",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      {
+        "code": "hear_legend",
+        "text": "免费听古道秘闻",
+        "outcomeText": "商贾讲述古道旧事，你从中记下一段修行心得。",
+        "rewards": {
+          "exp": 36,
+          "spiritStones": 14,
+          "items": []
+        }
+      }
+    ],
+    "npcCode": "npc_market_merchant",
+    "npcName": "钱多宝",
+    "npcTitle": "万宝行商",
+    "npcPortrait": "npcs/npc_market_merchant.png"
+  },
+  {
+    "code": "v026_broken_sword_3",
+    "name": "残剑引雷·终",
+    "regionCode": "thunder_abyss",
+    "type": "CHOICE",
+    "weight": 7,
+    "minRealmOrder": 4,
+    "text": "落雷绝渊前，沈沧澜以残剑引动天雷。你们并肩稳住剑势，拼合了失散多年的剑篇。",
+    "choices": [
+      {
+        "code": "face_storm",
+        "text": "同抗绝渊天雷",
+        "outcomeText": "剑篇圆满，雷光散尽后引雷符归你。",
+        "rewards": {
+          "exp": 110,
+          "spiritStones": 40,
+          "items": [
+            {
+              "itemCode": "item_lightning_talisman",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "complete_sword",
+        "text": "合剑定势",
+        "outcomeText": "剑意终得圆满，沈沧澜将雷符交予你。",
+        "rewards": {
+          "exp": 96,
+          "spiritStones": 20,
+          "items": [
+            {
+              "itemCode": "item_lightning_talisman",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ],
+    "npcCode": "npc_sword_vagrant",
+    "npcName": "沈沧澜",
+    "npcTitle": "孤峰剑客",
+    "npcPortrait": "npcs/npc_sword_vagrant.png",
+    "storyLine": "story_broken_sword",
+    "storyChapter": 3,
+    "requiredStoryFlag": "story_sword_2",
+    "setsStoryFlag": "story_sword_3",
+    "onceOnly": true
+  },
+  {
+    "code": "v026_tribulation_oracle",
+    "name": "天劫问卜",
+    "regionCode": "thunder_abyss",
+    "type": "CHOICE",
+    "weight": 8,
+    "minRealmOrder": 4,
+    "text": "玄微子以星盘测算雷云，问你想听吉凶还是亲自参详雷纹。",
+    "choices": [
+      {
+        "code": "ask_fate",
+        "text": "卜算天劫吉凶",
+        "outcomeText": "星盘指向平安之兆，道姑赠你护心避雷丹。",
+        "rewards": {
+          "exp": 28,
+          "spiritStones": 8,
+          "items": [
+            {
+              "itemCode": "elixir_thunder_ward",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "read_thunder",
+        "text": "参悟雷纹",
+        "outcomeText": "雷纹化作身法心得，缩地神行丹随之凝成。",
+        "rewards": {
+          "exp": 92,
+          "spiritStones": 15,
+          "items": [
+            {
+              "itemCode": "elixir_battle_spd",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "ask_method",
+        "text": "请教渡劫要诀",
+        "outcomeText": "你记下应对雷劫的口诀，心中更添沉静。",
+        "rewards": {
+          "exp": 56,
+          "spiritStones": 20,
+          "items": []
+        }
+      }
+    ],
+    "npcCode": "npc_star_astrologer",
+    "npcName": "玄微子",
+    "npcTitle": "星海道姑",
+    "npcPortrait": "npcs/npc_star_astrologer.png"
+  },
+  {
+    "code": "v026_star_chart",
+    "name": "星盘推演",
+    "regionCode": "void_star_sea",
+    "type": "CHOICE",
+    "weight": 8,
+    "minRealmOrder": 10,
+    "text": "玄微子在太虚星海布下星盘，邀你入阵推演一道星轨。",
+    "choices": [
+      {
+        "code": "enter_chart",
+        "text": "凝神入阵",
+        "outcomeText": "星轨归位，疾风洗髓丹在阵心显现。",
+        "rewards": {
+          "exp": 145,
+          "spiritStones": 18,
+          "items": [
+            {
+              "itemCode": "elixir_perm_spd",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "copy_chart",
+        "text": "拓印星图",
+        "outcomeText": "星图化作燃血天罡丹。",
+        "rewards": {
+          "exp": 85,
+          "spiritStones": 12,
+          "items": [
+            {
+              "itemCode": "elixir_battle_berserk",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "gather_sand",
+        "text": "采撷星砂",
+        "outcomeText": "你顺着星轨采集了几粒太虚星砂。",
+        "rewards": {
+          "exp": 52,
+          "spiritStones": 18,
+          "items": [
+            {
+              "itemCode": "mat_star_sand",
+              "quantity": 2
+            }
+          ]
+        }
+      }
+    ],
+    "npcCode": "npc_star_astrologer",
+    "npcName": "玄微子",
+    "npcTitle": "星海道姑",
+    "npcPortrait": "npcs/npc_star_astrologer.png"
+  },
+  {
+    "code": "v026_void_fair",
+    "name": "星海仙市",
+    "regionCode": "void_star_sea",
+    "type": "CHOICE",
+    "weight": 8,
+    "minRealmOrder": 10,
+    "text": "钱多宝与炎无极在星海边合开小市，摊上摆着太古秘匣与奇珍。",
+    "choices": [
+      {
+        "code": "buy_ancient_box",
+        "text": "花 150 灵石购太古秘匣",
+        "outcomeText": "匣开之后古蛟真髓归你，另有燃血天罡丹。",
+        "rewards": {
+          "exp": 15,
+          "spiritStones": 0,
+          "items": [
+            {
+              "itemCode": "mat_dragon_marrow",
+              "quantity": 1
+            }
+          ]
+        },
+        "costStones": 150
+      },
+      {
+        "code": "ask_chaos_gate",
+        "text": "听闻混沌仙墟传说",
+        "outcomeText": "两位前辈谈起仙墟旧闻，你领会了更高境界的门径。",
+        "rewards": {
+          "exp": 180,
+          "spiritStones": 24,
+          "items": []
+        }
+      },
+      {
+        "code": "inspect_hammer",
+        "text": "请铸师鉴看旧器",
+        "outcomeText": "炎无极为旧器添一道火纹，并指点铸造心得。",
+        "rewards": {
+          "exp": 70,
+          "spiritStones": 35,
+          "items": []
+        }
+      }
+    ],
+    "npcCode": "npc_market_merchant",
+    "npcName": "钱多宝",
+    "npcTitle": "万宝行商",
+    "npcPortrait": "npcs/npc_market_merchant.png"
   }
 ]

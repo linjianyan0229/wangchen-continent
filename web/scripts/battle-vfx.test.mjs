@@ -95,10 +95,18 @@ const fixtures = [
   { code: 'ATTACK', move: 'melee', frames: ['', 'basic_slash', 'hit_spark', ''] },
   { code: 'skill_sword_qi', move: 'projectile', frames: ['sword_qi_cast', 'sword_qi_release', 'sword_qi_impact heavy_hit hit_spark', 'sword_qi_end'] },
   { code: 'skill_thunder', move: 'thunder', frames: ['thunder_cast', 'thunder_release', 'thunder_impact heavy_hit', 'thunder_end'] },
+  { code: 'skill_frost_prison', move: 'projectile', frames: ['frost_prison_cast', 'frost_prison_release', 'frost_prison_impact heavy_hit', 'frost_prison_end'] },
+  { code: 'skill_fire_lotus', move: 'projectile', frames: ['fire_lotus_cast', 'fire_lotus_release', 'fire_lotus_impact heavy_hit', 'fire_lotus_end'] },
+  { code: 'skill_star_aegis', move: 'self', frames: ['star_aegis_cast', 'star_aegis_release', 'star_aegis_impact', 'star_aegis_end'] },
   { code: 'skill_qi_shield', move: 'self', frames: ['shield_cast', 'shield_aura', 'shield_aura', ''] },
   { code: 'skill_talisman_heal', move: 'self', frames: ['talisman_cast', 'heal_aura', 'heal_aura', 'heal_aura'] },
-  { code: 'elixir_hp_small', move: 'self', frames: ['heal_aura', 'heal_aura', 'heal_aura', 'heal_aura'] },
-  { code: 'elixir_mp_small', move: 'self', frames: ['mana_aura', 'mana_aura', 'mana_aura', 'mana_aura'] },
+  { code: 'elixir_hp_small', move: 'self', frames: ['elixir_great_heal', 'elixir_great_heal', 'elixir_great_heal', 'elixir_great_heal'] },
+  { code: 'elixir_hp_medium', move: 'self', frames: ['elixir_great_heal', 'elixir_great_heal', 'elixir_great_heal', 'elixir_great_heal'] },
+  { code: 'elixir_mp_small', move: 'self', frames: ['elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana'] },
+  { code: 'elixir_mp_medium', move: 'self', frames: ['elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana'] },
+  { code: 'elixir_battle_def', move: 'self', frames: ['elixir_iron_ward', 'elixir_iron_ward', 'elixir_iron_ward', 'elixir_iron_ward'] },
+  { code: 'elixir_battle_spd', move: 'self', frames: ['elixir_stat_burst', 'elixir_stat_burst', 'elixir_stat_burst', 'elixir_stat_burst'] },
+  { code: 'elixir_battle_berserk', move: 'self', frames: ['elixir_stat_burst', 'elixir_stat_burst', 'elixir_stat_burst', 'elixir_stat_burst'] },
   { code: 'elixir_minor_tonic', move: 'self', frames: ['buff_aura', 'buff_aura', 'buff_aura', 'buff_aura'] },
   { code: 'FLEE', move: 'flee', frames: ['', 'flee_smoke', 'flee_smoke', 'flee_smoke'] },
   { code: 'ENEMY_ATTACK', move: 'melee', enemy: true, frames: ['', 'basic_slash', 'hit_spark', ''] },
@@ -106,6 +114,12 @@ const fixtures = [
   { code: 'stone_fist', move: 'melee', enemy: true, frames: ['', '', 'golem_rock_slam heavy_hit', 'golem_rock_slam'] },
   { code: 'mossy_stone_guard', move: 'self', enemy: true, frames: ['golem_rock_slam', 'shield_aura', 'shield_aura', ''] },
   { code: 'antler_sword_wave', move: 'projectile', enemy: true, frames: ['sword_qi_cast', 'deer_sword_wave', 'sword_qi_impact heavy_hit', 'sword_qi_end'] },
+  { code: 'leopard_thunder_pounce', move: 'melee', enemy: true, frames: ['leopard_thunder_dash', 'leopard_thunder_dash', 'heavy_hit', 'leopard_thunder_dash'] },
+  { code: 'leopard_arc_guard', move: 'self', enemy: true, frames: ['elixir_iron_ward', 'elixir_iron_ward', 'elixir_iron_ward', ''] },
+  { code: 'wyrm_sea_fire', move: 'projectile', enemy: true, frames: ['wyrm_flame_breath', 'wyrm_flame_breath', 'heavy_hit', 'wyrm_flame_breath'] },
+  { code: 'wyrm_scale_mend', move: 'self', enemy: true, frames: ['monster_star_shield', 'elixir_great_heal', 'elixir_great_heal', 'monster_star_shield'] },
+  { code: 'void_sword_rain', move: 'projectile', enemy: true, frames: ['sword_spirit_rain', 'sword_spirit_rain', 'heavy_hit', 'sword_spirit_rain'] },
+  { code: 'void_intent_aegis', move: 'self', enemy: true, frames: ['monster_star_shield', 'monster_star_shield', 'monster_star_shield', 'monster_star_shield'] },
   { code: 'azure_spirit_glow', move: 'self', enemy: true, frames: ['heal_aura', 'shield_aura', 'shield_aura', 'heal_aura'] },
 ]
 let sequence = 0
@@ -151,8 +165,8 @@ async function checkAsset(frame) {
   await assetChecks.get(name)
 }
 
-test('fixture inventory covers exactly all 15 actual mappings', () => {
-  assert.equal(fixtures.length, 15)
+test('fixture inventory covers exactly all 29 actual mappings', () => {
+  assert.equal(fixtures.length, 29)
   assert.deepEqual(Object.keys(choreography.actionVfx).sort(), fixtures.map(entry => entry.code).sort())
 })
 
@@ -222,13 +236,16 @@ test('four solid assets render with normal blend markers; glowing frames retain 
   assert.equal(declaration(styleRule('.vfx-frame.solid'), 'mix-blend-mode').value, 'normal')
 })
 
-test('enemy basic slash reverses; native left-facing wolf claws and deer wave do not', async t => {
+test('enemy art defaults to horizontal mirroring except native left-facing attacks', async t => {
   const h = harness(t)
   for (const [code, name, reverse] of [
     ['ATTACK', 'vfx_basic_slash', false],
     ['ENEMY_ATTACK', 'vfx_basic_slash', true],
     ['blood_howl_pounce', 'vfx_wolf_claw_slash', false],
     ['antler_sword_wave', 'vfx_deer_sword_wave', false],
+    ['void_sword_rain', 'vfx_sword_spirit_rain', false],
+    ['leopard_thunder_pounce', 'vfx_leopard_thunder_dash', true],
+    ['wyrm_sea_fire', 'vfx_wyrm_flame_breath', true],
   ]) {
     const state = playback(code)
     await h.show(state)

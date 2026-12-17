@@ -13,8 +13,16 @@ export const actionVfx: Record<string, Choreography> = {
   skill_thunder: { cast: v('thunder_cast'), release: v('thunder_release'), impact: v('thunder_impact'), end: v('thunder_end'), move: 'thunder', shake: 'heavy' },
   skill_qi_shield: { cast: v('shield_cast'), release: v('shield_aura'), move: 'self', shake: 'none' },
   skill_talisman_heal: { cast: v('talisman_cast'), release: v('heal_aura'), end: v('heal_aura'), move: 'self', shake: 'none' },
-  elixir_hp_small: { cast: v('heal_aura'), release: v('heal_aura'), end: v('heal_aura'), move: 'self', shake: 'none' },
-  elixir_mp_small: { cast: v('mana_aura'), release: v('mana_aura'), end: v('mana_aura'), move: 'self', shake: 'none' },
+  skill_frost_prison: { cast: v('frost_prison_cast'), release: v('frost_prison_release'), impact: v('frost_prison_impact'), end: v('frost_prison_end'), move: 'projectile', shake: 'medium' },
+  skill_fire_lotus: { cast: v('fire_lotus_cast'), release: v('fire_lotus_release'), impact: v('fire_lotus_impact'), end: v('fire_lotus_end'), move: 'projectile', shake: 'heavy' },
+  skill_star_aegis: { cast: v('star_aegis_cast'), release: v('star_aegis_release'), impact: v('star_aegis_impact'), end: v('star_aegis_end'), move: 'self', shake: 'light' },
+  elixir_hp_small: { cast: v('elixir_great_heal'), release: v('elixir_great_heal'), end: v('elixir_great_heal'), move: 'self', shake: 'none' },
+  elixir_hp_medium: { cast: v('elixir_great_heal'), release: v('elixir_great_heal'), end: v('elixir_great_heal'), move: 'self', shake: 'none' },
+  elixir_mp_small: { cast: v('elixir_great_mana'), release: v('elixir_great_mana'), end: v('elixir_great_mana'), move: 'self', shake: 'none' },
+  elixir_mp_medium: { cast: v('elixir_great_mana'), release: v('elixir_great_mana'), end: v('elixir_great_mana'), move: 'self', shake: 'none' },
+  elixir_battle_def: { cast: v('elixir_iron_ward'), release: v('elixir_iron_ward'), end: v('elixir_iron_ward'), move: 'self', shake: 'light' },
+  elixir_battle_spd: { cast: v('elixir_stat_burst'), release: v('elixir_stat_burst'), end: v('elixir_stat_burst'), move: 'self', shake: 'light' },
+  elixir_battle_berserk: { cast: v('elixir_stat_burst'), release: v('elixir_stat_burst'), end: v('elixir_stat_burst'), move: 'self', shake: 'medium' },
   elixir_minor_tonic: { cast: v('buff_aura'), release: v('buff_aura'), end: v('buff_aura'), move: 'self', shake: 'light' },
   FLEE: { release: v('flee_smoke'), end: v('flee_smoke'), move: 'flee', shake: 'none' },
   ENEMY_ATTACK: { release: v('basic_slash'), impact: v('hit_spark'), move: 'melee', shake: 'light' },
@@ -22,6 +30,12 @@ export const actionVfx: Record<string, Choreography> = {
   stone_fist: { impact: v('golem_rock_slam'), end: v('golem_rock_slam'), move: 'melee', shake: 'medium' },
   mossy_stone_guard: { cast: v('golem_rock_slam'), release: v('shield_aura'), move: 'self', shake: 'light' },
   antler_sword_wave: { cast: v('sword_qi_cast'), release: v('deer_sword_wave'), impact: v('sword_qi_impact'), end: v('sword_qi_end'), move: 'projectile', shake: 'medium' },
+  leopard_thunder_pounce: { cast: v('leopard_thunder_dash'), release: v('leopard_thunder_dash'), impact: v('heavy_hit'), end: v('leopard_thunder_dash'), move: 'melee', shake: 'heavy' },
+  leopard_arc_guard: { cast: v('elixir_iron_ward'), release: v('elixir_iron_ward'), move: 'self', shake: 'light' },
+  wyrm_sea_fire: { cast: v('wyrm_flame_breath'), release: v('wyrm_flame_breath'), impact: v('heavy_hit'), end: v('wyrm_flame_breath'), move: 'projectile', shake: 'heavy' },
+  wyrm_scale_mend: { cast: v('monster_star_shield'), release: v('elixir_great_heal'), end: v('monster_star_shield'), move: 'self', shake: 'light' },
+  void_sword_rain: { cast: v('sword_spirit_rain'), release: v('sword_spirit_rain'), impact: v('heavy_hit'), end: v('sword_spirit_rain'), move: 'projectile', shake: 'heavy' },
+  void_intent_aegis: { cast: v('monster_star_shield'), release: v('monster_star_shield'), end: v('monster_star_shield'), move: 'self', shake: 'light' },
   azure_spirit_glow: { cast: v('heal_aura'), release: v('shield_aura'), end: v('heal_aura'), move: 'self', shake: 'none' },
 }
 export const solidVfx = new Set(['vfx_thunder_release', 'vfx_talisman_cast', 'vfx_golem_rock_slam', 'vfx_flee_smoke'])
@@ -42,14 +56,17 @@ export function impactCues(event: BattleTurnEvent): BattleCue[] {
   if (event.shieldBroken) cues.push({ side: event.target, label: '护盾破碎', kind: 'shield' })
   if (event.healHp) cues.push({ side: event.target, label: '+' + event.healHp + ' 气血', kind: 'heal' })
   if (event.restoreMp) cues.push({ side: event.target, label: '+' + event.restoreMp + ' 灵力', kind: 'mp' })
-  if (event.buffCode) cues.push({ side: event.target, label: /shield|glow/.test(event.buffCode) ? '护盾加持' : '获得加持', kind: 'buff' })
+  if (event.buffCode) cues.push({ side: event.target, label: /battle_def|arc_guard/.test(event.buffCode) ? '护体减伤' : /battle_spd/.test(event.buffCode) ? '身法疾行' : /berserk/.test(event.buffCode) ? '天罡狂涌' : /shield|glow|aegis/.test(event.buffCode) ? '护盾加持' : '获得加持', kind: 'buff' })
   if (event.kind === 'FLEE') cues.push({ side: event.actor, label: event.fleeSuccess ? '成功脱身' : '退路受阻', kind: 'buff' })
   return cues
 }
 const names: Record<string, string> = {
   普攻: 'ATTACK', 扑击: 'ENEMY_ATTACK', 青锋剑气: 'skill_sword_qi', 九霄引雷诀: 'skill_thunder',
   八卦护体金光: 'skill_qi_shield', 回春灵符: 'skill_talisman_heal', 回春丹: 'elixir_hp_small',
-  回灵丹: 'elixir_mp_small', 凝元散: 'elixir_minor_tonic', 血啸扑咬: 'blood_howl_pounce',
+  回灵丹: 'elixir_mp_small', 大还丹: 'elixir_hp_medium', 紫元聚灵丹: 'elixir_mp_medium', 玄龟护元丹: 'elixir_battle_def',
+  缩地神行丹: 'elixir_battle_spd', 燃血天罡丹: 'elixir_battle_berserk', 奔雷突袭: 'leopard_thunder_pounce', 雷弧护体: 'leopard_arc_guard',
+  焚海龙息: 'wyrm_sea_fire', 蛟鳞愈合: 'wyrm_scale_mend', 太虚剑雨: 'void_sword_rain', 剑意星盾: 'void_intent_aegis',
+  玄冰镇狱印: 'skill_frost_prison', 焚天青莲斩: 'skill_fire_lotus', 周天星斗阵: 'skill_star_aegis', 凝元散: 'elixir_minor_tonic', 血啸扑咬: 'blood_howl_pounce',
   山岩重拳: 'stone_fist', 磐石护体: 'mossy_stone_guard', 鹿角剑波: 'antler_sword_wave', 青冥灵光: 'azure_spirit_glow',
 }
 function eventBase(actor: BattleSide, target: BattleSide, code: string, name: string): BattleTurnEvent {
@@ -130,6 +147,8 @@ export function applyImpact(units: Record<BattleSide, BattleUnit>, event: Battle
 }
 export function preloadBattleVfx(state: BattleSnapshot) {
   const codes = ['ATTACK', 'ENEMY_ATTACK', 'FLEE', 'blood_howl_pounce', 'stone_fist', 'mossy_stone_guard', 'antler_sword_wave', 'azure_spirit_glow',
+    'skill_frost_prison', 'skill_fire_lotus', 'skill_star_aegis', 'leopard_thunder_pounce', 'leopard_arc_guard',
+    'wyrm_sea_fire', 'wyrm_scale_mend', 'void_sword_rain', 'void_intent_aegis',
     ...state.skills.map(skill => skill.code), ...state.items.map(item => item.itemCode)]
   const frames = new Set(['vfx_shield_aura', 'vfx_shield_block', 'vfx_shield_end', 'vfx_heavy_hit', 'vfx_hit_spark'])
   codes.forEach(code => { const row = actionVfx[code]; if (row) [row.cast, row.release, row.impact, row.end].forEach(frame => { if (frame) frames.add(frame) }) })

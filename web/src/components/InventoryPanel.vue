@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../api'
 import { useExploreStore, useGameDataStore, usePlayerStore } from '../stores/game'
 import { useActiveBattle } from '../composables/useActiveBattle'
 import { usePlayerAction } from '../composables/usePlayerAction'
+import { usePreferences } from '../composables/usePreferences'
 import { equipmentStat, signed, statLabels, statName } from '../utils/gameplay'
 import { RARITIES, rarityCode, rarityLabel, rarityStyle } from '../utils/rarity'
 import type { ItemData, MessageResult, OwnedItem, Rarity } from '../types'
@@ -14,11 +15,22 @@ import '../styles/collection.css'
 
 const data = useGameDataStore(), store = usePlayerStore(), journal = useExploreStore()
 const { busy, error, notice, run } = usePlayerAction()
+const preferences = usePreferences()
 const { inActiveBattle } = useActiveBattle()
 const selectedId = ref<number | null>(null)
 const filter = ref('ALL'), search = ref(''), needsRefresh = ref(false)
 const recycleMode = ref(false), recycleIds = ref<number[]>([]), recycleOpen = ref(false)
 const heading = ref<HTMLElement>()
+const elixirVfx = ref(''), elixirFloatText = ref('')
+let elixirTimer: ReturnType<typeof setTimeout> | undefined
+const reduceMotion = computed(() => preferences.reduceMotion
+  || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true))
+onMounted(() => {
+  for (const frame of ['vfx_elixir_great_heal', 'vfx_elixir_great_mana', 'vfx_elixir_stat_burst']) {
+    const image = new Image(); image.src = `/assets/vfx/${frame}.png`
+  }
+})
+onBeforeUnmount(() => { if (elixirTimer) clearTimeout(elixirTimer) })
 const filters = [
   { code: 'ALL', name: '全部' }, { code: 'ELIXIR', name: '丹药' },
   { code: 'EQUIP', name: '法器' }, { code: 'BOOK', name: '书卷' },
@@ -54,6 +66,7 @@ const recycleTotal = computed(() => recycleItems.value.reduce((sum, item) => sum
 const recycleHasHighTier = computed(() => recycleItems.value.some(item => ['EPIC', 'LEGENDARY'].includes(rarityCode(config(item)))))
 
 type RecycleResult = { recycledCount: number; spiritStonesGained: number; spiritStones: number; message: string }
+type ItemUseResult = MessageResult & { useEffect?: { type?: string }; statChanges?: Record<string, number> }
 function recyclable(item: OwnedItem) { return item.category === 'EQUIP' && item.status === 'BAG' && item.quantity === 1 }
 function recycleValue(item: OwnedItem) {
   const source = config(item)
@@ -142,6 +155,11 @@ function useHint(item: OwnedItem, itemData: ItemData | undefined) {
   }
   if (itemData.useEffect?.type === 'HEAL') return store.player.hp >= store.player.maxHp ? '气血已满，无需服用。' : ''
   if (itemData.useEffect?.type === 'RESTORE_MP') return store.player.mp >= store.player.maxMp ? '灵力已满，无需服用。' : ''
+  if (itemData.useEffect?.type === 'PERMANENT_STAT') {
+    const limit = itemData.useEffect.maxUseCount ?? 10
+    const used = store.player.elixirUsage?.[item.itemCode] ?? 0
+    return used >= limit ? `此种丹药已服用 ${used} / ${limit} 颗，达到终生上限。` : ''
+  }
   return ''
 }
 function equipHint(item: OwnedItem) {
@@ -153,7 +171,7 @@ function equipHint(item: OwnedItem) {
   return ''
 }
 function usable(itemData: ItemData | undefined) {
-  return !!itemData?.learnsSkillCode || ['HEAL', 'RESTORE_MP'].includes(itemData?.useEffect?.type ?? '')
+  return !!itemData?.learnsSkillCode || ['HEAL', 'RESTORE_MP', 'PERMANENT_STAT'].includes(itemData?.useEffect?.type ?? '')
 }
 function recovery(itemData: ItemData) {
   const player = store.player, effect = itemData.useEffect
@@ -185,8 +203,28 @@ async function act(action: 'use' | 'equip' | 'unequip') {
   if (action === 'use' && (!usable(config(item)) || useHint(item, config(item)))) return
   if (action !== 'use' && (item.category !== 'EQUIP' || equipHint(item) || (action === 'unequip' ? item.status !== 'EQUIPPED' : item.status !== 'BAG'))) return
   await run(async () => {
-    const result = await api<MessageResult>(`/item/${action}`, { itemId: item.id })
+    const result = await api<ItemUseResult>(`/item/${action}`, { itemId: item.id })
     notice.value = result.message; journal.log(result.message)
+    if (action === 'use' && result.useEffect) {
+      const effect = result.useEffect
+      const frames: Record<string, string> = {
+        HEAL: 'vfx_elixir_great_heal', RESTORE_MP: 'vfx_elixir_great_mana',
+        PERMANENT_STAT: 'vfx_elixir_stat_burst',
+      }
+      const labels: Record<string, string> = {
+        maxHp: '永久气血上限', maxMp: '永久灵力上限', atk: '永久攻击', def: '永久防御', spd: '永久身法', hp: '气血', mp: '灵力',
+      }
+      const changes = result.statChanges ?? {}
+      const text = Object.entries(changes).filter(([, value]) => Number(value) !== 0)
+        .map(([key, value]) => `${labels[key] ?? key} ${signed(Number(value))}`).join(' · ')
+      const frame = effect?.type ? frames[effect.type] : undefined
+      if (frame && text) {
+        if (elixirTimer) clearTimeout(elixirTimer)
+        elixirVfx.value = frame
+        elixirFloatText.value = text
+        elixirTimer = setTimeout(() => { elixirVfx.value = ''; elixirFloatText.value = '' }, 700)
+      }
+    }
     needsRefresh.value = true
     await refresh()
   })
@@ -233,6 +271,10 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       </section>
     </div>
   </PixelPanel>
+  <div v-if="elixirVfx && elixirFloatText" class="wc-elixir-feedback" :class="{ 'wc-elixir-reduced': reduceMotion }" role="status" aria-live="polite">
+    <img :src="`/assets/vfx/${elixirVfx}.png`" alt="" />
+    <strong>{{ elixirFloatText }}</strong>
+  </div>
   <PixelModal v-if="selected" :title="name(selected)" :dismissible="!busy" @close="selectedId = null">
     <div class="wc-item-detail" :aria-busy="busy">
       <div class="wc-detail-intro"><span class="wc-rarity-frame wc-detail-rarity" :style="rarityStyle(selectedConfig)"><img :src="`/assets/icons/${selectedConfig?.icon ?? 'icon_storage_bag.png'}`" alt="" width="68" height="68" /></span><div><p>{{ selectedConfig?.description ?? '物品资料暂缺，请刷新后查看。' }}</p><p class="wc-detail-meta">{{ category(selected) }} · 持有 {{ selected.quantity }} 件 · {{ status(selected) }}</p><p class="wc-detail-meta">品阶：<b class="wc-rarity-tag" :style="rarityStyle(selectedConfig)">{{ rarityLabel(selectedConfig) }}</b></p></div></div>
@@ -249,6 +291,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       </template>
       <template v-else-if="usable(selectedConfig)">
         <template v-if="selectedConfig?.useEffect?.type === 'HEAL' || selectedConfig?.useEffect?.type === 'RESTORE_MP'"><p class="wc-detail-subtitle">{{ selectedConfig.useEffect.type === 'HEAL' ? `气血 ${store.player?.hp} / ${store.player?.maxHp}` : `灵力 ${store.player?.mp} / ${store.player?.maxMp}` }}</p><p class="wc-detail-note">预计恢复 {{ recovery(selectedConfig) }} 点，服用消耗 1 颗。</p></template>
+        <p v-if="selectedConfig?.useEffect?.type === 'PERMANENT_STAT'" class="wc-detail-subtitle">已服用 {{ store.player?.elixirUsage?.[selected.itemCode] ?? 0 }} / {{ selectedConfig.useEffect.maxUseCount ?? 10 }} 颗 · 剩余可服 {{ Math.max(0, (selectedConfig.useEffect.maxUseCount ?? 10) - (store.player?.elixirUsage?.[selected.itemCode] ?? 0)) }} 颗</p>
         <p v-if="selectedConfig?.learnsSkillCode" class="wc-detail-subtitle">研读后消耗 1 本书卷，领悟对应功法或神通。</p>
         <p v-if="useHint(selected, selectedConfig)" class="wc-detail-note">{{ useHint(selected, selectedConfig) }}</p>
         <div class="wc-detail-actions"><PixelButton type="button" tone="gold" :disabled="actionLocked || !!useHint(selected, selectedConfig)" @click="act('use')">{{ busy ? '正在使用…' : selectedConfig?.learnsSkillCode ? '研读 1 本书卷' : '服用 1 颗' }}</PixelButton><RouterLink v-if="selectedConfig?.learnsSkillCode && store.player?.skills.some(skill => skill.skillCode === selectedConfig?.learnsSkillCode)" to="/skills" class="wc-inline-link">前往装配 →</RouterLink></div>
