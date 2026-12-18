@@ -939,5 +939,242 @@
       "critBonus": 0.12,
       "durationRounds": 2
     }
+  },
+  {
+    "code": "equip_sword_sovereign_blade",
+    "name": "剑尊残锋剑",
+    "category": "EQUIP",
+    "rarity": "RARE",
+    "icon": "icon_equip_sword_sovereign_blade.png",
+    "description": "太虚剑冢遗锋，对秘境首领增伤 8%。",
+    "usableInBattle": false,
+    "equipSlot": "WEAPON",
+    "baseStats": {
+      "atk": 18,
+      "spd": 4
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "ascension",
+        "name": "飞升",
+        "stat": "atk",
+        "min": 4,
+        "max": 8,
+        "weight": 100
+      }
+    ],
+    "requiredRealmOrder": 4,
+    "recycleStones": 240,
+    "specialEffects": {
+      "raidDamageBonus": 0.08
+    }
+  },
+  {
+    "code": "equip_thunder_crown",
+    "name": "紫霄雷冠",
+    "category": "EQUIP",
+    "rarity": "EPIC",
+    "icon": "icon_equip_thunder_crown.png",
+    "description": "紫霄雷宫遗宝，渡劫与雷伤减免 10%。",
+    "usableInBattle": false,
+    "equipSlot": "ACCESSORY",
+    "baseStats": {
+      "maxMp": 95,
+      "def": 16,
+      "spd": 6
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "ascension",
+        "name": "飞升",
+        "stat": "maxMp",
+        "min": 7,
+        "max": 14,
+        "weight": 100
+      }
+    ],
+    "requiredRealmOrder": 7,
+    "recycleStones": 420,
+    "specialEffects": {
+      "tribulationDamageReduction": 0.1,
+      "thunderReduction": 0.1
+    }
+  },
+  {
+    "code": "equip_dragon_scale_robe",
+    "name": "焚天龙鳞袍",
+    "category": "EQUIP",
+    "rarity": "EPIC",
+    "icon": "icon_equip_dragon_scale_robe.png",
+    "description": "赤炎龙墟中以逆鳞织成的战袍。",
+    "usableInBattle": false,
+    "equipSlot": "ARMOR",
+    "baseStats": {
+      "maxHp": 260,
+      "def": 42,
+      "atk": 12
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "ascension",
+        "name": "飞升",
+        "stat": "maxHp",
+        "min": 10,
+        "max": 20,
+        "weight": 100
+      }
+    ],
+    "requiredRealmOrder": 10,
+    "recycleStones": 600,
+    "specialEffects": {}
+  },
+  {
+    "code": "equip_chaos_bell",
+    "name": "混沌镇界钟",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "icon": "icon_equip_chaos_bell.png",
+    "description": "混沌仙墟镇物，首回合为全队提供 8% 气血护盾。",
+    "usableInBattle": false,
+    "equipSlot": "ARTIFACT",
+    "baseStats": {
+      "maxHp": 420,
+      "def": 68,
+      "maxMp": 220
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "ascension",
+        "name": "飞升",
+        "stat": "maxHp",
+        "min": 13,
+        "max": 26,
+        "weight": 100
+      }
+    ],
+    "requiredRealmOrder": 13,
+    "recycleStones": 780,
+    "specialEffects": {
+      "teamStartShield": 0.08,
+      "battleStartShieldMaxHpRatio": 0.08
+    }
+  },
+  {
+    "code": "equip_celestial_ring",
+    "name": "太初星环",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "icon": "icon_equip_celestial_ring.png",
+    "description": "天门星轨凝结成的玉环。",
+    "usableInBattle": false,
+    "equipSlot": "ACCESSORY",
+    "baseStats": {
+      "atk": 56,
+      "maxMp": 260,
+      "spd": 16
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "ascension",
+        "name": "飞升",
+        "stat": "atk",
+        "min": 13,
+        "max": 26,
+        "weight": 100
+      }
+    ],
+    "requiredRealmOrder": 13,
+    "recycleStones": 780,
+    "specialEffects": {}
+  },
+  {
+    "code": "equip_phoenix_cloak",
+    "name": "焚天凰羽衣",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "icon": "icon_equip_phoenix_cloak.png",
+    "description": "太初仙凰在涅槃时褪下的金羽。",
+    "usableInBattle": false,
+    "equipSlot": "ARMOR",
+    "baseStats": {
+      "maxHp": 580,
+      "def": 88,
+      "spd": 14
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "ascension",
+        "name": "飞升",
+        "stat": "maxHp",
+        "min": 14,
+        "max": 28,
+        "weight": 100
+      }
+    ],
+    "requiredRealmOrder": 14,
+    "recycleStones": 840,
+    "specialEffects": {}
+  },
+  {
+    "code": "book_lotus_rain",
+    "name": "《青莲甘霖术残卷》",
+    "category": "MATERIAL",
+    "rarity": "RARE",
+    "icon": "icon_book_lotus_rain.png",
+    "description": "研读后领悟青莲甘霖术。",
+    "usableInBattle": false,
+    "learnsSkillCode": "skill_lotus_rain"
+  },
+  {
+    "code": "book_xuanwu_array",
+    "name": "《玄武镇海阵图》",
+    "category": "MATERIAL",
+    "rarity": "EPIC",
+    "icon": "icon_book_xuanwu_array.png",
+    "description": "研读后领悟玄武镇海阵。",
+    "usableInBattle": false,
+    "learnsSkillCode": "skill_xuanwu_array"
+  },
+  {
+    "code": "book_nine_heavens",
+    "name": "《九霄太初真经》",
+    "category": "MATERIAL",
+    "rarity": "LEGENDARY",
+    "icon": "icon_book_nine_heavens.png",
+    "description": "研读后领悟九霄太初真经。",
+    "usableInBattle": false,
+    "learnsSkillCode": "cult_nine_heavens"
+  },
+  {
+    "code": "mat_chaos_crystal",
+    "name": "混沌仙晶",
+    "category": "MATERIAL",
+    "rarity": "LEGENDARY",
+    "icon": "icon_mat_chaos_crystal.png",
+    "description": "产自九霄仙墟与混沌仙墟，封存着太初灵气。",
+    "usableInBattle": false
+  },
+  {
+    "code": "elixir_revive_dew",
+    "name": "九转还魂露",
+    "category": "ELIXIR",
+    "rarity": "EPIC",
+    "icon": "icon_elixir_revive_dew.png",
+    "description": "仅限秘境，每场一次。救起重伤队友并恢复45%气血。无人倒地时治疗指定队友40%。",
+    "usableInBattle": false,
+    "usableInRaid": true,
+    "combatUseLimit": 1,
+    "combatCooldown": 0,
+    "useEffect": {
+      "type": "RAID_REVIVE",
+      "reviveRatio": 0.45,
+      "maxHpRatio": 0.4
+    }
   }
 ]

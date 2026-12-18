@@ -14,10 +14,11 @@ const props = defineProps<{ open?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const chat = useChatStore(), data = useGameDataStore()
 const scroll = ref<HTMLElement | null>(null), input = ref<HTMLTextAreaElement | null>(null)
-const drafts = ref({ WORLD: '', SECT: '', SYSTEM: '' })
+const drafts = ref({ WORLD: '', SECT: '', SYSTEM: '', TEAM: '' })
 const draft = computed({ get: () => drafts.value[chat.selected], set: (value: string) => { drafts.value[chat.selected] = value } })
 const composing = ref(false), onlineOpen = ref(false), clock = ref(Date.now()), atBottom = ref(true), unread = ref(0)
-watch(playerDeath, state => { if (state) { onlineOpen.value = false; drafts.value = { WORLD: '', SECT: '', SYSTEM: '' } } }, { flush: 'sync' })
+watch(playerDeath, state => { if (state) { onlineOpen.value = false; drafts.value = { WORLD: '', SECT: '', SYSTEM: '', TEAM: '' } } }, { flush: 'sync' })
+watch(() => chat.teamId, () => { drafts.value.TEAM = ''; unread.value = 0 }, { flush: 'sync' })
 watch(() => chat.sectId, () => {
   drafts.value.SECT = ''
   if (chat.selected === 'SECT') { composing.value = false; unread.value = 0; atBottom.value = true }
@@ -31,8 +32,10 @@ const cooldown = computed(() => Math.max(0, chat.cooldownUntil - clock.value))
 const inSectTab = computed(() => chat.selected === 'SECT')
 const mutedSeconds = computed(() => Math.max(0, Math.ceil((chat.mutedUntil - clock.value) / 1000)))
 const writable = computed(() => chat.connected && !mutedSeconds.value && (chat.selected === 'WORLD'
+  || (chat.selected === 'TEAM' && !!chat.teamId)
   || (inSectTab.value && !!chat.sectId && !chat.checkingSect)))
 const placeholder = computed(() => chat.selected === 'SYSTEM' ? '山门告示 · 只读频道'
+  : chat.selected === 'TEAM' ? chat.teamId ? '仅队友可见，Enter 发送' : '请先加入队伍'
   : inSectTab.value ? chat.checkingSect ? '正在核对宗门…' : chat.sectId ? '仅同门可见，Enter 发送' : '入宗后可与同门传音'
   : '与道友传音，Enter 发送')
 const emptyLabel = computed(() => chat.selected === 'SYSTEM' ? '暂无山门告示' : !inSectTab.value ? '山海静候，道友可先传音。'
@@ -126,7 +129,7 @@ function time(value: string) {
       <button id="chat-world-tab" role="tab" :aria-selected="chat.selected === 'WORLD'" aria-controls="chat-world-panel" :class="{ selected: chat.selected === 'WORLD' }" @click="choose('WORLD')">世界</button>
       <button id="chat-system-tab" role="tab" :aria-selected="chat.selected === 'SYSTEM'" aria-controls="chat-system-panel" :class="{ selected: chat.selected === 'SYSTEM' }" @click="choose('SYSTEM')">系统</button>
       <button id="chat-sect-tab" role="tab" :aria-selected="inSectTab" aria-controls="chat-sect-panel" :class="{ selected: inSectTab }" @click="choose('SECT')">宗门</button>
-      <button disabled title="队伍传音将在后续篇章开放">队伍<small>待启</small></button>
+      <button id="chat-team-tab" role="tab" :aria-selected="chat.selected === 'TEAM'" aria-controls="chat-team-panel" :class="{ selected: chat.selected === 'TEAM' }" @click="choose('TEAM')"><span v-if="chat.teamId" style="color:#97efaa">● </span>队伍</button>
     </div>
     <div class="room-status" role="status"><span class="status-dot" :class="{ disconnected: !chat.connected }"></span>{{ connectionLabel }}<span v-if="inSectTab && chat.sectName" class="room-sect-name" :title="chat.sectName">{{ chat.sectName }}</span></div>
     <button v-if="chat.latestBroadcast && chat.selected === 'WORLD'" class="room-broadcast" @click="choose('SYSTEM')"><b>山门告示</b> {{ chat.latestBroadcast.content }}</button>
@@ -139,7 +142,8 @@ function time(value: string) {
         <span v-else-if="state.loaded">— 传音卷首 —</span>
       </div>
       <div ref="scroll" class="room-scroll" :aria-busy="!!state.loading" tabindex="0" aria-label="传音消息列表" @scroll.passive="onScroll">
-        <div v-if="!rows.length && !state.loading && !state.error" class="room-empty"><span>道</span>{{ emptyLabel }}</div>
+        <div v-if="chat.selected === 'TEAM' && !chat.teamId" class="room-empty">加入或创建秘境队伍后，可与队友实时传音商议战术<br /><RouterLink to="/secret" @click="emit('close')">前往秘境组队 →</RouterLink></div>
+        <div v-else-if="!rows.length && !state.loading && !state.error" class="room-empty"><span>道</span>{{ emptyLabel }}</div>
         <div class="room-virtual" :style="{ height: totalHeight + 'px' }">
           <article v-for="row in virtualRows" :key="String(row.key)" :ref="measure" :data-index="row.index" class="room-message" :class="{ system: rows[row.index].channel === 'SYSTEM' || rows[row.index].senderId === null }" :style="{ transform: 'translateY(' + row.start + 'px)' }">
             <div class="message-meta"><strong>{{ rows[row.index].channel === 'SYSTEM' ? '[山门告示]' : rows[row.index].senderName }}</strong><time :datetime="rows[row.index].createdAt">{{ time(rows[row.index].createdAt) }}</time></div>
@@ -150,7 +154,7 @@ function time(value: string) {
       <button v-if="unread" class="room-new" @click="bottom">{{ unread }} 条新传音 ↓</button>
     </div>
     <form class="room-compose" @submit.prevent="send">
-      <label class="sr-only" :for="`${chat.selected.toLowerCase()}-chat-input`">{{ inSectTab ? '宗门' : chat.selected === 'WORLD' ? '世界' : '系统' }}传音内容</label>
+      <label class="sr-only" :for="`${chat.selected.toLowerCase()}-chat-input`">{{ chat.selected === 'TEAM' ? '队伍' : inSectTab ? '宗门' : chat.selected === 'WORLD' ? '世界' : '系统' }}传音内容</label>
       <textarea :key="chat.selected" :id="`${chat.selected.toLowerCase()}-chat-input`" ref="input" v-model="draft" rows="2" :disabled="!writable" :placeholder="placeholder" @input="clipInput" @compositionstart="composing = true" @compositionend="compositionEnd" @keydown="keydown"></textarea>
       <div class="compose-footer"><small>{{ length }}/500 字</small><button class="pixel-button" type="submit" :disabled="!canSend">{{ cooldown ? (cooldown / 1000).toFixed(1) + 's' : '发送' }}</button></div>
     </form>

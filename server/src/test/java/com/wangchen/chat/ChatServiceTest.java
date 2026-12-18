@@ -158,7 +158,7 @@ class ChatServiceTest {
 
     @Test
     void rejectsUnsupportedChannelsNonObjectPayloadsAndNonTextContent() throws Exception {
-        for (String channel : List.of("SYSTEM", "TEAM", "world", "", " WORLD")) {
+        for (String channel : List.of("SYSTEM", "PRIVATE", "world", "", " WORLD")) {
             assertCode(() -> chats.send(PLAYER_ID, json.createObjectNode()
                     .put("channel", channel).put("content", "消息")), 40000);
         }
@@ -200,7 +200,7 @@ class ChatServiceTest {
     @Test
     void closedChannelsInvalidLimitsAndInvalidCursorsNeverReadMessages() {
         clearInvocations(jdbc);
-        for (String channel : new String[] {null, "TEAM", "world", "SYSTEM OR 1=1", ""}) {
+        for (String channel : new String[] {null, "PRIVATE", "world", "SYSTEM OR 1=1", ""}) {
             assertCode(() -> chats.history(channel, 50, null), 40000);
         }
         for (int limit : new int[] {Integer.MIN_VALUE, 0, 101, Integer.MAX_VALUE}) {
@@ -356,12 +356,27 @@ class ChatServiceTest {
     }
 
     @Test
-    void muteUsesNonLoginErrorAndIsCheckedBeforeThrottlingOnBothChannels() {
+    void teamChatUsesCurrentRoomAndModerationAndRejectsNonmembers() {
+        var moderation = mock(ContentModerationService.class);
+        var service = new ChatService(access, jdbc, time, moderation);
+        var payload = json.createObjectNode().put("channel", "TEAM").put("targetId", 111).put("content", "协同破阵");
+        when(jdbc.queryForList(contains("FROM secret_team_members"), eq(Long.class), eq(PLAYER_ID)))
+                .thenReturn(List.of(27L), List.of(), List.of());
+        assertThat(service.send(PLAYER_ID, payload).targetId()).isEqualTo(27L);
+        verify(moderation).check(USER_ID, PLAYER_ID, ModerationScene.TEAM_CHAT, "协同破阵");
+        assertCode(() -> service.send(PLAYER_ID, payload), 40000);
+        assertCode(() -> service.history("TEAM", 10, null), 40000);
+        assertThat(saved).hasSize(1);
+    }
+
+    @Test
+    void muteUsesNonLoginErrorAndIsCheckedBeforeThrottlingOnAllChannels() {
+        when(jdbc.queryForList(contains("FROM secret_team_members"), eq(Long.class), eq(PLAYER_ID))).thenReturn(List.of(9L));
         when(jdbc.queryForList(contains("FROM sect_members"), eq(Long.class), eq(PLAYER_ID))).thenReturn(List.of(8L));
         when(jdbc.queryForObject(contains("muted_until"), eq(Timestamp.class), eq(PLAYER_ID), eq(USER_ID)))
                 .thenReturn(Timestamp.from(NOW.plusSeconds(10)));
         lastWorldAt.set(NOW);
-        for (String channel : List.of("WORLD", "SECT")) {
+        for (String channel : List.of("WORLD", "SECT", "TEAM")) {
             assertCode(() -> chats.send(PLAYER_ID, json.createObjectNode().put("channel", channel).put("content", "问道")), 40320);
         }
         assertThat(calls).doesNotContain("latest", "insert");

@@ -14,7 +14,7 @@ public final class Vitals {
     public static boolean settle(JdbcTemplate jdbc, long id, Instant now) {
         var rows = jdbc.query("""
                 SELECT hp,max_hp,mp,max_mp,vitals_updated_at FROM players WHERE id=?
-                AND flags->>'activeTribulationId' IS NULL
+                AND flags->>'activeTribulationId' IS NULL AND flags->>'activeRaidId' IS NULL
                 AND NOT (flags @> '{"inBattle":true}'::jsonb)
                 AND COALESCE(NULLIF(flags->>'activeBattleId',''),NULLIF(flags->>'currentBattleId',''),
                     NULLIF(flags->>'battleId','')) IS NULL

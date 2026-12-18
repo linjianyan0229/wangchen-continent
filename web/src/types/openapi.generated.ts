@@ -29,7 +29,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start_2"];
+        post: operations["start_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -139,7 +139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["current_2"];
+        get: operations["current_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -701,7 +701,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -772,6 +772,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/raid/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["current_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/raid/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["logs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ranking": {
         parameters: {
             query?: never;
@@ -829,7 +861,7 @@ export interface paths {
         };
         get: operations["list"];
         put?: never;
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -909,7 +941,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["leave"];
+        post: operations["leave_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -926,7 +958,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["kick"];
+        delete: operations["kick_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1070,6 +1102,166 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["switchMain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/invite/{id}/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["respond"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/key-bearer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["payer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/kick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["kick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/lobby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lobby"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ready"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1301,6 +1493,12 @@ export interface components {
             data?: components["schemas"]["Inbox"];
             message?: string;
         };
+        ApiResponseInvite: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Invite"];
+            message?: string;
+        };
         ApiResponseListAlchemyRecipe: {
             /** Format: int32 */
             code?: number;
@@ -1323,6 +1521,18 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["Listing"][];
+            message?: string;
+        };
+        ApiResponseListRaidLog: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["RaidLog"][];
+            message?: string;
+        };
+        ApiResponseLobby: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Lobby"];
             message?: string;
         };
         ApiResponseMapStringObject: {
@@ -1375,6 +1585,18 @@ export interface components {
             data?: components["schemas"]["SectPage"];
             message?: string;
         };
+        ApiResponseSnapshot: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Snapshot"];
+            message?: string;
+        };
+        ApiResponseTeamSnapshot: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["TeamSnapshot"];
+            message?: string;
+        };
         ApiResponseTributeResult: {
             /** Format: int32 */
             code?: number;
@@ -1391,6 +1613,44 @@ export interface components {
             items?: components["schemas"]["StoredItem"][];
             /** Format: int64 */
             spiritStones?: number;
+        };
+        Bearer: {
+            /** Format: int64 */
+            playerId?: number;
+        };
+        Boss: {
+            /** Format: double */
+            attackBonus?: number;
+            config?: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            hp?: number;
+            /** Format: int32 */
+            maxHp?: number;
+            /** Format: int32 */
+            phase?: number;
+            /** Format: double */
+            weakness?: number;
+            /** Format: int32 */
+            weakUntil?: number;
+        };
+        Buff: {
+            /** Format: double */
+            attack?: number;
+            /** Format: double */
+            crit?: number;
+            name?: string;
+            /** Format: double */
+            reduction?: number;
+            /** Format: int32 */
+            shield?: number;
+            /** Format: int64 */
+            source?: number;
+            /** Format: double */
+            speed?: number;
+            /** Format: int32 */
+            until?: number;
+            /** Format: double */
+            weakness?: number;
         };
         ChatMessage: {
             channel?: string;
@@ -1409,6 +1669,37 @@ export interface components {
             choiceCode?: string;
             eventCode?: string;
         };
+        Combatant: {
+            actionSubmitted?: boolean;
+            avatarCode?: string;
+            buffs?: components["schemas"]["Buff"][];
+            daoName?: string;
+            downed?: boolean;
+            /** Format: int32 */
+            hp?: number;
+            items?: components["schemas"]["Slot"][];
+            /** Format: int32 */
+            maxHp?: number;
+            /** Format: int32 */
+            maxMp?: number;
+            /** Format: int32 */
+            mp?: number;
+            /** Format: int64 */
+            playerId?: number;
+            realmName?: string;
+            revived?: boolean;
+            /** Format: int32 */
+            shield?: number;
+            skills?: components["schemas"]["Slot"][];
+            spiritRoot?: string;
+        };
+        Create: {
+            /** Format: int32 */
+            maxMembers?: number;
+            passcode?: string;
+            regionCode?: string;
+            title?: string;
+        };
         CreatePlayerRequest: {
             avatarCode?: string;
             daoName?: string;
@@ -1416,6 +1707,11 @@ export interface components {
         Credentials: {
             password?: string;
             username?: string;
+        };
+        Drop: {
+            itemCode?: string;
+            /** Format: int32 */
+            quantity?: number;
         };
         FallenEntry: {
             avatarCode?: string;
@@ -1452,6 +1748,9 @@ export interface components {
             updatedAt?: string;
         };
         GameBundle: {
+            bosses?: {
+                [key: string]: unknown;
+            }[];
             npcs?: components["schemas"]["NpcProfile"][];
             storyLines?: components["schemas"]["StoryLine"][];
             versionHash?: string;
@@ -1521,12 +1820,30 @@ export interface components {
             /** Format: int64 */
             unreadCount?: number;
         };
+        Invite: {
+            /** Format: int64 */
+            expiresAt?: number;
+            /** Format: int64 */
+            inviteId?: number;
+            leaderName?: string;
+            leaderRealm?: string;
+            regionCode?: string;
+            regionName?: string;
+            teamCode?: string;
+            title?: string;
+        };
         ItemRecycleRequest: {
             /** @description 1 至 50 个不同的背包装备 ID，均为正整数 */
             itemIds: number[];
         };
         ItemRequest: {
             itemId?: components["schemas"]["JsonNode"];
+        };
+        Join: {
+            passcode?: string;
+            teamCode?: string;
+            /** Format: int64 */
+            teamId?: number;
         };
         JsonNode: unknown;
         Listing: {
@@ -1563,6 +1880,12 @@ export interface components {
             /** Format: int32 */
             quantity?: number;
         };
+        Lobby: {
+            myTeam?: components["schemas"]["TeamSnapshot"];
+            pendingInvites?: components["schemas"]["Invite"][];
+            progress?: components["schemas"]["Progress"][];
+            teams?: components["schemas"]["TeamSnapshot"][];
+        };
         Mail: {
             attachments?: components["schemas"]["Attachments"];
             content?: string;
@@ -1580,6 +1903,28 @@ export interface components {
         };
         MainRequest: {
             skillCode?: string;
+        };
+        Member: {
+            /** Format: int32 */
+            atk?: number;
+            avatarCode?: string;
+            busy?: boolean;
+            daoName?: string;
+            /** Format: int32 */
+            hp?: number;
+            /** Format: int32 */
+            keyCount?: number;
+            /** Format: int32 */
+            maxHp?: number;
+            /** Format: int64 */
+            playerId?: number;
+            ready?: boolean;
+            realmName?: string;
+            /** Format: int32 */
+            realmOrder?: number;
+            spiritRoot?: string;
+            /** Format: int32 */
+            stamina?: number;
         };
         NpcProfile: {
             bio?: string;
@@ -1633,6 +1978,24 @@ export interface components {
             data?: components["schemas"]["PlayerSnapshot"];
             message?: string;
         };
+        Progress: {
+            cleared?: boolean;
+            /** Format: int32 */
+            keyCount?: number;
+            regionCode?: string;
+        };
+        RaidLog: {
+            bossName?: string;
+            finishedAt?: string;
+            mvpDaoName?: string;
+            raidId?: string;
+            regionCode?: string;
+            /** Format: int32 */
+            rounds?: number;
+            /** Format: int32 */
+            teamSize?: number;
+            teamTitle?: string;
+        };
         RankingEntry: {
             avatarCode?: string;
             daoName?: string;
@@ -1657,6 +2020,12 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        Ready: {
+            ready?: boolean;
+        };
+        Reply: {
+            accept?: boolean;
+        };
         Request: {
             pillCode?: string;
             pillCount?: components["schemas"]["JsonNode"];
@@ -1669,11 +2038,33 @@ export interface components {
             /** Format: int64 */
             unreadCount?: number;
         };
+        Reward: {
+            drops?: components["schemas"]["Drop"][];
+            /** Format: int64 */
+            exp?: number;
+            /** Format: int64 */
+            spiritStones?: number;
+        };
         Rewards: {
             /** Format: int64 */
             exp?: number;
             /** Format: int64 */
             spiritStones?: number;
+        };
+        Score: {
+            /** Format: int32 */
+            absorbed?: number;
+            /** Format: double */
+            contribution?: number;
+            /** Format: int32 */
+            damage?: number;
+            daoName?: string;
+            /** Format: int32 */
+            healing?: number;
+            mvp?: boolean;
+            /** Format: int64 */
+            playerId?: number;
+            realmName?: string;
         };
         SectApplication: {
             /** Format: date-time */
@@ -1774,9 +2165,45 @@ export interface components {
             /** Format: int32 */
             spiritVeinLevel?: number;
         };
+        Settlement: {
+            ranking?: components["schemas"]["Score"][];
+            reward?: components["schemas"]["Reward"];
+        };
+        Slot: {
+            /** Format: int32 */
+            availableRound?: number;
+            config?: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            level?: number;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int32 */
+            used?: number;
+        };
         SlotRequest: {
             skillCode?: string;
             slot?: components["schemas"]["JsonNode"];
+        };
+        Snapshot: {
+            background?: string;
+            boss?: components["schemas"]["Boss"];
+            effects?: string[];
+            members?: components["schemas"]["Combatant"][];
+            raidId?: string;
+            regionCode?: string;
+            regionName?: string;
+            /** Format: int64 */
+            revision?: number;
+            /** Format: int32 */
+            round?: number;
+            /** Format: int64 */
+            roundDeadlineAt?: number;
+            roundLogs?: string[];
+            /** Format: int64 */
+            serverTime?: number;
+            settlement?: components["schemas"]["Settlement"];
+            status?: string;
+            telegraph?: string;
         };
         StepRequest: {
             regionCode?: string;
@@ -1806,6 +2233,28 @@ export interface components {
         };
         SwitchRegionRequest: {
             regionCode?: string;
+        };
+        Target: {
+            /** Format: int64 */
+            targetPlayerId?: number;
+        };
+        TeamSnapshot: {
+            activeRaidId?: string;
+            full?: boolean;
+            /** Format: int64 */
+            keyBearerPlayerId?: number;
+            /** Format: int64 */
+            leaderPlayerId?: number;
+            /** Format: int32 */
+            maxMembers?: number;
+            members?: components["schemas"]["Member"][];
+            regionCode?: string;
+            requiresPasscode?: boolean;
+            status?: string;
+            teamCode?: string;
+            /** Format: int64 */
+            teamId?: number;
+            title?: string;
         };
         TribulationActionRequest: {
             /** @enum {string} */
@@ -1868,7 +2317,7 @@ export interface operations {
             };
         };
     };
-    start_2: {
+    start_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2020,7 +2469,7 @@ export interface operations {
             };
         };
     };
-    current_2: {
+    current_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2813,7 +3262,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2925,6 +3374,49 @@ export interface operations {
             };
         };
     };
+    current_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSnapshot"];
+                };
+            };
+        };
+    };
+    logs: {
+        parameters: {
+            query?: {
+                limit?: number;
+                regionCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRaidLog"];
+                };
+            };
+        };
+    };
     ranking: {
         parameters: {
             query?: {
@@ -3015,7 +3507,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3155,7 +3647,7 @@ export interface operations {
             };
         };
     };
-    leave: {
+    leave_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3175,7 +3667,7 @@ export interface operations {
             };
         };
     };
-    kick: {
+    kick_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3399,6 +3891,238 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Create"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeamSnapshot"];
+                };
+            };
+        };
+    };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Target"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseInvite"];
+                };
+            };
+        };
+    };
+    respond: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reply"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeamSnapshot"];
+                };
+            };
+        };
+    };
+    join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Join"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeamSnapshot"];
+                };
+            };
+        };
+    };
+    payer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Bearer"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeamSnapshot"];
+                };
+            };
+        };
+    };
+    kick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Target"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeamSnapshot"];
+                };
+            };
+        };
+    };
+    leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeamSnapshot"];
+                };
+            };
+        };
+    };
+    lobby: {
+        parameters: {
+            query?: {
+                regionCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLobby"];
+                };
+            };
+        };
+    };
+    ready: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ready"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeamSnapshot"];
+                };
+            };
+        };
+    };
+    start_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSnapshot"];
                 };
             };
         };

@@ -92,7 +92,7 @@ class ExploreServiceIT {
     void regionsIncludeAllConfigurationAndEnforceRealmAndSecretUnlockTogether() {
         Map<String, Object> initial = asUser(service::regions);
         List<JsonNode> regions = regions(initial);
-        assertThat(regions).hasSize(9);
+        assertThat(regions).hasSize(10);
         assertThat(regions.getFirst().path("unlocked").asBoolean()).isTrue();
         assertThat(regions.getFirst().path("current").asBoolean()).isTrue();
         assertThat(regions.get(1).path("reason").asText()).contains("需达到");

@@ -15,6 +15,8 @@ export const actionVfx: Record<string, Choreography> = {
   skill_talisman_heal: { cast: v('talisman_cast'), release: v('heal_aura'), end: v('heal_aura'), move: 'self', shake: 'none' },
   skill_frost_prison: { cast: v('frost_prison_cast'), release: v('frost_prison_release'), impact: v('frost_prison_impact'), end: v('frost_prison_end'), move: 'projectile', shake: 'medium' },
   skill_fire_lotus: { cast: v('fire_lotus_cast'), release: v('fire_lotus_release'), impact: v('fire_lotus_impact'), end: v('fire_lotus_end'), move: 'projectile', shake: 'heavy' },
+  skill_lotus_rain: { release: v('lotus_rain_team'), move: 'self', shake: 'none' },
+  skill_xuanwu_array: { release: v('xuanwu_array_team'), move: 'self', shake: 'none' },
   skill_star_aegis: { cast: v('star_aegis_cast'), release: v('star_aegis_release'), impact: v('star_aegis_impact'), end: v('star_aegis_end'), move: 'self', shake: 'light' },
   elixir_hp_small: { cast: v('elixir_great_heal'), release: v('elixir_great_heal'), end: v('elixir_great_heal'), move: 'self', shake: 'none' },
   elixir_hp_medium: { cast: v('elixir_great_heal'), release: v('elixir_great_heal'), end: v('elixir_great_heal'), move: 'self', shake: 'none' },
@@ -36,6 +38,10 @@ export const actionVfx: Record<string, Choreography> = {
   wyrm_scale_mend: { cast: v('monster_star_shield'), release: v('elixir_great_heal'), end: v('monster_star_shield'), move: 'self', shake: 'light' },
   void_sword_rain: { cast: v('sword_spirit_rain'), release: v('sword_spirit_rain'), impact: v('heavy_hit'), end: v('sword_spirit_rain'), move: 'projectile', shake: 'heavy' },
   void_intent_aegis: { cast: v('monster_star_shield'), release: v('monster_star_shield'), end: v('monster_star_shield'), move: 'self', shake: 'light' },
+  monster_celestial_puppet_strike: { release: v('golem_rock_slam'), impact: v('heavy_hit'), move: 'melee', shake: 'heavy' },
+  monster_celestial_puppet_guard: { cast: v('shield_cast'), release: v('monster_star_shield'), move: 'self', shake: 'light' },
+  monster_void_phoenix_strike: { cast: v('fire_lotus_cast'), release: v('wyrm_flame_breath'), impact: v('fire_lotus_impact'), end: v('fire_lotus_end'), move: 'projectile', shake: 'heavy' },
+  monster_void_phoenix_guard: { cast: v('heal_aura'), release: v('monster_star_shield'), end: v('shield_aura'), move: 'self', shake: 'light' },
   azure_spirit_glow: { cast: v('heal_aura'), release: v('shield_aura'), end: v('heal_aura'), move: 'self', shake: 'none' },
 }
 export const solidVfx = new Set(['vfx_thunder_release', 'vfx_talisman_cast', 'vfx_golem_rock_slam', 'vfx_flee_smoke'])

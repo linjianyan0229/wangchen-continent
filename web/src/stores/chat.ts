@@ -14,7 +14,7 @@ class ChatRequestError extends Error {
 const newChannel = () => ({ messages: [] as ChatMessage[], sendError: '', delivery: '', cooldownUntil: 0, loading: null as HistoryMode | null, loaded: false, error: '', failedMode: 'latest' as HistoryMode, hasOlder: true, beforeId: undefined as number | undefined })
 
 export const useChatStore = defineStore('chat', () => {
-  const channels = reactive({ WORLD: newChannel(), SYSTEM: newChannel(), SECT: newChannel() })
+  const channels = reactive({ WORLD: newChannel(), SYSTEM: newChannel(), SECT: newChannel(), TEAM: newChannel() })
   const selected = ref<ChatChannel>('WORLD')
   const online = ref<OnlinePayload>({ count: 0, players: [] })
   const onlineLoading = ref(false), onlineError = ref('')
@@ -34,8 +34,17 @@ export const useChatStore = defineStore('chat', () => {
   let active = false, generation = 0, onlineSerial = 0
   let offMessage: (() => void) | undefined, offStatus: (() => void) | undefined
 
+  const teamId = ref<number | null>(null)
+  function setTeam(id: number | null) {
+    if (teamId.value === id) return
+    for (const [key, req] of pending) if (req.channel === 'TEAM') settle(key)
+    channels.TEAM = newChannel()
+    refreshQueued.delete('TEAM')
+    teamId.value = id
+    if (id) { selected.value = 'TEAM'; void loadHistory('TEAM') }
+  }
   function belongs(message: ChatMessage, channel: ChatChannel) {
-    return message.channel === channel && (channel !== 'SECT' || (sectId.value != null && message.targetId === sectId.value))
+    return message.channel === channel && (channel !== 'TEAM' || (!!teamId.value && message.targetId === teamId.value)) && (channel !== 'SECT' || (sectId.value != null && message.targetId === sectId.value))
   }
   function merge(channel: ChatChannel, values: ChatMessage[]) {
     const entries = new Map(channels[channel].messages.map(message => [message.id, message]))
@@ -98,7 +107,7 @@ export const useChatStore = defineStore('chat', () => {
   }
   async function loadHistory(channel: ChatChannel, mode: HistoryMode = 'latest') {
     const state = channels[channel]
-    if (!active || (channel === 'SECT' && !sectId.value)) return
+    if (!active || (channel === 'TEAM' && !teamId.value) || (channel === 'SECT' && !sectId.value)) return
     // A history request begun before connection cannot cover the handshake gap.
     if (state.loading) { if (mode === 'latest') refreshQueued.add(channel); return }
     if (mode === 'older' && (!state.loaded || !state.hasOlder || state.messages.length >= 200)) return
@@ -174,7 +183,7 @@ export const useChatStore = defineStore('chat', () => {
       const reason = chatRecord(envelope.payload).reason
       if (reason === 'KICKED' || reason === 'LEFT' || reason === 'DISBANDED') clearSect()
       void refreshSect()
-    } else if (envelope.type === 'CHAT_MSG' || envelope.type === 'SYSTEM_BROADCAST') {
+    } else if (envelope.type === 'CHAT_MESSAGE' || envelope.type === 'CHAT_MSG' || envelope.type === 'SYSTEM_BROADCAST') {
       const message = chatMessage(envelope.payload)
       if (!message || !belongs(message, message.channel)) return
       merge(message.channel, [message])
@@ -205,7 +214,7 @@ export const useChatStore = defineStore('chat', () => {
   function send(content: string): boolean {
     const channel = selected.value, state = channels[channel]
     state.sendError = ''
-    if (channel === 'SYSTEM') return false
+    if (channel === 'SYSTEM' || (channel === 'TEAM' && !teamId.value)) return false
     if (channel === 'SECT' && (!sectId.value || checkingSect.value)) return false
     if (Date.now() < mutedUntil.value) return false
     const value = content.trim()
@@ -235,6 +244,7 @@ export const useChatStore = defineStore('chat', () => {
       if (state === 'connected') { void loadHistory('WORLD'); void loadHistory('SYSTEM'); void loadOnline(); void refreshSect() }
       else {
         clearSect()
+        setTeam(null)
         for (const [id, request] of pending) {
           settle(id)
           channels[request.channel].delivery = '连接已中断，部分传音结果未知；不会自动重发。'
@@ -253,6 +263,7 @@ export const useChatStore = defineStore('chat', () => {
     requests.forEach((timeout, controller) => { clearTimeout(timeout); controller.abort() }); requests.clear()
     refreshQueued.clear()
     clearSect()
+    setTeam(null)
     for (const id of pending.keys()) settle(id)
     channels.WORLD.loading = channels.SYSTEM.loading = null
     onlineLoading.value = false
@@ -265,5 +276,5 @@ export const useChatStore = defineStore('chat', () => {
     mutedUntil.value = 0
     latestBroadcast.value = null
   }
-  return { channels, selected, sectId, sectName, checkingSect, refreshSect, mutedUntil, online, onlineLoading, onlineError, sendError, delivery, cooldownUntil, latestBroadcast, connection, connected, start, stop, send, loadHistory, loadOnline, retryHistory: (channel: ChatChannel) => channel === 'SECT' && !sectId.value ? refreshSect() : loadHistory(channel, channels[channel].failedMode) }
+  return { teamId, setTeam, channels, selected, sectId, sectName, checkingSect, refreshSect, mutedUntil, online, onlineLoading, onlineError, sendError, delivery, cooldownUntil, latestBroadcast, connection, connected, start, stop, send, loadHistory, loadOnline, retryHistory: (channel: ChatChannel) => channel === 'SECT' && !sectId.value ? refreshSect() : loadHistory(channel, channels[channel].failedMode) }
 })

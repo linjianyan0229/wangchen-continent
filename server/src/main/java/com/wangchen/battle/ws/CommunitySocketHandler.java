@@ -39,6 +39,10 @@ public class CommunitySocketHandler {
         WsEnvelope frame = WsEnvelope.of("CHAT_MSG", reqId, message);
         if ("WORLD".equals(message.channel())) {
             broadcast(frame);
+        } else if ("TEAM".equals(message.channel()) && message.targetId() != null) {
+            var teamFrame = WsEnvelope.of("CHAT_MESSAGE", reqId, message);
+            for (long id : jdbc.queryForList("SELECT player_id FROM secret_team_members WHERE team_id=?", Long.class, message.targetId()))
+                sendTo(id, teamFrame);
         } else if ("SECT".equals(message.channel()) && message.targetId() != null) {
             try {
                 List<Long> members = jdbc.queryForList("SELECT player_id FROM sect_members WHERE sect_id = ?",
@@ -61,6 +65,9 @@ public class CommunitySocketHandler {
                             "SELECT EXISTS (SELECT 1 FROM sect_members WHERE player_id = ? AND sect_id = ?)",
                             Boolean.class, playerId, message.targetId()))) continue;
                 }
+                if (envelope.payload() instanceof ChatMessage message && "TEAM".equals(message.channel()) &&
+                        !Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM secret_team_members WHERE player_id=? AND team_id=?)",
+                                Boolean.class, playerId, message.targetId()))) continue;
                 sessions.send(socket, envelope);
             }
         } catch (Exception error) {

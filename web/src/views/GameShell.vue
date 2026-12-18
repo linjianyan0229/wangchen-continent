@@ -5,6 +5,8 @@ import { useAuthStore, useExploreStore, useGameDataStore, usePlayerStore } from 
 import PixelPanel from '../components/pixel/PixelPanel.vue'
 import PixelBar from '../components/pixel/PixelBar.vue'
 import GmPanel from '../components/GmPanel.vue'
+import { useRaidStore } from '../stores/raid'
+import RaidBattlePanel from '../components/RaidBattlePanel.vue'
 import BattlePanel from '../components/battle/BattlePanel.vue'
 import type { BattleSnapshot } from '../types/battle'
 import { api } from '../api'
@@ -23,6 +25,7 @@ import { provideActiveBattle } from '../composables/useActiveBattle'
 import { capturePlayerDeath, forgetBattle, hasPlayerDied, holdBattleForDeath, isDeathSnapshot, playerDeath, rememberBattle, rememberDeathContext, resetPlayerDeath } from '../services/playerDeath'
 import { nextStaminaSeconds, recoveredStamina } from '../utils/stamina'
 const store = usePlayerStore(), auth = useAuthStore(), router = useRouter()
+const raids = useRaidStore()
 const chat = useChatStore(), journal = useExploreStore()
 const chatOpen = ref(false), gmOpen = ref(false)
 const profileOpen = ref(false), settingsOpen = ref(false), moreOpen = ref(false), mailOpen = ref(false)
@@ -58,13 +61,24 @@ watch(playerDeath, state => {
   battleUpdateSerial++; battleRestoreSerial++
   battle.value = state; battleOpen.value = true
   journal.codexOpen = chatOpen.value = gmOpen.value = profileOpen.value = settingsOpen.value = moreOpen.value = mailOpen.value = false
+  raids.reset()
   auth.clear(true)
   gameSocket.stop(); chat.stop(false); clearInterval(timer)
 }, { flush: 'sync' })
 const inActiveBattle = computed(() => battle.value?.status === 'ACTIVE')
 const waitingForFinalBattle = computed(() => !playerDeath.value && inActiveBattle.value && gameSocket.status.value === 'unauthenticated')
 function reopenBattle() { if (inActiveBattle.value) battleOpen.value = true }
-provideActiveBattle({ inActiveBattle, reopenBattle })
+provideActiveBattle({ inActiveBattle: computed(() => raids.active || inActiveBattle.value),
+  reopenBattle: () => { if (raids.active) raids.open = true; else reopenBattle() } })
+async function answerInvite(accept: boolean) {
+  if (!raids.invitation) return
+  if (await raids.respond(raids.invitation.inviteId, accept) && accept) await router.push('/secret')
+}
+function leaveRaidPanel() {
+  const ended = !raids.active
+  raids.close()
+  if (ended) void router.push('/secret')
+}
 let battleUpdateSerial = 0
 let battleRestoreSerial = 0
 function acceptBattle(state: BattleSnapshot): boolean {
@@ -156,6 +170,8 @@ watch(() => router.currentRoute.value.path, async () => {
 watch(() => auth.token, token => { if (hasPlayerDied()) return; if (!token) stopConnection(); else if (shellActive) { chat.stop(); startConnection() } }, { flush: 'sync' })
 onMounted(() => {
   shellActive = true
+  void raids.restore()
+  void raids.refresh()
   timer = setInterval(() => { clock.value = Date.now() }, 1000)
   window.addEventListener('wangchen-battle', openBattle)
   window.addEventListener('pagehide', pageHide)
@@ -164,6 +180,7 @@ onMounted(() => {
   window.addEventListener('keydown', drawerKey)
   window.addEventListener('resize', resize)
   unsubscribeBattle = gameSocket.subscribe(message => {
+    raids.receive(message)
     if (message.type === 'MAIL_NOTIFY') updateCounts(message.payload)
     if (message.type === 'SECT_UPDATE') void store.refresh().catch(() => {})
     if (message.type !== 'BATTLE_UPDATE') return
@@ -175,7 +192,7 @@ onMounted(() => {
     if (!hasPlayerDied() && state.status !== 'ACTIVE') void store.refresh().catch(() => {})
   })
   unsubscribeBattleStatus = gameSocket.onStatusChange(status => {
-    if (shellActive && status === 'connected') { void restoreBattle(); void fetchCounts() }
+    if (shellActive && status === 'connected') { void restoreBattle(); void fetchCounts(); void raids.restore(); void raids.refresh() }
   })
   startConnection()
   void fetchCounts()
@@ -183,6 +200,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   shellActive = false
+  raids.reset()
   stopConnection()
   unsubscribeBattle?.()
   unsubscribeBattleStatus?.()
@@ -236,12 +254,12 @@ async function reincarnate() {
       <button class="utility-button mail-entry" :class="{ 'has-mail': mailPending }" :aria-label="mailPending ? '山门飞书，有新信或附件' : '山门飞书'" title="山门飞书" @click="mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /></button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
     </div>
   </header>
-  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.2.7 · 山海奇缘</small></div></aside>
-  <section ref="mainStage" class="main-stage"><div v-if="!playerDeath && chat.connection === 'unauthenticated'" class="error-banner" role="alert"><template v-if="waitingForFinalBattle">会话已中断，正在等候最终战况，请留在此处。</template><template v-else>会话已失效，请重新登录。<button @click="logout">返回山门</button></template></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><RouterView v-if="!playerDeath" /></section>
+  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.3.0 · 秘境共讨</small></div></aside>
+  <section ref="mainStage" class="main-stage"><div v-if="!playerDeath && chat.connection === 'unauthenticated'" class="error-banner" role="alert"><template v-if="waitingForFinalBattle">会话已中断，正在等候最终战况，请留在此处。</template><template v-else>会话已失效，请重新登录。<button @click="logout">返回山门</button></template></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><button v-if="raids.active && !raids.open" class="battle-return pixel-button" @click="raids.open = true">正在秘境激战 · 点击返回战阵</button><RouterView v-if="!playerDeath" /></section>
   <div v-if="chatOpen" class="chat-drawer-backdrop" aria-hidden="true" @click="chatOpen = false"></div>
   <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :role="compact && chatOpen ? 'dialog' : undefined" :aria-modal="compact && chatOpen ? true : undefined" aria-label="山海传音"><ChatRoom :open="chatOpen" @close="chatOpen = false" /><PixelPanel class="journey-note"><div class="eyebrow">修行手札</div><h3>道心如水，静待潮生。</h3><p>洞府所得可收功领取；修为积累，仙途渐进。</p><button class="codex-link" @click="journal.codexOpen = true">翻阅山海奇缘录 →</button></PixelPanel></aside>
   <button class="mobile-more" aria-label="打开山海行囊" @click="moreOpen = true"><span aria-hidden="true">◇</span>山海</button>
-  <PixelModal v-if="moreOpen" title="山海行囊" dismissible @close="moreOpen = false"><p class="detail-muted">卷中山海，随心前往。</p><nav class="more-links" aria-label="更多山海入口"><RouterLink v-for="nav in navs.slice(4)" :key="nav.path" :to="'/' + nav.path"><img :src="'/assets/icons/icon_' + nav.icon + '.png'" alt="" /><span>{{ nav.label }}</span><small>{{ nav.path === 'ranking' ? '在世天骄 · 英灵碑' : nav.path === 'secret' ? 'v0.3 · 组队破阵' : nav.path === 'market' ? '寄售珍宝 · 一口价' : '同门共修 · 灵脉供奉' }}</small></RouterLink><button class="more-mail-link" @click="moreOpen = false; journal.codexOpen = true"><img src="/assets/icons/icon_skill_scroll.png" alt="" /><span>山海奇缘录</span><small>人物图鉴 {{ journal.met }} · 连续奇缘</small></button><button class="more-mail-link" :class="{ 'has-mail': mailPending }" @click="moreOpen = false; mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /><span>山门飞书</span><small>{{ mailPending ? '有新信或待领附件' : '查看来信与附件' }}</small></button></nav><button class="pixel-button more-settings" @click="moreOpen = false; settingsOpen = true">修行设置</button></PixelModal>
+  <PixelModal v-if="moreOpen" title="山海行囊" dismissible @close="moreOpen = false"><p class="detail-muted">卷中山海，随心前往。</p><nav class="more-links" aria-label="更多山海入口"><RouterLink v-for="nav in navs.slice(4)" :key="nav.path" :to="'/' + nav.path"><img :src="'/assets/icons/icon_' + nav.icon + '.png'" alt="" /><span>{{ nav.label }}</span><small>{{ nav.path === 'ranking' ? '在世天骄 · 英灵碑' : nav.path === 'secret' ? '组队远征 · 共讨首领' : nav.path === 'market' ? '寄售珍宝 · 一口价' : '同门共修 · 灵脉供奉' }}</small></RouterLink><button class="more-mail-link" @click="moreOpen = false; journal.codexOpen = true"><img src="/assets/icons/icon_skill_scroll.png" alt="" /><span>山海奇缘录</span><small>人物图鉴 {{ journal.met }} · 连续奇缘</small></button><button class="more-mail-link" :class="{ 'has-mail': mailPending }" @click="moreOpen = false; mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /><span>山门飞书</span><small>{{ mailPending ? '有新信或待领附件' : '查看来信与附件' }}</small></button></nav><button class="pixel-button more-settings" @click="moreOpen = false; settingsOpen = true">修行设置</button></PixelModal>
   <StoryCodexModal v-if="journal.codexOpen" @close="journal.codexOpen = false" />
   <PixelModal v-if="profileOpen" title="修士命簿" dismissible @close="profileOpen = false"><div class="profile-heading"><img :src="'/assets/actors/' + store.player.avatarCode + '.png'" alt="修士形象" /><div><h3>{{ store.player.daoName }}</h3><p>{{ store.realm?.name }} · {{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</p><p>{{ sectIdentity(store.player) }}</p><small>身在 {{ store.player.unlockedRegions.find(region => region.code === store.player!.idleRegionCode)?.name ?? '灵泉洞府' }} 修行</small></div></div><dl class="profile-stats"><div v-for="entry in [{label:'气血',value:store.player.hp + ' / ' + store.player.maxHp},{label:'灵力',value:store.player.mp + ' / ' + store.player.maxMp},{label:'攻击',value:store.player.atk},{label:'防御',value:store.player.def},{label:'身法',value:store.player.spd},{label:'精力',value:displayedStamina + ' / ' + store.player.maxStamina}]" :key="entry.label"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl>
     <section class="elixir-summary">
@@ -260,6 +278,18 @@ async function reincarnate() {
   <PixelModal v-if="settingsOpen" title="修行设置" dismissible @close="settingsOpen = false"><div class="settings-options"><label><span><strong>像素音效</strong><small>按键与指令的轻声反馈</small></span><input v-model="preferences.sound" type="checkbox" /></label><label><span><strong>动态场景视频</strong><small>省流或减少动态效果时使用静图</small></span><input v-model="preferences.dynamicVideo" type="checkbox" /></label><label><span><strong>减少动态效果</strong><small>关闭灵气、闪光与界面过渡；始终遵循系统偏好</small></span><input v-model="preferences.reduceMotion" type="checkbox" /></label></div><div class="shortcut-guide"><h3>临阵指令</h3><p><kbd>1–4</kbd> 神通　<kbd>Q W E</kbd> 丹药</p><p><kbd>A</kbd> 普攻　<kbd>R</kbd> 逃跑　<kbd>Esc</kbd> 收起</p><small>输入文字或打开其他弹窗时不会触发战斗快捷键。</small></div><button v-if="auth.role === 'GM'" class="pixel-button more-settings" @click="settingsOpen = false; gmOpen = true">天机阁 · GM 调试</button><button class="pixel-button more-settings" @click="settingsOpen = false; mailOpen = true">山门飞书{{ mailPending ? ' · 有新信或附件' : '' }}</button></PixelModal>
   <MailModal v-if="mailOpen" @counts="updateCounts" @close="mailOpen = false" />
   <GmPanel v-if="gmOpen && auth.role === 'GM'" @close="gmOpen = false" />
+  <RaidBattlePanel v-if="raids.open && raids.raid" :key="raids.raid.raidId" :raid="raids.raid" @close="leaveRaidPanel" />
+  <PixelModal v-if="raids.invitation && !raids.team && !playerDeath" title="秘境邀战" dismissible @close="raids.invitation = null">
+    <div class="raid-invite">
+      <img width="54" src="/assets/icons/icon_team_banner.png" alt="" />
+      <strong>{{ raids.invitation.leaderName }} · {{ raids.invitation.leaderRealm }}</strong>
+      <p>邀你共讨{{ raids.invitation.regionName }} · 房号 {{ raids.invitation.teamCode }}</p>
+      <p>{{ raids.invitation.title }}</p>
+      <p v-if="raids.error" role="alert">{{ raids.error }}</p>
+      <button class="pixel-button" :disabled="raids.busy" @click="answerInvite(true)">入队共战</button>
+      <button class="text-button" :disabled="raids.busy" @click="answerInvite(false)">婉拒</button>
+    </div>
+  </PixelModal>
   <BattlePanel v-if="battleOpen && battle" :battle-id="battle.battleId" :initial-snapshot="battle" @close="closeBattle" @finished="battleFinished" @reincarnate="reincarnate" />
 </main></template>
 <style scoped>
@@ -285,3 +315,9 @@ async function reincarnate() {
 .elixir-progress button { display: block; font-size: 10px; padding: 1px 4px; background: #264f3f; color: #ffebad; border: 1px solid #b7904f; }
 @media(max-width: 640px) { .elixir-grid { grid-template-columns: 1fr; } }
 .battle-return { width: 100%; flex-shrink: 0; color: #f5d487; border-color: #ba9653; background: #433222; margin-bottom: 8px; padding: 10px; }.chat-drawer-backdrop{display:none}@media(max-width:1023px){.chat-drawer-backdrop{display:block;position:fixed;inset:0;z-index:49;background:#0009}.chat-sidebar{bottom:0;width:min(380px,96vw);padding:12px 12px max(12px,env(safe-area-inset-bottom));height:100dvh;box-sizing:border-box;z-index:50}.chat-sidebar .journey-note{display:none}}</style>
+
+<style scoped>
+.raid-invite { text-align:center; line-height:2; color:#503c22; overflow-wrap:anywhere; }
+.raid-invite img { display:block; margin:6px auto; image-rendering:pixelated; }
+.raid-invite button { margin:8px; }
+</style>

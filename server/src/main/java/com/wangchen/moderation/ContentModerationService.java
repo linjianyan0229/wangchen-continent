@@ -45,7 +45,7 @@ public class ContentModerationService {
 
     /** Pass the authenticated author, never a recipient. Check chat after locking its sender. */
     public void check(long userId, Long playerId, ModerationScene scene, String text) {
-        if (scene == ModerationScene.WORLD_CHAT || scene == ModerationScene.SECT_CHAT) {
+        if (scene == ModerationScene.TEAM_CHAT || scene == ModerationScene.WORLD_CHAT || scene == ModerationScene.SECT_CHAT) {
             if (playerId == null) throw new IllegalArgumentException("聊天须指定角色");
             Timestamp until = jdbc.queryForObject("SELECT muted_until FROM players WHERE id = ? AND user_id = ?",
                     Timestamp.class, playerId, userId);

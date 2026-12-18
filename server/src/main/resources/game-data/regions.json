@@ -46,10 +46,10 @@
     "background": "scenes/scene-secret-sword-tomb.webp",
     "teamUnlockRule": {
       "minTeamSize": 2,
-      "unlockMode": "PERMANENT",
+      "unlockMode": "PER_RAID",
       "keyItemCode": "token_secret_key"
     },
-    "description": "封印中的古代剑修墓府，需多人组队破阵开启。"
+    "description": "一剑镇虚空，太虚剑尊残魂镇守此地。每次远征须合力破阵。"
   },
   {
     "code": "thunder_abyss",
@@ -83,9 +83,13 @@
     "idleExpPerSec": 0,
     "idleStonesPerSec": 0,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-thunder-abyss.webp",
-    "teamUnlockRule": { "minTeamSize": 2, "unlockMode": "PERMANENT", "keyItemCode": "token_key_thunder_palace" },
-    "description": "雷宫深锁在绝渊雷眼之中，须持玉钥与同道合力破阵。"
+    "background": "scenes/scene-secret-thunder-palace.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_thunder_palace"
+    },
+    "description": "司掌雷罚，紫霄雷帝法相镇守此地。每次远征须合力破阵。"
   },
   {
     "code": "secret_dragon_ruin",
@@ -95,9 +99,13 @@
     "idleExpPerSec": 0,
     "idleStonesPerSec": 0,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-void-star-sea.webp",
-    "teamUnlockRule": { "minTeamSize": 2, "unlockMode": "PERMANENT", "keyItemCode": "token_key_dragon_ruin" },
-    "description": "上古蛟龙葬身之地，赤墟中仍有真火不灭，需持赤钥组队探索。"
+    "background": "scenes/scene-secret-dragon-ruin.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_dragon_ruin"
+    },
+    "description": "余烬不灭，焚天古龙残躯镇守此地。每次远征须合力破阵。"
   },
   {
     "code": "secret_chaos_gate",
@@ -107,8 +115,24 @@
     "idleExpPerSec": 0,
     "idleStonesPerSec": 0,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-void-star-sea.webp",
-    "teamUnlockRule": { "minTeamSize": 2, "unlockMode": "PERMANENT", "keyItemCode": "token_key_chaos_gate" },
-    "description": "混沌初开时遗落的仙门废墟，门后洞天尚未向凡界开放。"
+    "background": "scenes/scene-secret-chaos-gate.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_chaos_gate"
+    },
+    "description": "吞星噬界，混沌天魔投影镇守此地。每次远征须合力破阵。"
+  },
+  {
+    "code": "nine_heavens_ruin",
+    "name": "九霄仙墟",
+    "type": "OPEN_WORLD",
+    "requiredRealmOrder": 13,
+    "idleExpPerSec": 1.35,
+    "idleStonesPerSec": 0.145,
+    "exploreStaminaCost": 1,
+    "background": "scenes/scene-nine-heavens-ruin.webp",
+    "teamUnlockRule": null,
+    "description": "云桥尽头，断裂的仙阙间尚有古傀守望，凤鸣穿透万重金霞。"
   }
 ]

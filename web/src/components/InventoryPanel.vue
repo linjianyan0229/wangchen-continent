@@ -300,6 +300,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       </template>
       <p v-else-if="selectedConfig?.code === 'item_substitute_doll'" class="wc-detail-note wc-detail-subtitle">请随身放在储物袋中，野外战败或高阶渡劫致死时自动消耗一只，保留一成半气血。</p>
       <p v-else-if="selectedConfig?.usableInTribulation || ['THUNDER_WARD', 'LIGHTNING_TALISMAN', 'SUBSTITUTE_DOLL'].includes(selectedConfig?.useEffect?.type ?? '')" class="wc-detail-note wc-detail-subtitle">此物用于渡雷劫，请在突破渡劫时使用或随身携带生效。</p>
+      <p v-else-if="selectedConfig?.usableInRaid" class="wc-detail-note wc-detail-subtitle">仅供秘境共讨时救治队友，每场限用一次。</p>
       <p v-else-if="selectedConfig?.usableInBattle" class="wc-detail-note wc-detail-subtitle">此药仅用于战斗，请在战局中的丹药栏服用。</p>
       <p v-else class="wc-detail-note wc-detail-subtitle">{{ selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS' ? '突破境界时，可在突破面板选用此丹。' : '此物暂不能直接使用，可妥善收存。' }}</p>
       <RouterLink v-if="selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS'" to="/idle" class="wc-inline-link">前往洞府突破 →</RouterLink>

@@ -652,5 +652,179 @@
         "broadcast": true
       }
     ]
+  },
+  {
+    "code": "monster_celestial_puppet",
+    "name": "九霄镇天傀",
+    "title": "天门遗卫",
+    "portrait": "actors/monster_celestial_puppet.png",
+    "regionCodes": [
+      "nine_heavens_ruin"
+    ],
+    "minRealmOrder": 13,
+    "isElite": false,
+    "baseStats": {
+      "maxHp": 9600,
+      "atk": 640,
+      "def": 420,
+      "spd": 96
+    },
+    "skills": [
+      {
+        "code": "monster_celestial_puppet_strike",
+        "name": "镇天玄掌",
+        "type": "DAMAGE",
+        "damageMultiplier": 1.75,
+        "description": "凝聚仙力，重创对手。"
+      },
+      {
+        "code": "monster_celestial_puppet_guard",
+        "name": "仙傀金身",
+        "description": "引仙气护体。",
+        "type": "DEFENSE_BUFF",
+        "damageReduction": 0.35,
+        "shieldMaxHpRatio": 0.12,
+        "durationRounds": 2
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        7800,
+        10500
+      ],
+      "spiritStonesRange": [
+        1050,
+        1500
+      ]
+    },
+    "drops": [
+      {
+        "itemCode": "mat_star_sand",
+        "chance": 0.8,
+        "quantityRange": [
+          2,
+          5
+        ]
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "chance": 0.6,
+        "quantityRange": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemCode": "mat_chaos_crystal",
+        "chance": 0.45,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "token_key_chaos_gate",
+        "chance": 0.15,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_celestial_ring",
+        "chance": 0.03,
+        "quantityRange": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "code": "monster_void_phoenix",
+    "name": "太初焚天凰",
+    "title": "星火不息",
+    "portrait": "actors/monster_void_phoenix.png",
+    "regionCodes": [
+      "nine_heavens_ruin"
+    ],
+    "minRealmOrder": 14,
+    "isElite": true,
+    "baseStats": {
+      "maxHp": 16800,
+      "atk": 860,
+      "def": 540,
+      "spd": 114
+    },
+    "skills": [
+      {
+        "code": "monster_void_phoenix_strike",
+        "name": "涅槃仙炎",
+        "type": "DAMAGE",
+        "damageMultiplier": 2.05,
+        "description": "凝聚仙力，重创对手。"
+      },
+      {
+        "code": "monster_void_phoenix_guard",
+        "name": "浴火重生",
+        "description": "引仙气护体。",
+        "type": "HEAL_AND_SHIELD",
+        "healMaxHpRatio": 0.12,
+        "shieldMaxHpRatio": 0.14,
+        "durationRounds": 2
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        15000,
+        20500
+      ],
+      "spiritStonesRange": [
+        1900,
+        2800
+      ]
+    },
+    "drops": [
+      {
+        "itemCode": "mat_chaos_crystal",
+        "chance": 0.9,
+        "quantityRange": [
+          1,
+          3
+        ]
+      },
+      {
+        "itemCode": "elixir_huashen",
+        "chance": 0.18,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "elixir_dujie",
+        "chance": 0.08,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_phoenix_cloak",
+        "chance": 0.04,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "book_nine_heavens",
+        "chance": 0.04,
+        "quantityRange": [
+          1,
+          1
+        ]
+      }
+    ]
   }
 ]

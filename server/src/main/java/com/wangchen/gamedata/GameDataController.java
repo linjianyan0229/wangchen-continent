@@ -26,7 +26,7 @@ public class GameDataController {
                                int requiredRealmOrder, String summary) {}
     public record StoryLine(String code, String name, String npcCode, List<StoryChapter> chapters) {}
     @Schema(additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
-    public record GameBundle(String versionHash, List<NpcProfile> npcs, List<StoryLine> storyLines) {}
+    public record GameBundle(String versionHash, List<NpcProfile> npcs, List<StoryLine> storyLines, List<Map<String, Object>> bosses) {}
     public record GameBundleResponse(int code, String message, GameBundle data) {}
 
     @GetMapping("/bundle")

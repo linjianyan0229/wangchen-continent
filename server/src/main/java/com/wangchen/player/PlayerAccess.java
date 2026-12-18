@@ -15,6 +15,14 @@ public class PlayerAccess {
 
     public PlayerAccess(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    /** Resolve identity without taking a premature leader lock before a multi-player transaction. */
+    public long currentId() {
+        var ids = jdbc.queryForList("SELECT p.id FROM players p JOIN users u ON u.id=p.user_id WHERE u.id=? AND u.status=1",
+                Long.class, StpUtil.getLoginIdAsLong());
+        if (ids.isEmpty()) throw new BusinessException(403, "角色不存在或账号已停用");
+        return ids.getFirst();
+    }
+
     public PlayerEntity lockCurrent() {
         long userId = StpUtil.getLoginIdAsLong();
         List<Integer> statuses = jdbc.queryForList("SELECT status FROM users WHERE id = ?", Integer.class, userId);
@@ -49,7 +57,7 @@ public class PlayerAccess {
         var flags = player.getFlags();
         return flags != null && (Boolean.TRUE.equals(flags.get("inBattle"))
                 || nonempty(flags.get("battleId")) || nonempty(flags.get("currentBattleId"))
-                || nonempty(flags.get("activeBattleId")));
+                || nonempty(flags.get("activeRaidId")) || nonempty(flags.get("activeBattleId")));
     }
 
     private static boolean inTribulation(PlayerEntity player) {

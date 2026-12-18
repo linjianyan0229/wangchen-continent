@@ -132,6 +132,11 @@ class GameWebSocketEndpointTest {
         }
 
         @Bean
+        com.wangchen.raid.SecretRaidManager raids() {
+            return mock(com.wangchen.raid.SecretRaidManager.class);
+        }
+
+        @Bean
         BattleActionHandler battles() {
             BattleActionHandler battles = mock(BattleActionHandler.class);
             when(battles.current(42)).thenReturn(Map.of("revision", 4));

@@ -19,6 +19,7 @@ import { useActiveBattle } from '../composables/useActiveBattle'
 import { gameSocket, isAuthError } from '../services/gameSocket'
 import { hasPlayerDied, holdBattleForDeath, playerDeath } from '../services/playerDeath'
 import { nextStaminaSeconds, recoveredStamina, staminaRecoveryText } from '../utils/stamina'
+import SecretRealmPanel from '../components/SecretRealmPanel.vue'
 import { battleAsset } from '../components/battle/battleSnapshot'
 const route = useRoute(), router = useRouter(), data = useGameDataStore(), store = usePlayerStore(), journal = useExploreStore()
 const { inActiveBattle, reopenBattle } = useActiveBattle()
@@ -27,17 +28,6 @@ const page = computed(() => route.path.slice(1)), player = computed(() => store.
 const actionLocked = computed(() => busy.value || inActiveBattle.value || !!store.player?.activeTribulation)
 const exploreRegionCode = ref('')
 const rewardNotice = ref(''), rewardKey = ref(0)
-const secretPreviews = computed(() => {
-  const bundle = data.bundle
-  if (!bundle) return []
-  return bundle.regions.filter(region => region.type === 'SECRET_REALM').map(region => {
-    const code = region.teamUnlockRule?.keyItemCode
-    const key = bundle.items.find(item => item.code === code)
-    const owned = player.value.items.reduce((sum, item) =>
-      item.itemCode === code && item.status === 'BAG' ? sum + item.quantity : sum, 0)
-    return { region, key, owned }
-  })
-})
 const furnaceOpen = ref(false)
 watch(page, () => { furnaceOpen.value = false })
 const liveCave = computed(() => page.value === 'idle' && sceneVideoEnabled.value)
@@ -68,8 +58,7 @@ const actorSource = computed(() => '/assets/actors/' + player.value.avatarCode +
 function actorError() { if (page.value === 'idle') meditateMissing.value = true }
 watch(() => player.value.avatarCode, () => { meditateMissing.value = false })
 const sceneBackground = computed(() => battleAsset(page.value === 'idle' ? (liveCave.value ? 'scene-cave-idle-loop-poster.webp' : 'scene-cave-idle.webp') : currentRegion.value?.background, 'scenes', 'scene-explore-wild.webp'))
-const secretBackground = computed(() => battleAsset(secretPreviews.value[0]?.region.background, 'scenes', 'scene-secret-sword-tomb.webp'))
-function showSecretPreview() { if (!inActiveBattle.value) void router.push('/secret') }
+function showSecretPreview(code: string) { if (!inActiveBattle.value) void router.push({ path: '/secret', query: { region: code } }) }
 let rewardTimer: ReturnType<typeof setTimeout> | undefined
 let disposed = false
 let errorEpoch = 0
@@ -193,7 +182,7 @@ onBeforeUnmount(() => { disposed = true; sceneObserver?.disconnect(); regionsReq
   <div class="stage-title"><div><span class="eyebrow">望尘山海录</span><h1>{{ ({idle: '洞府修行', explore: '外出历练', bag: '储物袋', skills: '功法神通', secret: '诸天秘境', market: '山下坊市', sect: '仙门故里'} as Record<string,string>)[page] }}</h1></div><span class="chapter">同修之章 <i>◆</i> {{ store.realm?.name }}</span></div>
   <p v-if="error" class="error-banner" role="alert">{{ error }}<button aria-label="关闭提示" @click="error = ''">✕</button></p>
   <template v-if="page === 'idle' || page === 'explore'">
-    <div v-if="page === 'explore'" class="region-strip"><button v-for="region in regions" :key="region.code" :disabled="(region.type === 'OPEN_WORLD' && !region.unlocked) || actionLocked" :class="{ selected: region.code === (exploreRegionCode || player.idleRegionCode) }" :title="region.reason ?? region.description" @click="region.type === 'SECRET_REALM' ? showSecretPreview() : region.code !== (exploreRegionCode || player.idleRegionCode) && switchRegion(region)"><strong><img v-if="region.type === 'SECRET_REALM'" class="region-type-mark" src="/assets/icons/icon_secret_key.png" alt="秘境" />{{ region.name }}</strong><small>{{ region.code === (exploreRegionCode || player.idleRegionCode) ? '当前所在' : region.type === 'SECRET_REALM' ? '查看预览 · 尚未开放' : region.unlocked ? '移步此地' : `需${realmName(region.requiredRealmOrder)}` }}</small></button></div>
+    <div v-if="page === 'explore'" class="region-strip"><button v-for="region in regions" :key="region.code" :disabled="(region.type === 'OPEN_WORLD' && !region.unlocked) || actionLocked" :class="{ selected: region.code === (exploreRegionCode || player.idleRegionCode) }" :title="region.reason ?? region.description" @click="region.type === 'SECRET_REALM' ? showSecretPreview(region.code) : region.code !== (exploreRegionCode || player.idleRegionCode) && switchRegion(region)"><strong><img v-if="region.type === 'SECRET_REALM'" class="region-type-mark" src="/assets/icons/icon_secret_key.png" alt="秘境" />{{ region.name }}</strong><small>{{ region.code === (exploreRegionCode || player.idleRegionCode) ? '当前所在' : region.type === 'SECRET_REALM' ? '前往组队 →' : region.unlocked ? '移步此地' : `需${realmName(region.requiredRealmOrder)}` }}</small></button></div>
     <PixelPanel class="scene-panel"><div ref="sceneViewport" class="scene" :class="{ 'scene-idle': page === 'idle' }"><div class="scene-stage-canvas" :class="{ 'live-cave': liveCave }" :style="sceneProjection">
       <PixelSceneMedia class="scene-bg-image" :poster="sceneBackground" :video-base="page === 'idle' ? '/assets/video/scene-cave-idle-loop' : undefined" /><div class="scene-vignette"></div><div v-if="page === 'idle'" class="actor-ground-shadow" aria-hidden="true"></div><img class="scene-actor" :class="{ 'actor-meditating': page === 'idle' && !meditateMissing }" :src="actorSource" :alt="player.daoName" @error="actorError" /><div v-if="page === 'idle' && !liveCave" class="qi-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><div class="scene-label"><span>{{ page === 'idle' ? '灵泉洞府' : currentRegion?.name }}</span><small>{{ page === 'idle' ? '松风入定 · 静候灵息' : currentRegion?.description }}</small></div><div class="scene-badge">{{ page === 'idle' ? '闭关修行中' : `精力 ${stamina} / ${player.maxStamina}` }}<span class="status-dot"></span></div><div v-if="rewardNotice" :key="rewardKey" class="reward-float" role="status">{{ rewardNotice }}</div><button v-if="page === 'idle'" class="furnace-entry" :disabled="actionLocked" @click="furnaceOpen = true"><img src="/assets/icons/icon_alchemy_furnace.png" alt="" />炼丹炉</button>
       <button v-else class="furnace-entry codex-entry" :disabled="actionLocked" @click="journal.codexOpen = true">山海奇缘<span>已结缘 {{ journal.met }}</span></button>
@@ -204,25 +193,7 @@ onBeforeUnmount(() => { disposed = true; sceneObserver?.disconnect(); regionsReq
   <SkillsPanel v-else-if="page === 'skills'" />
   <MarketPanel v-else-if="page === 'market'" />
   <SectPanel v-else-if="page === 'sect'" />
-  <PixelPanel v-else class="coming-panel secret-coming" :style="{ backgroundImage: 'linear-gradient(#0a201bd4, #10251feb), url(' + JSON.stringify(secretBackground) + ')' }">
-    <img src="/assets/icons/icon_secret_key.png" alt="" />
-    <span class="eyebrow">秘境篇 · v0.3</span>
-    <h2>一人难破万古阵，邀君共叩太虚门。</h2>
-    <p>太虚剑冢封印未解。炼气大圆满后可与道友合力破阵，组队玩法将在 v0.3 开放。</p>
-    <div class="secret-grid">
-      <article v-for="{ region, key, owned } in secretPreviews" :key="region.code" class="secret-preview">
-        <strong>{{ region.name }}</strong>
-        <span>入境需 {{ realmName(region.requiredRealmOrder) }} · 至少 {{ region.teamUnlockRule?.minTeamSize ?? 2 }} 位道友</span>
-        <span>{{ region.description }}</span>
-        <p v-if="key">
-          <img :src="`/assets/icons/${key.icon}`" alt="" width="32" height="32" />
-          <span>{{ key.name }} · 持有 {{ owned }}</span>
-        </p>
-        <small>v0.3 组队开放 · 暂不消耗钥匙</small>
-      </article>
-    </div>
-    <PixelButton @click="router.push('/idle')">且回洞府，修养道心</PixelButton>
-  </PixelPanel>
+  <SecretRealmPanel v-else />
   <AlchemyFurnace v-if="furnaceOpen" @close="furnaceOpen = false" />
   <PixelModal v-if="chooseRegion" title="寻一处灵地" dismissible @close="!busy && (chooseRegion = false)"><p>移步前将自动结算当前修行所得。</p><div class="region-choices"><button v-for="region in regions.filter(r => r.type === 'OPEN_WORLD')" :key="region.code" :disabled="!region.unlocked || actionLocked || region.code === player.idleRegionCode" @click="switchRegion(region)"><strong>{{ region.name }}</strong><small>{{ region.code === player.idleRegionCode ? '正在此地修行' : region.unlocked ? '前往修行' : region.reason }}</small></button></div><p v-if="error" class="error-text" role="alert">{{ error }}</p></PixelModal>
   <PixelModal v-if="pending" :title="pending.name ?? '山野奇遇'"><div class="encounter-layout" :class="{ 'has-npc': pending.npcPortrait }">
@@ -258,43 +229,6 @@ onBeforeUnmount(() => { disposed = true; sceneObserver?.disconnect(); regionsReq
 .encounter-choice > span:first-child { min-width:0; flex:1; }
 .encounter-choice .choice-cost,.encounter-choice .choice-insufficient { margin:0; font-size:10px; line-height:1.4; color:#f5dfa4; }
 .encounter-choice .choice-insufficient { flex-basis:100%; color:#ffc2a8; }
-.secret-coming {
-  justify-content: flex-start;
-  height: auto;
-  flex: none;
-  padding: 20px;
-  background-size: cover;
-  background-position: center;
-}
-.secret-coming > img { width: 56px; height: 56px; margin-bottom: 6px; }
-.secret-coming h2 { margin: 6px 0; line-height: 1.5; text-wrap: balance; }
-.secret-coming > p { max-width: 100%; line-height: 1.6; }
-.secret-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  width: min(100%, 880px);
-  margin-top: 14px;
-}
-.secret-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid #917c4e;
-  background: #10261e;
-  color: #dcc496;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.secret-preview strong { color: #ffe2a0; font-size: 16px; }
-.secret-preview p { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; }
-.secret-preview p img { flex: none; }
-.secret-coming > .pixel-button { margin-top: 16px; }
-@media (max-width: 700px) {
-  .secret-grid { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width:560px) {
   .encounter-layout.has-npc { grid-template-columns:minmax(0,1fr); gap:10px; }
   .encounter-npc { display:grid; grid-template-columns:82px minmax(0,1fr); justify-items:start; align-items:center; column-gap:10px; padding:6px 8px; text-align:left; }

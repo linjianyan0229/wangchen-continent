@@ -45,16 +45,17 @@ public class ChatService {
         requireActiveUser(player.getUserId());
         String channel = payload == null ? null : payload.path("channel").textValue();
         boolean sect = "SECT".equals(channel);
-        if (!sect && !"WORLD".equals(channel)) {
-            throw new BusinessException(40000, "当前仅开放世界与宗门频道发言");
+        boolean team = "TEAM".equals(channel);
+        if (!sect && !team && !"WORLD".equals(channel)) {
+            throw new BusinessException(40000, "当前仅开放世界、队伍与宗门频道发言");
         }
-        Long sectId = sect ? requireSect(player.getId()) : null;
+        Long group = team ? Long.valueOf(requireTeam(playerId)) : sect ? Long.valueOf(requireSect(playerId)) : null;
         if (!payload.path("content").isTextual()) {
             throw new BusinessException(40000, "聊天内容必须为字符串");
         }
         String content = ChatContent.validate(payload.path("content").textValue());
         moderation.check(player.getUserId(), player.getId(),
-                sect ? ModerationScene.SECT_CHAT : ModerationScene.WORLD_CHAT, content);
+                team ? ModerationScene.TEAM_CHAT : sect ? ModerationScene.SECT_CHAT : ModerationScene.WORLD_CHAT, content);
         // The player row serializes all connections; this separate READ_COMMITTED query
         // sees any preceding sender transaction after waiting for that row lock.
         List<Instant> latest = jdbc.query("""
@@ -66,7 +67,7 @@ public class ChatService {
         if (!latest.isEmpty() && now.isBefore(latest.getFirst().plusMillis(1500))) {
             throw new BusinessException(42900, "发言过于频繁，请间隔 1.5 秒后重试");
         }
-        if (sect) return ChatMessagePersistence.sect(jdbc, sectId, player.getId(), player.getDaoName(), content, now);
+        if (group != null) return ChatMessagePersistence.save(jdbc, channel, group, player.getId(), player.getDaoName(), content, now);
         return ChatMessagePersistence.insert(jdbc, "WORLD", player.getId(), player.getDaoName(), content, now);
     }
 
@@ -75,8 +76,9 @@ public class ChatService {
     public List<ChatMessage> history(String channel, int limit, Long beforeId) {
         PlayerEntity player = access.lockCurrent();
         boolean sect = "SECT".equals(channel);
-        if (!sect && !"WORLD".equals(channel) && !"SYSTEM".equals(channel)) {
-            throw new BusinessException(40000, "当前仅开放世界、宗门与系统频道历史");
+        boolean team = "TEAM".equals(channel);
+        if (!sect && !team && !"WORLD".equals(channel) && !"SYSTEM".equals(channel)) {
+            throw new BusinessException(40000, "当前仅开放世界、队伍、宗门与系统频道历史");
         }
         if (limit < 1 || limit > 100) throw new BusinessException(40000, "历史消息条数须为 1 至 100");
         if (beforeId != null && beforeId <= 0) throw new BusinessException(40000, "历史消息游标须为正整数");
@@ -86,9 +88,9 @@ public class ChatService {
                 """;
         List<Object> args = new ArrayList<>();
         args.add(channel);
-        if (sect) {
+        if (sect || team) {
             sql += " AND target_id = ?";
-            args.add(requireSect(player.getId()));
+            args.add(team ? requireTeam(player.getId()) : requireSect(player.getId()));
         } else {
             sql += " AND target_id IS NULL";
         }
@@ -104,6 +106,15 @@ public class ChatService {
     }
 
     // The display-only players.sect_name and any client-provided target are not authorization.
+    private long requireTeam(long id) {
+        var teams = jdbc.queryForList("""
+                SELECT m.team_id FROM secret_team_members m JOIN secret_teams t ON t.id=m.team_id
+                WHERE m.player_id=? AND t.status IN ('OPEN','IN_RAID') FOR SHARE OF m
+                """, Long.class, id);
+        if (teams.isEmpty()) throw new BusinessException(40000, "尚未加入秘境队伍");
+        return teams.getFirst();
+    }
+
     private long requireSect(long playerId) {
         List<Long> ids = jdbc.queryForList("SELECT sect_id FROM sect_members WHERE player_id = ? FOR SHARE",
                 Long.class, playerId);

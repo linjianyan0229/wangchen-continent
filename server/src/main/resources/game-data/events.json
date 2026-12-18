@@ -1594,5 +1594,176 @@
         }
       ]
     }
+  },
+  {
+    "code": "nine_heavens_crystal",
+    "name": "碎星采晶",
+    "regionCode": "nine_heavens_ruin",
+    "type": "GATHER",
+    "text": "碎裂的日轮在云海投下金影，影中浮起数颗晶石。",
+    "weight": 15,
+    "minRealmOrder": 13,
+    "rewards": {
+      "exp": 1350,
+      "spiritStones": 240,
+      "items": [
+        {
+          "itemCode": "mat_chaos_crystal",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "nine_heavens_marrow",
+    "name": "云海遗骨",
+    "regionCode": "nine_heavens_ruin",
+    "type": "GATHER",
+    "text": "古龙穿过天门时留下的一截脊骨，髓液犹温。",
+    "weight": 13,
+    "minRealmOrder": 13,
+    "rewards": {
+      "exp": 1250,
+      "spiritStones": 220,
+      "items": [
+        {
+          "itemCode": "mat_dragon_marrow",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "code": "nine_heavens_puppet",
+    "name": "天门问道",
+    "regionCode": "nine_heavens_ruin",
+    "type": "COMBAT",
+    "text": "白玉巨傀双目一亮，镇天印从云端压下！",
+    "weight": 21,
+    "minRealmOrder": 13,
+    "monsterCode": "monster_celestial_puppet"
+  },
+  {
+    "code": "nine_heavens_phoenix",
+    "name": "太初凤鸣",
+    "regionCode": "nine_heavens_ruin",
+    "type": "COMBAT",
+    "text": "紫火从云层间烧起，一只金凰封住了去路！",
+    "weight": 10,
+    "minRealmOrder": 14,
+    "monsterCode": "monster_void_phoenix"
+  },
+  {
+    "code": "nine_heavens_bell",
+    "name": "暮钟问心",
+    "regionCode": "nine_heavens_ruin",
+    "type": "LORE",
+    "text": "九声钟响落在心湖，你照见尘世中初次引气的自己。",
+    "weight": 12,
+    "minRealmOrder": 13,
+    "rewards": {
+      "exp": 5200,
+      "spiritStones": 120,
+      "items": []
+    }
+  },
+  {
+    "code": "nine_heavens_dawn",
+    "name": "朝闻仙音",
+    "regionCode": "nine_heavens_ruin",
+    "type": "LORE",
+    "text": "你在断桥坐到天明，终于听懂石栏上流转的仙音。",
+    "weight": 10,
+    "minRealmOrder": 13,
+    "rewards": {
+      "exp": 6800,
+      "spiritStones": 160,
+      "items": []
+    }
+  },
+  {
+    "code": "nine_heavens_stars",
+    "name": "星河尽处",
+    "type": "CHOICE",
+    "regionCode": "nine_heavens_ruin",
+    "minRealmOrder": 13,
+    "text": "老道将最后一颗星子递来。『是要看尽前路，还是留一盏灯给后来人？』",
+    "weight": 9,
+    "npcCode": "npc_star_astrologer",
+    "npcName": "玄微子",
+    "npcPortrait": "npcs/npc_star_astrologer.png",
+    "npcTitle": "星海道姑",
+    "onceOnly": true,
+    "setsStoryFlag": "ending_stars",
+    "choices": [
+      {
+        "code": "gift",
+        "text": "点亮归途",
+        "outcomeText": "你将星子嵌入天门，玄微子笑着收起了空白的星图。",
+        "rewards": {
+          "exp": 5000,
+          "spiritStones": 300,
+          "items": [
+            {
+              "itemCode": "mat_chaos_crystal",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "learn",
+        "text": "请教飞升之道",
+        "outcomeText": "那人指向天边。你沿着天光行去，终于看清云海之上的路。",
+        "rewards": {
+          "exp": 12800,
+          "spiritStones": 1200,
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "code": "nine_heavens_sword",
+    "name": "残剑归鞘",
+    "type": "CHOICE",
+    "regionCode": "nine_heavens_ruin",
+    "minRealmOrder": 13,
+    "text": "剑客倚着断桥，伸手迎来最后一缕剑意。『这最后一式，你会如何收剑？』",
+    "weight": 9,
+    "npcCode": "npc_sword_vagrant",
+    "npcName": "沈沧澜",
+    "npcPortrait": "npcs/npc_sword_vagrant.png",
+    "npcTitle": "孤峰剑客",
+    "onceOnly": true,
+    "setsStoryFlag": "ending_sword",
+    "choices": [
+      {
+        "code": "gift",
+        "text": "藏剑于心",
+        "outcomeText": "剑光散去，沈沧澜把随身古钥交到你手中，空手下了山。",
+        "rewards": {
+          "exp": 5000,
+          "spiritStones": 300,
+          "items": [
+            {
+              "itemCode": "token_key_chaos_gate",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "learn",
+        "text": "请教飞升之道",
+        "outcomeText": "那人指向天边。你沿着天光行去，终于看清云海之上的路。",
+        "rewards": {
+          "exp": 12800,
+          "spiritStones": 1200,
+          "items": []
+        }
+      }
+    ],
+    "requiredStoryFlag": "story_sword_3"
   }
 ]

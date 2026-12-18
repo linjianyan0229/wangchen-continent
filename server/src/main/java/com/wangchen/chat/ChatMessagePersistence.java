@@ -21,7 +21,7 @@ public final class ChatMessagePersistence {
         return save(jdbc, "SECT", sectId, senderId, senderName, ChatContent.validate(content), now);
     }
 
-    private static ChatMessage save(JdbcTemplate jdbc, String channel, Long targetId, Long senderId,
+    static ChatMessage save(JdbcTemplate jdbc, String channel, Long targetId, Long senderId,
                                     String senderName, String content, Instant now) {
         ChatMessage message = jdbc.queryForObject("""
                 INSERT INTO chat_messages (channel, target_id, sender_id, sender_name, content, created_at)

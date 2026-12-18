@@ -299,6 +299,8 @@ public class BattleRoomManager implements BattleActionHandler {
         for (String code : equippedCodes) {
             JsonNode equipment = require(bundle, "items", code);
             double ratio = equipment.path("specialEffects").path("battleStartShieldMaxHpRatio").asDouble();
+            if (equipment.at("/specialEffects/thunderReduction").isNumber())
+                player.put("thunderReduction", equipment.at("/specialEffects/thunderReduction").asDouble());
             if (ratio <= 0) continue;
             int shield = (int) Math.round(p.getMaxHp() * ratio);
             player.withArray("buffs").addObject().put("code", code)

@@ -319,6 +319,21 @@
         },
         "type": "object"
       },
+      "ApiResponseInvite": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Invite"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseListAlchemyRecipe": {
         "properties": {
           "code": {
@@ -373,6 +388,24 @@
         },
         "type": "object"
       },
+      "ApiResponseListRaidLog": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/RaidLog"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseListing": {
         "properties": {
           "code": {
@@ -381,6 +414,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/Listing"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseLobby": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Lobby"
           },
           "message": {
             "type": "string"
@@ -507,6 +555,36 @@
         },
         "type": "object"
       },
+      "ApiResponseSnapshot": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseTeamSnapshot": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TeamSnapshot"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseTributeResult": {
         "properties": {
           "code": {
@@ -546,6 +624,87 @@
           "spiritStones": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Bearer": {
+        "properties": {
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Boss": {
+        "properties": {
+          "attackBonus": {
+            "format": "double",
+            "type": "number"
+          },
+          "config": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "hp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxHp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "phase": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weakUntil": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weakness": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Buff": {
+        "properties": {
+          "attack": {
+            "format": "double",
+            "type": "number"
+          },
+          "crit": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reduction": {
+            "format": "double",
+            "type": "number"
+          },
+          "shield": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "source": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "speed": {
+            "format": "double",
+            "type": "number"
+          },
+          "until": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weakness": {
+            "format": "double",
+            "type": "number"
           }
         },
         "type": "object"
@@ -591,6 +750,92 @@
         },
         "type": "object"
       },
+      "Combatant": {
+        "properties": {
+          "actionSubmitted": {
+            "type": "boolean"
+          },
+          "avatarCode": {
+            "type": "string"
+          },
+          "buffs": {
+            "items": {
+              "$ref": "#/components/schemas/Buff"
+            },
+            "type": "array"
+          },
+          "daoName": {
+            "type": "string"
+          },
+          "downed": {
+            "type": "boolean"
+          },
+          "hp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "type": "array"
+          },
+          "maxHp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxMp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "realmName": {
+            "type": "string"
+          },
+          "revived": {
+            "type": "boolean"
+          },
+          "shield": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "type": "array"
+          },
+          "spiritRoot": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Create": {
+        "properties": {
+          "maxMembers": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "passcode": {
+            "type": "string"
+          },
+          "regionCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CreatePlayerRequest": {
         "properties": {
           "avatarCode": {
@@ -609,6 +854,18 @@
           },
           "username": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Drop": {
+        "properties": {
+          "itemCode": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -701,6 +958,13 @@
       "GameBundle": {
         "additionalProperties": true,
         "properties": {
+          "bosses": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
           "npcs": {
             "items": {
               "$ref": "#/components/schemas/NpcProfile"
@@ -864,6 +1128,37 @@
         },
         "type": "object"
       },
+      "Invite": {
+        "properties": {
+          "expiresAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "inviteId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "leaderName": {
+            "type": "string"
+          },
+          "leaderRealm": {
+            "type": "string"
+          },
+          "regionCode": {
+            "type": "string"
+          },
+          "regionName": {
+            "type": "string"
+          },
+          "teamCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ItemRecycleRequest": {
         "properties": {
           "itemIds": {
@@ -884,6 +1179,21 @@
         "properties": {
           "itemId": {
             "$ref": "#/components/schemas/JsonNode"
+          }
+        },
+        "type": "object"
+      },
+      "Join": {
+        "properties": {
+          "passcode": {
+            "type": "string"
+          },
+          "teamCode": {
+            "type": "string"
+          },
+          "teamId": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -965,6 +1275,32 @@
         },
         "type": "object"
       },
+      "Lobby": {
+        "properties": {
+          "myTeam": {
+            "$ref": "#/components/schemas/TeamSnapshot"
+          },
+          "pendingInvites": {
+            "items": {
+              "$ref": "#/components/schemas/Invite"
+            },
+            "type": "array"
+          },
+          "progress": {
+            "items": {
+              "$ref": "#/components/schemas/Progress"
+            },
+            "type": "array"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamSnapshot"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "Mail": {
         "properties": {
           "attachments": {
@@ -1010,6 +1346,57 @@
         "properties": {
           "skillCode": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Member": {
+        "properties": {
+          "atk": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "avatarCode": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "daoName": {
+            "type": "string"
+          },
+          "hp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "keyCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxHp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "realmName": {
+            "type": "string"
+          },
+          "realmOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "spiritRoot": {
+            "type": "string"
+          },
+          "stamina": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1147,6 +1534,52 @@
         },
         "type": "object"
       },
+      "Progress": {
+        "properties": {
+          "cleared": {
+            "type": "boolean"
+          },
+          "keyCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "regionCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RaidLog": {
+        "properties": {
+          "bossName": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "mvpDaoName": {
+            "type": "string"
+          },
+          "raidId": {
+            "type": "string"
+          },
+          "regionCode": {
+            "type": "string"
+          },
+          "rounds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "teamSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "teamTitle": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RankingEntry": {
         "properties": {
           "avatarCode": {
@@ -1208,6 +1641,22 @@
         },
         "type": "object"
       },
+      "Ready": {
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Reply": {
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "Request": {
         "properties": {
           "pillCode": {
@@ -1236,6 +1685,25 @@
         },
         "type": "object"
       },
+      "Reward": {
+        "properties": {
+          "drops": {
+            "items": {
+              "$ref": "#/components/schemas/Drop"
+            },
+            "type": "array"
+          },
+          "exp": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "spiritStones": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Rewards": {
         "properties": {
           "exp": {
@@ -1245,6 +1713,40 @@
           "spiritStones": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Score": {
+        "properties": {
+          "absorbed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "contribution": {
+            "format": "double",
+            "type": "number"
+          },
+          "damage": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "daoName": {
+            "type": "string"
+          },
+          "healing": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mvp": {
+            "type": "boolean"
+          },
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "realmName": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -1497,6 +1999,44 @@
         },
         "type": "object"
       },
+      "Settlement": {
+        "properties": {
+          "ranking": {
+            "items": {
+              "$ref": "#/components/schemas/Score"
+            },
+            "type": "array"
+          },
+          "reward": {
+            "$ref": "#/components/schemas/Reward"
+          }
+        },
+        "type": "object"
+      },
+      "Slot": {
+        "properties": {
+          "availableRound": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "config": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "level": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "used": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SlotRequest": {
         "properties": {
           "skillCode": {
@@ -1504,6 +2044,69 @@
           },
           "slot": {
             "$ref": "#/components/schemas/JsonNode"
+          }
+        },
+        "type": "object"
+      },
+      "Snapshot": {
+        "properties": {
+          "background": {
+            "type": "string"
+          },
+          "boss": {
+            "$ref": "#/components/schemas/Boss"
+          },
+          "effects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Combatant"
+            },
+            "type": "array"
+          },
+          "raidId": {
+            "type": "string"
+          },
+          "regionCode": {
+            "type": "string"
+          },
+          "regionName": {
+            "type": "string"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "round": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "roundDeadlineAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "roundLogs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "serverTime": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "settlement": {
+            "$ref": "#/components/schemas/Settlement"
+          },
+          "status": {
+            "type": "string"
+          },
+          "telegraph": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -1587,6 +2190,63 @@
         },
         "type": "object"
       },
+      "Target": {
+        "properties": {
+          "targetPlayerId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TeamSnapshot": {
+        "properties": {
+          "activeRaidId": {
+            "type": "string"
+          },
+          "full": {
+            "type": "boolean"
+          },
+          "keyBearerPlayerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "leaderPlayerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maxMembers": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "type": "array"
+          },
+          "regionCode": {
+            "type": "string"
+          },
+          "requiresPasscode": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "teamCode": {
+            "type": "string"
+          },
+          "teamId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "TribulationActionRequest": {
         "properties": {
           "actionType": {
@@ -1665,7 +2325,7 @@
   "info": {
     "description": "修仙冒险、战斗、天骄榜、聊天与管理接口。先登录，复制 tokenValue 到 Authorize 的 satoken 字段。",
     "title": "望尘大陆 API",
-    "version": "0.2.7"
+    "version": "0.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1701,7 +2361,7 @@
     },
     "/api/alchemy/exam/start": {
       "post": {
-        "operationId": "start_2",
+        "operationId": "start_3",
         "responses": {
           "200": {
             "content": {
@@ -1871,7 +2531,7 @@
     },
     "/api/battle/current": {
       "get": {
-        "operationId": "current_2",
+        "operationId": "current_3",
         "responses": {
           "200": {
             "content": {
@@ -2873,7 +3533,7 @@
     },
     "/api/player/create": {
       "post": {
-        "operationId": "create_1",
+        "operationId": "create_2",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2998,6 +3658,67 @@
         },
         "tags": [
           "tribulation-controller"
+        ]
+      }
+    },
+    "/api/raid/current": {
+      "get": {
+        "operationId": "current_2",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "secret-raid-controller"
+        ]
+      }
+    },
+    "/api/raid/logs": {
+      "get": {
+        "operationId": "logs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "regionCode",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRaidLog"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "secret-raid-controller"
         ]
       }
     },
@@ -3154,7 +3875,7 @@
         ]
       },
       "post": {
-        "operationId": "create",
+        "operationId": "create_1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3293,7 +4014,7 @@
     },
     "/api/sects/me/leave": {
       "post": {
-        "operationId": "leave",
+        "operationId": "leave_1",
         "responses": {
           "200": {
             "content": {
@@ -3313,7 +4034,7 @@
     },
     "/api/sects/me/members/{playerId}": {
       "delete": {
-        "operationId": "kick",
+        "operationId": "kick_1",
         "parameters": [
           {
             "in": "path",
@@ -3630,6 +4351,297 @@
         },
         "tags": [
           "skill-controller"
+        ]
+      }
+    },
+    "/api/team/create": {
+      "post": {
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Create"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTeamSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
+        ]
+      }
+    },
+    "/api/team/invite": {
+      "post": {
+        "operationId": "invite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Target"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseInvite"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
+        ]
+      }
+    },
+    "/api/team/invite/{id}/respond": {
+      "post": {
+        "operationId": "respond",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTeamSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
+        ]
+      }
+    },
+    "/api/team/join": {
+      "post": {
+        "operationId": "join",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Join"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTeamSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
+        ]
+      }
+    },
+    "/api/team/key-bearer": {
+      "post": {
+        "operationId": "payer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Bearer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTeamSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
+        ]
+      }
+    },
+    "/api/team/kick": {
+      "post": {
+        "operationId": "kick",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Target"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTeamSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
+        ]
+      }
+    },
+    "/api/team/leave": {
+      "post": {
+        "operationId": "leave",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTeamSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
+        ]
+      }
+    },
+    "/api/team/lobby": {
+      "get": {
+        "operationId": "lobby",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "regionCode",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLobby"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
+        ]
+      }
+    },
+    "/api/team/ready": {
+      "post": {
+        "operationId": "ready",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ready"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTeamSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
+        ]
+      }
+    },
+    "/api/team/start": {
+      "post": {
+        "operationId": "start_2",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "team-controller"
         ]
       }
     },

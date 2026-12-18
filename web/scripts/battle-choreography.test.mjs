@@ -18,7 +18,13 @@ assert.equal(normalizeBattle({ ...after, revision: 3, lastTurnEvents: undefined 
 assert.equal(normalizeBattle({ battleId: 'test', revision: 3, status: 'ACTIVE' }, 'test', after).lastTurnEvents, undefined)
 assert.deepEqual(turnEvents({ ...after, lastTurnEvents: [] }, before), [])
 assert.equal(choreography(event).shake, 'heavy')
-assert.equal(Object.keys(actionVfx).length, 29)
+assert.equal(Object.keys(actionVfx).length, 35)
+assert.equal(actionVfx.skill_lotus_rain.release, 'vfx_lotus_rain_team')
+assert.equal(actionVfx.skill_xuanwu_array.release, 'vfx_xuanwu_array_team')
+for (const monster of ['monster_celestial_puppet', 'monster_void_phoenix']) {
+  assert.ok(actionVfx[monster + '_strike'].impact)
+  assert.equal(actionVfx[monster + '_guard'].move, 'self')
+}
 for (const [code, expected] of Object.entries({
   skill_frost_prison: 'vfx_frost_prison_cast', skill_fire_lotus: 'vfx_fire_lotus_cast',
   skill_star_aegis: 'vfx_star_aegis_cast', elixir_battle_def: 'vfx_elixir_iron_ward',
@@ -67,4 +73,4 @@ const flee = turnEvents({ ...before, lastTurnEvents: undefined, recentLogs: [...
 assert.equal(flee[0].fleeSuccess, true)
 assert.equal(hitStopMs, 65)
 assert.deepEqual(phaseDurations, { CAST: 200, RELEASE: 240, IMPACT: 220, FINISH: 160 })
-console.log('PASS choreography: 29 action mappings, VFX inventory, event ownership, ordered legacy fallback, rolling logs, impact HP/MP/shields, immutability, flee and timing')
+console.log('PASS choreography: 35 action mappings, VFX inventory, event ownership, ordered legacy fallback, rolling logs, impact HP/MP/shields, immutability, flee and timing')

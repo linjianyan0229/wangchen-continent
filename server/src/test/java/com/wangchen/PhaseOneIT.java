@@ -1,6 +1,11 @@
 package com.wangchen;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wangchen.chat.ChatService;
+import com.wangchen.common.BusinessException;
+import com.wangchen.raid.SecretRaidManager;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -50,7 +55,8 @@ class PhaseOneIT {
             "users", "players", "player_items", "player_region_progress",
             "player_skills", "chat_messages", "economy_logs", "mails", "market_listings",
             "sects", "sect_members", "sect_applications", "alchemy_exams", "moderation_logs",
-            "tribulation_logs", "player_elixir_usage", "fallen_cultivators", "fallen_tributes");
+            "tribulation_logs", "player_elixir_usage", "fallen_cultivators", "fallen_tributes",
+            "secret_teams", "secret_team_members", "secret_team_invites", "secret_raid_logs");
     private static final Map<String, Integer> STARTING_ITEMS = Map.of(
             "elixir_hp_small", 5, "elixir_mp_small", 3, "elixir_breakthrough", 1);
 
@@ -94,7 +100,7 @@ class PhaseOneIT {
                 }
                 statement.execute("""
                         TRUNCATE TABLE public.market_listings, public.moderation_logs, public.economy_logs, public.chat_messages,
-                            public.player_skills, public.player_region_progress,
+                            public.secret_raid_logs, public.player_skills, public.player_region_progress,
                             public.player_items, public.players, public.users
                         RESTART IDENTITY CASCADE
                         """);
@@ -139,7 +145,7 @@ class PhaseOneIT {
         assertThat(version).matches("[0-9a-f]{64}");
         assertThat(response.getHeaders().getETag()).isEqualTo("\"" + version + "\"");
         assertThat(success(get("/api/game-data/bundle", null)).path("versionHash").asText()).isEqualTo(version);
-        for (String name : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "storyLines")) {
+        for (String name : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "storyLines", "bosses")) {
             assertThat(bundle.path(name).isArray()).as("bundle.%s is an array", name).isTrue();
             assertThat(bundle.path(name).size()).isPositive();
         }
@@ -503,6 +509,138 @@ class PhaseOneIT {
                 || target.getRawPath() == null || !target.getRawPath().matches("/[A-Za-z0-9_]+_test")) {
             throw new IllegalStateException("Refusing database access: database name must end with _test");
         }
+    }
+
+    @Autowired private SecretRaidManager raids;
+    @Autowired private ChatService chats;
+    @Autowired private ObjectMapper mapper;
+
+    private record Raider(Session session, long id) {}
+
+    private Raider raider() {
+        Account account = account("raid");
+        register(account);
+        var session = login(account, false);
+        long id = create(session, daoName()).path("id").asLong();
+        jdbc.update("""
+                UPDATE players SET realm_order=4,realm_code='LIANQI_4',atk=3200,stamina=100,
+                  max_stamina=100,stamina_updated_at=now() WHERE id=?
+                """, id);
+        return new Raider(session, id);
+    }
+
+    private JsonNode team(Raider leader) {
+        return success(post("/api/team/create", Map.of("title", "结伴寻仙", "regionCode", "secret_sword_tomb",
+                "maxMembers", 3, "passcode", "0280"), leader.session()));
+    }
+
+    private void join(Raider ally, JsonNode team) {
+        success(post("/api/team/join", Map.of("teamCode", team.path("teamCode").asText(), "passcode", "0280"), ally.session()));
+    }
+
+    private void ready(Raider p) {
+        success(post("/api/team/ready", Map.of("ready", true), p.session()));
+    }
+
+    @Test
+    void privateRoomMembershipAuthorizesTeamChatAndTransfersLeadership() {
+        var leader = raider();
+        var ally = raider();
+        var guest = raider();
+        var team = team(leader);
+        assertThat(team.path("teamCode").asText()).hasSize(6);
+        assertThat(team.has("passcode")).isFalse();
+        assertThat(team.at("/members/0/ready").asBoolean()).isTrue();
+        expectJson(post("/api/team/join", Map.of("teamId", team.path("teamId").asLong(), "passcode", "1111"),
+                ally.session()), HttpStatus.CONFLICT);
+        join(ally, team);
+        var message = mapper.createObjectNode().put("channel", "TEAM").put("content", "一起破阵").put("targetId", -1);
+        assertThatThrownBy(() -> chats.send(guest.id(), message)).isInstanceOf(BusinessException.class);
+        assertThat(chats.send(ally.id(), message).targetId()).isEqualTo(team.path("teamId").asLong());
+        assertThatThrownBy(() -> chats.send(ally.id(), message)).hasMessageContaining("频繁");
+        String history = "/api/chat/history?channel=TEAM";
+        expectJson(get(history, guest.session()), HttpStatus.BAD_REQUEST);
+        assertThat(success(get(history, leader.session())).at("/0/content").asText()).isEqualTo("一起破阵");
+        join(guest, team);
+        jdbc.update("UPDATE players SET muted_until=now()+interval '1 minute' WHERE id=?", guest.id());
+        assertThatThrownBy(() -> chats.send(guest.id(), message)).hasMessageContaining("禁言");
+        expectJson(post("/api/team/kick", Map.of("targetPlayerId", leader.id()), guest.session()), HttpStatus.CONFLICT);
+        success(post("/api/team/leave", Map.of(), leader.session()));
+        var mine = success(get("/api/team/lobby", ally.session())).path("myTeam");
+        assertThat(mine.path("leaderPlayerId").asLong()).isEqualTo(ally.id());
+        assertThat(mine.path("keyBearerPlayerId").asLong()).isEqualTo(ally.id());
+        expectJson(get(history, leader.session()), HttpStatus.BAD_REQUEST);
+        success(post("/api/team/kick", Map.of("targetPlayerId", guest.id()), ally.session()));
+        success(post("/api/team/leave", Map.of(), ally.session()));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM secret_team_members", Integer.class)).isZero();
+    }
+
+    @Test
+    void racingLaunchesSpendOnceRecoverOrdersAndGrantEveryPlayerTheirOwnLoot() throws Exception {
+        var ally = raider(); // lower id than the leader, who must not be locked first
+        var leader = raider();
+        join(ally, team(leader));
+        String start = "/api/team/start";
+        expectJson(post(start, Map.of(), leader.session()), HttpStatus.CONFLICT);
+        ready(ally);
+        expectJson(post(start, Map.of(), leader.session()), HttpStatus.CONFLICT); // no key: rollback all stamina
+        assertThat(jdbc.queryForList("SELECT stamina FROM players", Integer.class)).containsExactly(100, 100);
+        jdbc.update("INSERT INTO player_items(player_id,item_code,category,quantity) VALUES (?,'token_secret_key','TOKEN',2)", ally.id());
+        success(post("/api/team/key-bearer", Map.of("playerId", ally.id()), leader.session()));
+        expectJson(post(start, Map.of(), leader.session()), HttpStatus.CONFLICT);
+        ready(ally);
+        jdbc.update("UPDATE players SET stamina=4 WHERE id=?", leader.id());
+        expectJson(post(start, Map.of(), leader.session()), HttpStatus.CONFLICT);
+        jdbc.update("UPDATE players SET stamina=100 WHERE id=?", leader.id());
+        var gate = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var calls = new ArrayList<Future<Integer>>();
+            for (int i = 0; i < 2; i++) calls.add(pool.submit(() -> {
+                gate.await();
+                return post(start, Map.of(), leader.session()).getStatusCode().value();
+            }));
+            gate.countDown();
+            assertThat(List.of(calls.getFirst().get(10, TimeUnit.SECONDS), calls.getLast().get(10, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(200, 409);
+        }
+        assertThat(jdbc.queryForObject("SELECT quantity FROM player_items WHERE item_code='token_secret_key'", Integer.class)).isOne();
+        assertThat(jdbc.queryForList("SELECT stamina FROM players", Integer.class)).containsExactly(95, 95);
+        expectJson(post("/api/team/leave", Map.of(), ally.session()), HttpStatus.CONFLICT);
+        var snapshot = success(get("/api/raid/current", ally.session()));
+        var cmd = mapper.createObjectNode().put("raidId", snapshot.path("raidId").asText())
+                .put("expectedRound", 1).put("actionType", "ATTACK");
+        raids.action(ally.id(), cmd);
+        assertThatThrownBy(() -> raids.action(ally.id(), cmd)).isInstanceOf(BusinessException.class);
+        assertThat(success(get("/api/raid/current", leader.session())).at("/members/0/actionSubmitted").asBoolean()).isTrue();
+        raids.action(leader.id(), cmd);
+        assertThat(raids.current(ally.id())).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM player_items WHERE item_code='mat_thunder_wood'", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM player_region_progress WHERE secret_unlocked", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT summary_json->'ranking'->0->>'mvp' FROM secret_raid_logs", String.class)).isEqualTo("true");
+        assertThat(success(get("/api/raid/logs", leader.session())).at("/0/rounds").asInt()).isOne();
+        assertThatThrownBy(() -> raids.action(leader.id(), cmd)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void wipeKeepsCharactersAtTenPercentWithoutConsumingSubstituteDolls() {
+        var leader = raider();
+        var ally = raider();
+        join(ally, team(leader));
+        ready(ally);
+        jdbc.update("UPDATE players SET hp=1,max_hp=200,atk=1,def=1,vitals_updated_at=now()");
+        jdbc.update("INSERT INTO player_items(player_id,item_code,category) VALUES (?,'token_secret_key','TOKEN')", leader.id());
+        jdbc.update("INSERT INTO player_items(player_id,item_code,category) VALUES (?,'item_substitute_doll','TOKEN')", ally.id());
+        var active = success(post("/api/team/start", Map.of(), leader.session()));
+        for (int round = 1; round <= 2; round++) {
+            var state = raids.current(leader.id());
+            for (var m : state.members()) if (!m.downed()) raids.action(m.playerId(), mapper.createObjectNode()
+                    .put("raidId", active.path("raidId").asText()).put("expectedRound", round).put("actionType", "ATTACK"));
+        }
+        assertThat(jdbc.queryForList("SELECT hp FROM players WHERE flags->>'activeRaidId' IS NULL", Integer.class)).containsExactly(20,20);
+        assertThat(jdbc.queryForObject("SELECT outcome FROM secret_raid_logs", String.class)).isEqualTo("DEFEAT");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM player_items WHERE item_code='item_substitute_doll'", Integer.class)).isOne();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM player_items WHERE item_code='token_secret_key'", Integer.class)).isZero();
+        assertThat(jdbc.queryForList("SELECT stamina FROM players", Integer.class)).containsExactly(95,95);
     }
 
     private record Account(String username, String password) { }

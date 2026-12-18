@@ -1,0 +1,438 @@
+[
+  {
+    "code": "boss_sword_sovereign",
+    "regionCode": "secret_sword_tomb",
+    "name": "太虚剑尊残魂",
+    "title": "一剑镇虚空",
+    "portrait": "actors/boss_sword_sovereign.png",
+    "recommendedRealmOrder": 4,
+    "baseStats": {
+      "maxHp": 2400,
+      "atk": 56,
+      "def": 21,
+      "spd": 24
+    },
+    "sizeHpScale": {
+      "2": 1.0,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "七剑出鞘，剑冢震鸣",
+        "attackBonus": 0.12
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "人剑合一，万刃凌空",
+        "attackBonus": 0.25
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_sword_sovereign_0",
+        "name": "断水",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.0,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_sword_sovereign_1",
+        "name": "追魂剑",
+        "targetType": "HIGHEST_ATK",
+        "damageMultiplier": 1.15,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.12,
+          "durationRounds": 1
+        }
+      },
+      {
+        "code": "boss_sword_sovereign_2",
+        "name": "万剑归宗",
+        "targetType": "ALL",
+        "damageMultiplier": 1.85,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_ten_thousand_swords",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        750,
+        1050
+      ],
+      "spiritStonesRange": [
+        120,
+        180
+      ],
+      "drops": [
+        {
+          "itemCode": "book_lotus_rain",
+          "chance": 0.26,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_sword_sovereign_blade",
+          "chance": 0.18,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_ember_orb",
+          "chance": 0.14,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "mat_thunder_wood",
+          "chance": 1,
+          "quantityRange": [
+            2,
+            4
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_thunder_emperor",
+    "regionCode": "secret_thunder_palace",
+    "name": "紫霄雷帝法相",
+    "title": "司掌雷罚",
+    "portrait": "actors/boss_thunder_emperor.png",
+    "recommendedRealmOrder": 7,
+    "baseStats": {
+      "maxHp": 7800,
+      "atk": 148,
+      "def": 59,
+      "spd": 40
+    },
+    "sizeHpScale": {
+      "2": 1.0,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "雷鼓齐鸣，天刑将至",
+        "attackBonus": 0.12
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "法相显圣，雷池倒悬",
+        "attackBonus": 0.25
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_thunder_emperor_0",
+        "name": "奔雷戟",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.0,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_thunder_emperor_1",
+        "name": "双龙掣电",
+        "targetType": "TWO_RANDOM",
+        "damageMultiplier": 1.15,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.12,
+          "durationRounds": 1
+        }
+      },
+      {
+        "code": "boss_thunder_emperor_2",
+        "name": "九天劫雷",
+        "targetType": "ALL",
+        "damageMultiplier": 1.85,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_purple_tribulation",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        3200,
+        4600
+      ],
+      "spiritStonesRange": [
+        480,
+        680
+      ],
+      "drops": [
+        {
+          "itemCode": "book_xuanwu_array",
+          "chance": 0.25,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_thunder_crown",
+          "chance": 0.16,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "item_lightning_talisman",
+          "chance": 0.35,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "mat_star_sand",
+          "chance": 1,
+          "quantityRange": [
+            2,
+            4
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_ancient_flame_dragon",
+    "regionCode": "secret_dragon_ruin",
+    "name": "焚天古龙残躯",
+    "title": "余烬不灭",
+    "portrait": "actors/boss_ancient_flame_dragon.png",
+    "recommendedRealmOrder": 10,
+    "baseStats": {
+      "maxHp": 24000,
+      "atk": 360,
+      "def": 140,
+      "spd": 64
+    },
+    "sizeHpScale": {
+      "2": 1.0,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "龙骨生焰，熔岩沸腾",
+        "attackBonus": 0.12
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "逆鳞燃尽，天地同焚",
+        "attackBonus": 0.25
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_ancient_flame_dragon_0",
+        "name": "裂地爪",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.0,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_ancient_flame_dragon_1",
+        "name": "龙尾横扫",
+        "targetType": "TWO_RANDOM",
+        "damageMultiplier": 1.15,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.12,
+          "durationRounds": 1
+        }
+      },
+      {
+        "code": "boss_ancient_flame_dragon_2",
+        "name": "焚天龙息",
+        "targetType": "ALL",
+        "damageMultiplier": 1.85,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_dragon_inferno",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        9600,
+        12800
+      ],
+      "spiritStonesRange": [
+        1300,
+        1800
+      ],
+      "drops": [
+        {
+          "itemCode": "equip_dragon_scale_robe",
+          "chance": 0.16,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_revive_dew",
+          "chance": 0.5,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "item_substitute_doll",
+          "chance": 0.09,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "mat_dragon_marrow",
+          "chance": 1,
+          "quantityRange": [
+            2,
+            3
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_chaos_demon_lord",
+    "regionCode": "secret_chaos_gate",
+    "name": "混沌天魔投影",
+    "title": "吞星噬界",
+    "portrait": "actors/boss_chaos_demon_lord.png",
+    "recommendedRealmOrder": 13,
+    "baseStats": {
+      "maxHp": 62000,
+      "atk": 850,
+      "def": 320,
+      "spd": 103
+    },
+    "sizeHpScale": {
+      "2": 1.0,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "天门崩裂，混沌初开",
+        "attackBonus": 0.12
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "四臂齐张，星河将陨",
+        "attackBonus": 0.25
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_chaos_demon_lord_0",
+        "name": "碎星掌",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.0,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_chaos_demon_lord_1",
+        "name": "蚀心魔印",
+        "targetType": "HIGHEST_ATK",
+        "damageMultiplier": 1.15,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.12,
+          "durationRounds": 1
+        }
+      },
+      {
+        "code": "boss_chaos_demon_lord_2",
+        "name": "混沌湮灭",
+        "targetType": "ALL",
+        "damageMultiplier": 1.85,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_chaos_annihilation",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        24000,
+        32000
+      ],
+      "spiritStonesRange": [
+        3400,
+        4900
+      ],
+      "drops": [
+        {
+          "itemCode": "book_nine_heavens",
+          "chance": 0.16,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_chaos_bell",
+          "chance": 0.12,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "mat_chaos_crystal",
+          "chance": 1,
+          "quantityRange": [
+            2,
+            5
+          ]
+        },
+        {
+          "itemCode": "equip_celestial_ring",
+          "chance": 0.08,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_phoenix_cloak",
+          "chance": 0.08,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  }
+]

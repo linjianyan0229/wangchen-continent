@@ -24,6 +24,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final OnlineSessionRegistry sessions;
     private final ObjectReader reader;
     private CommunitySocketHandler community;
+    @Autowired private com.wangchen.raid.SecretRaidManager raids;
     // Bounded stripes order snapshots/actions/broadcasts across this player's tabs.
     private final Object[] playerLocks = IntStream.range(0, 256).mapToObj(i -> new Object()).toArray();
 
@@ -102,6 +103,10 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                     case "CHAT_SEND" -> {
                         if (community == null) throw badRequest("不支持的消息类型");
                         community.send(identity.playerId(), root.get("payload"), reqId);
+                    }
+                    case "RAID_ACTION" -> {
+                        if (!root.path("payload").isObject()) throw badRequest("缺少远征指令");
+                        raids.action(identity.playerId(),root.path("payload"));
                     }
                     case "BATTLE_ACTION" -> {
                         JsonNode payload = root.get("payload");

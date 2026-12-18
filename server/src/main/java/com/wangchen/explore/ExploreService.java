@@ -79,6 +79,7 @@ public class ExploreService {
         Progress state = progress(player.id()).stream().filter(p -> p.regionCode().equals(code)).findFirst().orElse(null);
         String reason = lockReason(player, region, state);
         if (reason != null) throw new BusinessException(403, reason);
+        if ("SECRET_REALM".equals(region.path("type").asText())) throw new BusinessException(403, "请从秘境组队开启远征");
         jdbc.update("UPDATE players SET flags=jsonb_set(flags,'{exploreRegionCode}',to_jsonb(?::text)),version=version+1 WHERE id=?", code, player.id());
         return regions();
     }
@@ -131,6 +132,7 @@ public class ExploreService {
                 .filter(row -> row.regionCode().equals(player.regionCode())).findFirst().orElse(null);
         String reason = lockReason(player, region, regionProgress);
         if (reason != null) throw new BusinessException(403, reason);
+        if ("SECRET_REALM".equals(region.path("type").asText())) throw new BusinessException(403, "请从秘境组队开启远征");
 
         // Select before any mutation so a combat-only/empty pool never charges stamina.
         JsonNode event = selectEvent(table(bundle, "events"), player.regionCode(), player.realmOrder(),
@@ -272,7 +274,7 @@ public class ExploreService {
         if ("SECRET_REALM".equals(region.path("type").asText())
                 && (progress == null || !progress.secretUnlocked())) {
             return "需组队解锁（至少 " + region.path("teamUnlockRule").path("minTeamSize").asInt(2)
-                    + " 人，v0.3 开放）";
+                    + " 人，每次需钥匙）";
         }
         return null;
     }
@@ -424,6 +426,7 @@ public class ExploreService {
 
     private static void requireNoBattle(Player player) {
         if (player.flags().hasNonNull("activeTribulationId")) throw new BusinessException(409, "渡雷劫进行中，暂时无法探索或处理奇遇");
+        if (player.flags().hasNonNull("activeRaidId")) throw new BusinessException(409, "正在秘境远征中");
         JsonNode battleId = player.flags().path("activeBattleId");
         if (!battleId.isMissingNode() && !battleId.isNull() && !battleId.asText().isBlank()) {
             throw new BusinessException(409, "正在战斗中，暂时无法探索或处理奇遇");

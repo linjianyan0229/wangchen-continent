@@ -1,7 +1,7 @@
 import type { Bundle } from '../types'
 import type { ApiResponseData, ApiSchema } from '../api/contracts'
 
-export type ChatChannel = 'WORLD' | 'SYSTEM' | 'SECT'
+export type ChatChannel = 'WORLD' | 'SYSTEM' | 'SECT' | 'TEAM'
 // These fields are checked by chatMessage/onlinePayload before the UI consumes them.
 // System messages have a null sender; Springdoc currently omits that nullability.
 type HistoryMessage = NonNullable<ApiResponseData<'/api/chat/history', 'get'>>[number]
@@ -18,12 +18,12 @@ export const unicodeLength = (value: string) => Array.from(value).length
 export const chatRecord = (value: unknown): Record<string, unknown> => value != null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
 export function chatMessage(value: unknown): ChatMessage | null {
   const row = chatRecord(value)
-  if (!Number.isSafeInteger(row.id) || Number(row.id) <= 0 || (row.channel !== 'WORLD' && row.channel !== 'SYSTEM' && row.channel !== 'SECT')
+  if (!Number.isSafeInteger(row.id) || Number(row.id) <= 0 || (row.channel !== 'WORLD' && row.channel !== 'SYSTEM' && row.channel !== 'SECT' && row.channel !== 'TEAM')
     || typeof row.content !== 'string' || typeof row.senderName !== 'string' || typeof row.createdAt !== 'string') return null
-  if (row.channel === 'SECT' ? !Number.isSafeInteger(row.targetId) || Number(row.targetId) <= 0 : row.targetId != null) return null
+  if ((row.channel === 'SECT' || row.channel === 'TEAM') ? !Number.isSafeInteger(row.targetId) || Number(row.targetId) <= 0 : row.targetId != null) return null
   if (row.senderId != null && (!Number.isSafeInteger(row.senderId) || Number(row.senderId) <= 0)) return null
   return { id: Number(row.id), channel: row.channel, senderId: row.senderId == null ? null : Number(row.senderId),
-    ...(row.channel === 'SECT' ? { targetId: Number(row.targetId) } : {}),
+    ...((row.channel === 'SECT' || row.channel === 'TEAM') ? { targetId: Number(row.targetId) } : {}),
     senderName: row.senderName, content: row.content, createdAt: row.createdAt }
 }
 export function onlinePayload(value: unknown): OnlinePayload | null {

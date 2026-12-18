@@ -205,5 +205,71 @@
       "durationRounds": 2,
       "attackBonus": 0.18
     }
+  },
+  {
+    "code": "skill_lotus_rain",
+    "name": "青莲甘霖术",
+    "type": "COMBAT",
+    "rarity": "RARE",
+    "description": "回复自身36%气血，秘境中全队回复28%，另拉起一人并回复25%。",
+    "icon": "icon_skill_lotus_rain.png",
+    "mpCost": 34,
+    "cooldown": 3,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 4,
+    "targetType": "SELF",
+    "targetScope": "TEAM",
+    "effect": {
+      "type": "HEAL",
+      "maxHpRatio": 0.36,
+      "teamHealRatio": 0.28,
+      "reviveRatio": 0.25
+    }
+  },
+  {
+    "code": "skill_xuanwu_array",
+    "name": "玄武镇海阵",
+    "type": "COMBAT",
+    "rarity": "EPIC",
+    "description": "两回合护盾20%、减伤35%，秘境中全队护盾18%、减伤30%。",
+    "icon": "icon_skill_xuanwu_array.png",
+    "mpCost": 44,
+    "cooldown": 4,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 7,
+    "targetType": "SELF",
+    "targetScope": "TEAM",
+    "effect": {
+      "type": "SHIELD_AND_DAMAGE_REDUCTION",
+      "shieldMaxHpRatio": 0.2,
+      "damageReduction": 0.35,
+      "durationRounds": 2,
+      "teamShieldRatio": 0.18,
+      "teamReduction": 0.3
+    }
+  },
+  {
+    "code": "cult_nine_heavens",
+    "name": "九霄太初真经",
+    "type": "CULTIVATION",
+    "rarity": "LEGENDARY",
+    "description": "引九霄清气入体，挂机修为提升48%。",
+    "icon": "icon_cult_nine_heavens.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 13,
+    "targetType": "SELF",
+    "targetScope": "SELF",
+    "effect": {
+      "type": "PASSIVE"
+    },
+    "passiveBonus": {
+      "idleExpMultiplier": 0.48,
+      "maxHpFlat": 420,
+      "maxMpFlat": 300,
+      "atkFlat": 42,
+      "spdFlat": 10
+    }
   }
 ]

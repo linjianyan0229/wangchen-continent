@@ -202,6 +202,7 @@ public final class BattleEngine {
         for (JsonNode buff : actor.withArray("buffs")) attackReduction += buff.path("attackReduction").asDouble();
         attack *= 1 - Math.clamp(attackReduction, 0, .9);
         for (JsonNode buff : target.withArray("buffs")) reduction = Math.max(reduction, buff.path("damageReduction").asDouble());
+        if ("leopard_thunder_pounce".equals(code)) reduction = 1 - (1 - reduction) * (1 - target.path("thunderReduction").asDouble());
         long value = Math.max(1, Math.round((actor.path("atk").asDouble() * multiplier * attack
                 - target.path("def").asDouble() * .5) * (.92 + roll.random() * .16) * (1 - reduction) * (crit ? critMultiplier : 1)));
         int damage = (int) Math.min(Integer.MAX_VALUE, value), absorbed = 0;

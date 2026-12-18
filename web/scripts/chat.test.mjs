@@ -47,7 +47,7 @@ async function setup(t, sectId = null, rows = []) {
       requests.push({ path: url.pathname, query, signal })
       const body = url.pathname === '/api/sects/me' ? await h.me()
         : url.pathname === '/api/chat/online' ? ok({ count: 0, players: [] })
-        : query.get('channel') === 'SECT' ? await h.history(query) : ok([])
+        : ['SECT', 'TEAM'].includes(query.get('channel')) ? await h.history(query) : ok([])
       return { ok: body.code === 0, status: body.code === 0 ? 200 : 400, json: async () => body }
     },
   }
@@ -195,4 +195,26 @@ test('发言仅携带频道与正文，分频道限频，审核 40020 和禁言 
   assert.equal(h.sent.length, 3)
   h.advance(1)
   assert.equal(store.send('解禁后'), true)
+})
+
+test('队聊按当前队伍过滤历史和推送，离队后拒绝发送并丢弃旧响应', async t => {
+  const h = await setup(t)
+  const old = deferred()
+  h.history = () => old.promise
+  h.store.setTeam(12)
+  assert.equal(h.store.selected, 'TEAM')
+  h.receive('CHAT_MESSAGE', message(1, 12, 'TEAM'))
+  h.receive('CHAT_MESSAGE', message(2, 13, 'TEAM'))
+  assert.deepEqual(ids(h, 'TEAM'), [1])
+  assert.equal(h.store.send('一起破阵'), true)
+  assert.deepEqual(h.sent.at(-1).payload, { channel: 'TEAM', content: '一起破阵' })
+  h.store.setTeam(null)
+  assert.deepEqual(ids(h, 'TEAM'), [])
+  assert.equal(h.store.send('离队'), false)
+  h.history = () => ok([message(3, 12, 'TEAM'), message(4, 13, 'TEAM')])
+  h.store.setTeam(13)
+  old.resolve(ok([message(5, 12, 'TEAM')]))
+  h.receive('CHAT_MESSAGE', message(6, 12, 'TEAM'))
+  await drain()
+  assert.deepEqual(ids(h, 'TEAM'), [4])
 })

@@ -97,6 +97,12 @@ const fixtures = [
   { code: 'skill_thunder', move: 'thunder', frames: ['thunder_cast', 'thunder_release', 'thunder_impact heavy_hit', 'thunder_end'] },
   { code: 'skill_frost_prison', move: 'projectile', frames: ['frost_prison_cast', 'frost_prison_release', 'frost_prison_impact heavy_hit', 'frost_prison_end'] },
   { code: 'skill_fire_lotus', move: 'projectile', frames: ['fire_lotus_cast', 'fire_lotus_release', 'fire_lotus_impact heavy_hit', 'fire_lotus_end'] },
+  { code: 'skill_lotus_rain', move: 'self', frames: ['', 'lotus_rain_team', 'lotus_rain_team', ''] },
+  { code: 'skill_xuanwu_array', move: 'self', frames: ['', 'xuanwu_array_team', 'xuanwu_array_team', ''] },
+  { code: 'monster_celestial_puppet_strike', move: 'melee', enemy: true, frames: ['', 'golem_rock_slam', 'heavy_hit', ''] },
+  { code: 'monster_celestial_puppet_guard', move: 'self', enemy: true, frames: ['shield_cast', 'monster_star_shield', 'monster_star_shield', ''] },
+  { code: 'monster_void_phoenix_strike', move: 'projectile', enemy: true, frames: ['fire_lotus_cast', 'wyrm_flame_breath', 'fire_lotus_impact heavy_hit', 'fire_lotus_end'] },
+  { code: 'monster_void_phoenix_guard', move: 'self', enemy: true, frames: ['heal_aura', 'monster_star_shield', 'monster_star_shield', 'shield_aura'] },
   { code: 'skill_star_aegis', move: 'self', frames: ['star_aegis_cast', 'star_aegis_release', 'star_aegis_impact', 'star_aegis_end'] },
   { code: 'skill_qi_shield', move: 'self', frames: ['shield_cast', 'shield_aura', 'shield_aura', ''] },
   { code: 'skill_talisman_heal', move: 'self', frames: ['talisman_cast', 'heal_aura', 'heal_aura', 'heal_aura'] },
@@ -165,8 +171,8 @@ async function checkAsset(frame) {
   await assetChecks.get(name)
 }
 
-test('fixture inventory covers exactly all 29 actual mappings', () => {
-  assert.equal(fixtures.length, 29)
+test('fixture inventory covers exactly all 35 actual mappings', () => {
+  assert.equal(fixtures.length, 35)
   assert.deepEqual(Object.keys(choreography.actionVfx).sort(), fixtures.map(entry => entry.code).sort())
 })
 

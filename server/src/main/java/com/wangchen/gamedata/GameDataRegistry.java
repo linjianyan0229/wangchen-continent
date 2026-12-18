@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameDataRegistry {
     private static final Logger log = LoggerFactory.getLogger(GameDataRegistry.class);
-    private static final List<String> COLLECTIONS = List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines");
+    private static final List<String> COLLECTIONS = List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines", "bosses");
     private final ObjectMapper mapper;
     private final ResourceLoader resources;
     private volatile Snapshot snapshot;
@@ -89,6 +89,10 @@ public class GameDataRegistry {
                 throw new BusinessException(40000, "未知游戏配置：" + collection + "/" + code);
             }
             return row.deepCopy();
+        }
+
+        public JsonNode collection(String name) {
+            return snapshot.tables().get(name).deepCopy();
         }
 
         public Map<String, Object> bundle() {
@@ -163,6 +167,16 @@ public class GameDataRegistry {
             text(skill, "icon");
             positiveInt(skill, "unlockRealmOrder");
             check(orders.contains(skill.path("unlockRealmOrder").asInt()), "功法解锁境界不存在");
+            if (skill.has("targetScope")) allowed(skill, "targetScope", Set.of("SELF", "TEAM"));
+            if ("TEAM".equals(skill.path("targetScope").asText())) {
+                JsonNode effect = skill.path("effect");
+                allowed(effect, "type", Set.of("HEAL", "SHIELD_AND_DAMAGE_REDUCTION"));
+                if ("HEAL".equals(effect.path("type").asText())) {
+                    ratio(effect, "teamHealRatio"); ratio(effect, "reviveRatio");
+                } else {
+                    ratio(effect, "teamShieldRatio"); ratio(effect, "teamReduction");
+                }
+            }
             if (skill.has("passiveBonus")) {
                 JsonNode bonus = skill.path("passiveBonus");
                 check(bonus.isObject(), "被动加成必须为对象");
@@ -184,7 +198,8 @@ public class GameDataRegistry {
             if ("EQUIP".equals(item.path("category").asText())) {
                 if (item.has("recycleStones")) positiveLong(item, "recycleStones");
                 JsonNode effects = item.path("specialEffects");
-                for (String key : List.of("battleStartShieldMaxHpRatio", "tribulationDamageReduction"))
+                for (String key : List.of("battleStartShieldMaxHpRatio", "tribulationDamageReduction",
+                        "teamStartShield", "thunderReduction", "raidDamageBonus"))
                     if (effects.has(key)) ratio(effects, key);
                 allowed(item, "equipSlot", Set.of("WEAPON", "ARMOR", "ACCESSORY", "ARTIFACT"));
                 JsonNode stats = item.path("baseStats");
@@ -226,6 +241,12 @@ public class GameDataRegistry {
                 ratio(effect, "attackBonus"); ratio(effect, "critBonus"); positiveInt(effect, "durationRounds");
             }
             if ("THUNDER_WARD".equals(effect.path("type").asText())) ratio(effect, "value");
+            if (item.path("usableInRaid").asBoolean()) {
+                check(!item.path("usableInBattle").asBoolean() && "ELIXIR".equals(item.path("category").asText()), "还魂露限秘境使用");
+                allowed(effect, "type", Set.of("RAID_REVIVE"));
+                positiveInt(item, "combatUseLimit"); nonnegativeInt(item, "combatCooldown");
+                ratio(effect, "reviveRatio"); ratio(effect, "maxHpRatio");
+            }
             if (item.path("usableInBattle").booleanValue()) {
                 positiveInt(item, "combatUseLimit");
                 nonnegativeInt(item, "combatCooldown");
@@ -259,6 +280,43 @@ public class GameDataRegistry {
                 positiveIntRange(drop, "quantityRange");
             }
         }
+        Set<String> guarded = new HashSet<>();
+        for (JsonNode boss : tables.get("bosses")) {
+            String region = text(boss, "regionCode");
+            reference(indexes, "regions", region);
+            JsonNode config = indexes.get("regions").get(region);
+            check("SECRET_REALM".equals(config.path("type").asText()) && guarded.add(region), "秘境首领配置重复或地区错误");
+            text(config.path("teamUnlockRule"), "keyItemCode");
+            text(boss, "portrait"); text(boss, "title");
+            check(orders.contains(boss.path("recommendedRealmOrder").asInt()), "首领推荐境界不存在");
+            for (String stat : List.of("maxHp", "atk", "def", "spd")) positiveInt(boss.path("baseStats"), stat);
+            for (int size = 2; size <= 4; size++) check(boss.path("sizeHpScale").path("" + size).asDouble() > 0, "人数倍率缺失");
+            check(boss.path("phases").isArray() && boss.path("phases").size() == 2, "首领需配置两次转场");
+            double threshold = 1;
+            for (JsonNode phase : boss.path("phases")) {
+                ratio(phase, "hpRatio"); ratio(phase, "attackBonus"); text(phase, "text");
+                check(phase.path("hpRatio").asDouble() < threshold, "阶段血量须依次递减");
+                threshold = phase.path("hpRatio").asDouble();
+            }
+            check(boss.path("skills").size() == 3 && boss.at("/skills/2/telegraph").asBoolean(), "首领须有三招且末招蓄力");
+            check(!boss.at("/skills/0/telegraph").asBoolean() && !boss.at("/skills/1/telegraph").asBoolean(), "仅末招可蓄力");
+            for (JsonNode skill : boss.path("skills")) {
+                if (skill.hasNonNull("debuff")) {
+                    ratio(skill.get("debuff"), "attackReduction"); positiveInt(skill.get("debuff"), "durationRounds");
+                }
+                allowed(skill, "targetType", Set.of("SINGLE", "ALL", "HIGHEST_ATK", "TWO_RANDOM"));
+                text(skill, "name"); nonnegative(skill, "damageMultiplier");
+                if (skill.path("telegraph").asBoolean()) text(skill, "vfxCode");
+            }
+            JsonNode rewards = boss.path("rewards");
+            nonnegativeLongRange(rewards, "expRange"); nonnegativeLongRange(rewards, "spiritStonesRange");
+            for (JsonNode drop : rewards.path("drops")) {
+                reference(indexes, "items", text(drop, "itemCode"));
+                ratio(drop, "chance"); positiveIntRange(drop, "quantityRange");
+            }
+        }
+        for (JsonNode region : tables.get("regions")) if ("SECRET_REALM".equals(region.path("type").asText()))
+            check(guarded.contains(region.path("code").asText()), "秘境缺少首领");
         for (JsonNode event : tables.get("events")) {
             reference(indexes, "regions", text(event, "regionCode"));
             allowed(event, "type", Set.of("GATHER", "LORE", "CHOICE", "COMBAT"));

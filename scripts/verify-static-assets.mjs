@@ -53,6 +53,20 @@ const expansion = [
   ...['herbalist_lin','sword_vagrant','bamboo_maiden','market_merchant','fire_forger','star_astrologer'].map(name => 'assets/npcs/npc_' + name + '.png'),
 ]
 assert.equal(expansion.length, 67)
+const raidAssets = [
+  ...['secret-thunder-palace', 'secret-dragon-ruin', 'secret-chaos-gate', 'nine-heavens-ruin'].map(name => 'assets/scenes/scene-' + name + '.webp'),
+  ...['boss_sword_sovereign', 'boss_thunder_emperor', 'boss_ancient_flame_dragon', 'boss_chaos_demon_lord',
+    'monster_celestial_puppet', 'monster_void_phoenix'].map(name => 'assets/actors/' + name + '.png'),
+  ...['equip_sword_sovereign_blade', 'equip_thunder_crown', 'equip_dragon_scale_robe', 'equip_chaos_bell',
+    'equip_celestial_ring', 'equip_phoenix_cloak', 'mat_chaos_crystal', 'elixir_revive_dew', 'skill_lotus_rain',
+    'skill_xuanwu_array', 'cult_nine_heavens', 'book_lotus_rain', 'book_xuanwu_array', 'book_nine_heavens',
+    'team_banner', 'boss_skull'].map(name => 'assets/icons/icon_' + name + '.png'),
+  ...['lotus_rain_team', 'xuanwu_array_team', 'revive_pillar', 'boss_warning_sigil', 'boss_ten_thousand_swords',
+    'boss_purple_tribulation', 'boss_dragon_inferno', 'boss_chaos_annihilation'].map(name => 'assets/vfx/vfx_' + name + '.png'),
+  'assets/video/fx-boss-encounter.mp4',
+]
+assert.equal(raidAssets.length, 35)
+for (const path of raidAssets) assert(paths.includes(path), 'Missing raid asset: ' + path)
 for (const path of expansion) assert(paths.includes(path), 'Missing expansion asset: ' + path)
 for (const ext of ['mp4', 'webm']) {
   const path = 'assets/video/fx-tribulation-lightning.' + ext

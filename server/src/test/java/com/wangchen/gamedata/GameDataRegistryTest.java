@@ -33,7 +33,7 @@ class GameDataRegistryTest {
     @BeforeEach
     void loadRealConfiguration() throws IOException {
         files = new LinkedHashMap<>();
-        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines")) {
+        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines", "bosses")) {
             try (var input = new ClassPathResource("game-data/" + collection + ".json").getInputStream()) {
                 files.put("classpath:game-data/" + collection + ".json", input.readAllBytes());
             }
@@ -64,11 +64,11 @@ class GameDataRegistryTest {
     void realConfigurationIsCompleteAndVersionIsStable() {
         Map<String, Object> bundle = registry.bundle();
         assertThat((JsonNode) bundle.get("realms")).hasSize(15);
-        assertThat((JsonNode) bundle.get("regions")).hasSize(9);
-        assertThat((JsonNode) bundle.get("events")).hasSize(56);
+        assertThat((JsonNode) bundle.get("regions")).hasSize(10);
+        assertThat((JsonNode) bundle.get("events")).hasSize(64);
         assertThat((JsonNode) bundle.get("npcs")).hasSize(6);
         assertThat(((JsonNode) bundle.get("storyLines")).at("/0/chapters")).hasSize(3);
-        assertThat((JsonNode) bundle.get("items")).hasSize(51);
+        assertThat((JsonNode) bundle.get("items")).hasSize(62);
         for (String code : java.util.List.of("mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
                 "equip_azure_jade", "equip_ember_orb", "equip_sword_box")) {
             assertThat(registry.require("items", code).path("icon").asText()).isEqualTo("icon_" + code + ".png");
@@ -76,6 +76,22 @@ class GameDataRegistryTest {
         }
         assertThat(bundle.get("versionHash").toString()).matches("[a-f0-9]{64}");
         assertThat(registry.reload()).isEqualTo(bundle.get("versionHash"));
+    }
+
+    @Test
+    void endgameBundleHasFourScalableGuardiansAndEightRuinEvents() {
+        JsonNode bosses = registry.readView().collection("bosses");
+        assertThat(bosses).extracting(b -> b.at("/baseStats/maxHp").asInt()).containsExactly(2400, 7800, 24000, 62000);
+        for (JsonNode boss : bosses) {
+            assertThat(boss.at("/sizeHpScale/2").asDouble()).isEqualTo(1.0);
+            assertThat(boss.at("/sizeHpScale/3").asDouble()).isEqualTo(1.4);
+            assertThat(boss.at("/sizeHpScale/4").asDouble()).isEqualTo(1.8);
+            assertThat(boss.at("/skills/2/telegraph").asBoolean()).isTrue();
+        }
+        assertThat(registry.readView().collection("events"))
+                .filteredOn(e -> e.path("regionCode").asText().equals("nine_heavens_ruin"))
+                .extracting(e -> e.path("type").asText())
+                .containsExactlyInAnyOrder("CHOICE", "CHOICE", "COMBAT", "COMBAT", "LORE", "LORE", "GATHER", "GATHER");
     }
 
     @Test
@@ -157,7 +173,7 @@ class GameDataRegistryTest {
         ((ArrayNode) registry.bundle().get("regions")).removeAll();
 
         assertThat(registry.require("realms", "LIANQI_1").path("order").asInt()).isEqualTo(1);
-        assertThat((JsonNode) registry.bundle().get("regions")).hasSize(9);
+        assertThat((JsonNode) registry.bundle().get("regions")).hasSize(10);
     }
 
     @Test

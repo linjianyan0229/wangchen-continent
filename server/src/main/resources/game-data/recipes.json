@@ -412,5 +412,28 @@
         "quantity": 3
       }
     ]
+  },
+  {
+    "code": "recipe_revive_dew",
+    "name": "九转还魂露",
+    "outputItemCode": "elixir_revive_dew",
+    "requiredRealmOrder": 7,
+    "spiritStones": 180,
+    "successPercent": 72,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 4
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 3
+      }
+    ]
   }
 ]
