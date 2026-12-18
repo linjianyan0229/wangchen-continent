@@ -298,6 +298,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
         <p v-if="useHint(selected, selectedConfig)" class="wc-detail-note">{{ useHint(selected, selectedConfig) }}</p>
         <div class="wc-detail-actions"><PixelButton type="button" tone="gold" :disabled="actionLocked || !!useHint(selected, selectedConfig)" @click="act('use')">{{ busy ? '正在使用…' : selectedConfig?.learnsSkillCode ? '研读 1 本书卷' : '服用 1 颗' }}</PixelButton><RouterLink v-if="selectedConfig?.learnsSkillCode && store.player?.skills.some(skill => skill.skillCode === selectedConfig?.learnsSkillCode)" to="/skills" class="wc-inline-link">前往装配 →</RouterLink></div>
       </template>
+      <p v-else-if="selectedConfig?.code === 'item_substitute_doll'" class="wc-detail-note wc-detail-subtitle">请随身放在储物袋中，野外战败或高阶渡劫致死时自动消耗一只，保留一成半气血。</p>
       <p v-else-if="selectedConfig?.usableInTribulation || ['THUNDER_WARD', 'LIGHTNING_TALISMAN', 'SUBSTITUTE_DOLL'].includes(selectedConfig?.useEffect?.type ?? '')" class="wc-detail-note wc-detail-subtitle">此物用于渡雷劫，请在突破渡劫时使用或随身携带生效。</p>
       <p v-else-if="selectedConfig?.usableInBattle" class="wc-detail-note wc-detail-subtitle">此药仅用于战斗，请在战局中的丹药栏服用。</p>
       <p v-else class="wc-detail-note wc-detail-subtitle">{{ selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS' ? '突破境界时，可在突破面板选用此丹。' : '此物暂不能直接使用，可妥善收存。' }}</p>

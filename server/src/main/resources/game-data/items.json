@@ -492,7 +492,7 @@
     "category": "TOKEN",
     "rarity": "EPIC",
     "icon": "icon_item_substitute_doll.png",
-    "description": "金丹及以上渡劫遭遇致命雷击时自动消耗，免于身死道消。",
+    "description": "随身携带于储物袋中，野外战败或高阶渡劫致死时自动碎裂替死，免于身死道消并保留一成半气血。",
     "usableInBattle": false,
     "usableInTribulation": true
   },

@@ -18,6 +18,23 @@ const recipe = computed(() => recipes.value[selected.value])
 const certified = computed(() => status.value?.alchemyRank === 'JUNIOR_ALCHEMIST')
 const cooldown = computed(() => status.value?.cooldownUntil ? Math.max(0, Math.ceil((Date.parse(status.value.cooldownUntil) - now.value) / 1000)) : 0)
 const item = (code: string) => data.bundle?.items.find(i => i.code === code)
+const sources = computed(() => {
+  const bundle = data.bundle
+  const result = new Map<string, string[]>()
+  if (!bundle) return result
+  const drops = new Map(bundle.monsters.map(m => [m.code, m.drops]))
+  const regions = bundle.regions.filter(r => r.type === 'OPEN_WORLD').sort((a, b) => a.requiredRealmOrder - b.requiredRealmOrder)
+  for (const region of regions) {
+    const materials = new Set<string>()
+    for (const event of bundle.events.filter(e => e.regionCode === region.code)) {
+      const loot = event.monsterCode ? drops.get(event.monsterCode) : []
+      const choices = event.choices?.flatMap(c => c.rewards?.items ?? [])
+      for (const item of [...(event.rewards?.items ?? []), ...(choices ?? []), ...(loot ?? [])]) materials.add(item.itemCode)
+    }
+    for (const code of materials) result.set(code, [...(result.get(code) ?? []), region.name])
+  }
+  return result
+})
 function quantity(code: string) {
   return store.player?.items.reduce((n, i) => i.status === 'BAG' && i.itemCode === code ? n + i.quantity : n, 0) ?? 0
 }
@@ -71,6 +88,7 @@ async function brew() {
       <div v-for="m in recipe.materials" :key="m.itemCode" class="ingredient">
         <img :src="'/assets/icons/' + item(m.itemCode)?.icon" alt="" />{{ item(m.itemCode)?.name }}
         <b :class="{ shortage: quantity(m.itemCode) < m.quantity }">{{ quantity(m.itemCode) }} / {{ m.quantity }}</b>
+        <span v-if="quantity(m.itemCode) < m.quantity" class="source">来源：{{ sources.get(m.itemCode)?.join(' / ') || '山下坊市' }}</span>
       </div>
       <p>耗费 {{ recipe.spiritStones }} 灵石 · 成丹 {{ recipe.effectiveSuccessPercent }}% · 双倍 {{ recipe.critPercent }}%</p>
       <small v-if="recipe.effectiveSuccessPercent > recipe.successPercent">已含灵脉加成 +{{ recipe.effectiveSuccessPercent - recipe.successPercent }}%</small>
@@ -94,7 +112,9 @@ async function brew() {
 .hearth strong { font-size: 16px; letter-spacing: 2px; }
 img { width: 36px; image-rendering: pixelated; }
 .hearth img { width: 50px; }
-nav { margin: 14px 0; gap: 6px; }
+nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); margin: 14px 0; gap: 6px; }
+.ingredient { flex-wrap: wrap; row-gap: 0; }
+.source { flex-basis: 100%; padding-left: 46px; font-size: 11px; line-height: 1.6; color: #65502b; }
 nav button { flex: 1; font-size: 13px; padding: 6px 0; border: 1px solid #a08753; color: #513819; background: #fff4c966; }
 nav img { display: block; margin: 0 auto 4px; }
 nav [aria-pressed=true] { background: #244a3b; color: #ffeaac; box-shadow: inset 0 0 0 2px #bd9a58; }

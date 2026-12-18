@@ -1,5 +1,5 @@
 import type { ApiArguments, ApiEnvelope } from './api/contracts'
-import { capturePlayerDeath, hasPlayerDied } from './services/playerDeath'
+import { capturePlayerDeath, hasPlayerDied, isDeathSnapshot } from './services/playerDeath'
 
 export class ApiError extends Error {
   constructor(public status: number, public code: number, message: string) { super(message) }
@@ -16,7 +16,7 @@ export async function api<T = unknown>(...[path, body, method]: ApiArguments): P
     })
   } catch { throw new Error('暂时无法连接山门，请稍后重试。') }
   const data: ApiEnvelope<T> | null = await response.json().catch(() => null)
-  if (response.ok && data?.code === 0 && data.data && typeof data.data === 'object' && 'accountDeleted' in data.data && data.data.accountDeleted === true) {
+  if (response.ok && data?.code === 0 && data.data && typeof data.data === 'object' && 'accountDeleted' in data.data && isDeathSnapshot({ ...data.data, status: 'DEFEAT' })) {
     capturePlayerDeath({ ...data.data, status: 'DEFEAT' })
     return data.data as T
   }

@@ -46,6 +46,7 @@ public class PlayerDeathService {
         // The caller already holds the player row; every death locks player then user.
         var user = jdbc.queryForMap("SELECT role,registered_ip FROM users WHERE id=? FOR UPDATE", player.getUserId());
         if ("GM".equals(user.get("role")) && !gmPermadeath) return false;
+        if (trySubstituteOnBattleDeath(player, session, state)) return false;
         sockets.beginDeath(player.getId());
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCompletion(int status) {
@@ -67,6 +68,7 @@ public class PlayerDeathService {
                 + "】不敌【" + killerName + "】，身死道消，归入轮回。");
         jdbc.update("UPDATE market_listings SET status='CANCELLED_DEAD', version=version+1 WHERE seller_id=? AND status='ACTIVE'", player.getId());
         jdbc.update("DELETE FROM mails WHERE receiver_id=?", player.getId());
+        recordFallen(player, realmName, "BATTLE", killerName, regionName);
         sects.onDeath(player, regionName);
         jdbc.update("DELETE FROM player_items WHERE player_id=?", player.getId());
         jdbc.update("DELETE FROM player_region_progress WHERE player_id=?", player.getId());
@@ -78,6 +80,45 @@ public class PlayerDeathService {
                 .put("regionName", regionName).put("killerName", killerName).put("diedAt", time.now().toString());
         BattleEngine.log(state, "你身死道消，账号已删除，可再入轮回重修。");
         return true;
+    }
+
+    private boolean trySubstituteOnBattleDeath(PlayerEntity player, BattleSession session, ObjectNode state) {
+        record Doll(long id, int quantity) {}
+        var dolls = jdbc.query("""
+                SELECT id, quantity FROM player_items WHERE player_id=? AND item_code='item_substitute_doll'
+                    AND status='BAG' ORDER BY id LIMIT 1 FOR UPDATE
+                """, (rs, row) -> new Doll(rs.getLong("id"), rs.getInt("quantity")), player.getId());
+        if (dolls.isEmpty()) return false;
+        Doll doll = dolls.getFirst();
+        Timestamp now = Timestamp.from(time.now());
+        int changed = doll.quantity() == 1
+                ? jdbc.update("DELETE FROM player_items WHERE id=?", doll.id())
+                : jdbc.update("UPDATE player_items SET quantity=quantity-1, version=version+1, updated_at=? WHERE id=?", now, doll.id());
+        if (changed != 1) throw new IllegalStateException("替劫灵偶扣减失败");
+        var changes = mapper.createArrayNode();
+        changes.addObject().put("itemId", doll.id()).put("itemCode", "item_substitute_doll").put("quantity", -1);
+        jdbc.update("""
+                INSERT INTO economy_logs(player_id, source_type, delta_stones, item_changes, created_at)
+                VALUES (?, 'BATTLE_SUBSTITUTE', 0, CAST(? AS jsonb), ?)
+                """, player.getId(), changes.toString(), now);
+        int savedHp = Math.max(1, (int) Math.ceil(player.getMaxHp() * 0.15));
+        BattleEngine.unit(state, "player").put("hp", savedHp);
+        state.put("accountDeleted", false).put("substituteSaved", true).put("savedHp", savedHp);
+        BattleEngine.log(state, "千钧一发之际，怀中【替劫灵偶】轰然碎裂，替你挡下必死一击！气血留存 " + savedHp + "，侥幸脱险。");
+        messages.announce("【替劫脱险】" + player.getDaoName() + "（" + name(session, "realms", player.getRealmCode())
+                + "）于【" + name(session, "regions", state.path("regionCode").asText()) + "】不敌【"
+                + session.monster.path("name").asText() + "】，幸得替劫灵偶代死，保住一命！");
+        return true;
+    }
+
+    private void recordFallen(PlayerEntity player, String realm, String cause, String killer, String region) {
+        jdbc.update("""
+                INSERT INTO fallen_cultivators(dao_name, avatar_code, spirit_root, sect_name, sect_title,
+                    realm_code, realm_name, realm_order, exp, cause_type, cause_name, region_name, died_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, player.getDaoName(), player.getAvatarCode(), player.getSpiritRoot(), player.getSectName(),
+                player.getSectTitle(), player.getRealmCode(), realm, player.getRealmOrder(), player.getExp(),
+                cause, killer, region, Timestamp.from(time.now()));
     }
 
     /** Hard permadeath path used when a high realm tribulation kills the player. */
@@ -105,6 +146,8 @@ public class PlayerDeathService {
         messages.announce("【渡劫陨落】" + player.getDaoName() + "（" + realmName + "）未能渡过天劫，身死道消，归入轮回。");
         jdbc.update("UPDATE market_listings SET status='CANCELLED_DEAD',version=version+1 WHERE seller_id=? AND status='ACTIVE'", player.getId());
         jdbc.update("DELETE FROM mails WHERE receiver_id=?", player.getId());
+        String tribulation = state.path("tribulationName").asText("");
+        recordFallen(player, realmName, "TRIBULATION", tribulation.isBlank() ? "天雷" : tribulation, "天劫之下");
         sects.onDeath(player, "天劫之下");
         jdbc.update("DELETE FROM player_items WHERE player_id=?", player.getId());
         jdbc.update("DELETE FROM player_region_progress WHERE player_id=?", player.getId());

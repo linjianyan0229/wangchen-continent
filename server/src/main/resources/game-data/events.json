@@ -1558,5 +1558,41 @@
     "npcName": "钱多宝",
     "npcTitle": "万宝行商",
     "npcPortrait": "npcs/npc_market_merchant.png"
+  },
+  {
+    "code": "mist_bamboo_thunder_branch",
+    "name": "枯竹雷痕",
+    "regionCode": "mist_bamboo",
+    "type": "GATHER",
+    "weight": 8,
+    "text": "雷雨劈断的古竹旁，藏着一截隐隐泛紫的桃木心。",
+    "rewards": {
+      "exp": 30,
+      "spiritStones": 6,
+      "items": [
+        {
+          "itemCode": "mat_thunder_wood",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "crimson_charred_peach",
+    "name": "雷火古木",
+    "regionCode": "crimson_ridge",
+    "type": "GATHER",
+    "weight": 10,
+    "text": "岩壁枯木饱受地火与天雷炙烤，你小心折下一段雷击桃木。",
+    "rewards": {
+      "exp": 90,
+      "spiritStones": 20,
+      "items": [
+        {
+          "itemCode": "mat_thunder_wood",
+          "quantity": 1
+        }
+      ]
+    }
   }
 ]

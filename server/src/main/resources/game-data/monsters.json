@@ -189,6 +189,14 @@
           1
         ],
         "broadcast": true
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "chance": 0.18,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -306,6 +314,14 @@
           1
         ],
         "broadcast": true
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "chance": 0.32,
+        "quantityRange": [
+          1,
+          2
+        ]
       }
     ]
   },

@@ -85,6 +85,8 @@ export interface BattleRewards extends BattlePayload {
 }
 export interface BattleSnapshot extends BattlePayload {
   accountDeleted?: boolean
+  substituteSaved?: boolean
+  savedHp?: number
   deathSummary?: DeathSummary
   deathSummaryIncomplete?: boolean
   battleId: string

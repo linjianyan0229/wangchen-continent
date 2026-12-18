@@ -33,7 +33,7 @@ class GameDataRegistryTest {
     @BeforeEach
     void loadRealConfiguration() throws IOException {
         files = new LinkedHashMap<>();
-        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events")) {
+        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines")) {
             try (var input = new ClassPathResource("game-data/" + collection + ".json").getInputStream()) {
                 files.put("classpath:game-data/" + collection + ".json", input.readAllBytes());
             }
@@ -46,11 +46,28 @@ class GameDataRegistryTest {
     }
 
     @Test
+    void thunderWoodDropsAndThreeChapterCodexMatchTheMidTierProgression() {
+        for (String code : List.of("monster_stone_golem", "monster_spirit_deer")) {
+            boolean deer = code.equals("monster_spirit_deer");
+            JsonNode drops = registry.require("monsters", code).path("drops");
+            assertThat(drops).filteredOn(d -> d.path("itemCode").asText().equals("mat_thunder_wood"))
+                    .singleElement().satisfies(drop -> {
+                        assertThat(drop.path("chance").asDouble()).isEqualTo(deer ? 0.32 : 0.18);
+                        assertThat(drop.path("quantityRange").toString()).isEqualTo(deer ? "[1,2]" : "[1,1]");
+                    });
+        }
+        var lines = (JsonNode) registry.bundle().get("storyLines");
+        assertThat(lines.at("/0/chapters")).extracting(c -> c.path("requiredRealmOrder").asInt()).containsExactly(1, 3, 7);
+    }
+
+    @Test
     void realConfigurationIsCompleteAndVersionIsStable() {
         Map<String, Object> bundle = registry.bundle();
         assertThat((JsonNode) bundle.get("realms")).hasSize(15);
         assertThat((JsonNode) bundle.get("regions")).hasSize(9);
-        assertThat((JsonNode) bundle.get("events")).hasSize(54);
+        assertThat((JsonNode) bundle.get("events")).hasSize(56);
+        assertThat((JsonNode) bundle.get("npcs")).hasSize(6);
+        assertThat(((JsonNode) bundle.get("storyLines")).at("/0/chapters")).hasSize(3);
         assertThat((JsonNode) bundle.get("items")).hasSize(51);
         for (String code : java.util.List.of("mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
                 "equip_azure_jade", "equip_ember_orb", "equip_sword_box")) {

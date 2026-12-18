@@ -226,6 +226,28 @@ class ExploreServiceIT {
         assertThat(count("economy_logs")).isEqualTo(1);
     }
 
+    private int encounters(String npcCode) {
+        return jdbc.queryForObject("SELECT coalesce((flags->'metNpcs'->>?)::int, 0) FROM players WHERE id=?",
+                Integer.class, npcCode, playerId);
+    }
+
+    @Test
+    void midTierRegionsProduceThunderWoodAndRepeatableLoreCountsEachMeeting() {
+        jdbc.update("UPDATE players SET idle_region_code='mist_bamboo',realm_order=3,realm_code='LIANQI_3' WHERE id=?", playerId);
+        only("mist_bamboo_flute");
+        asUser(() -> service.step(null));
+        asUser(() -> service.step(null));
+        assertThat(encounters("npc_bamboo_maiden")).isEqualTo(2);
+        only("mist_bamboo_thunder_branch");
+        asUser(() -> service.step(null));
+        jdbc.update("UPDATE players SET idle_region_code='crimson_ridge',realm_order=5,realm_code='ZHUJI_1' WHERE id=?", playerId);
+        only("crimson_charred_peach");
+        asUser(() -> service.step(null));
+        assertThat(jdbc.queryForObject("SELECT sum(quantity) FROM player_items WHERE player_id=? AND item_code='mat_thunder_wood'",
+                Integer.class, playerId)).isEqualTo(2);
+        assertThat(encounters("npc_bamboo_maiden")).isEqualTo(2);
+    }
+
     @Test
     void storyFlagsGateAndRetireTheBrokenSwordChapters() throws Exception {
         only("v026_broken_sword_1");
@@ -234,6 +256,7 @@ class ExploreServiceIT {
         assertThat(first.get("outcomeText")).isNotNull();
         JsonNode flags = mapper.readTree(jdbc.queryForObject("SELECT flags::text FROM players WHERE id=?", String.class, playerId));
         assertThat(flags.path("storyFlags").path("story_sword_1").asBoolean()).isTrue();
+        assertThat(encounters("npc_sword_vagrant")).isOne();
         int staminaAfterChapter = (int) player().get("stamina");
         assertThatThrownBy(() -> asUser(() -> service.step(null))).isInstanceOf(BusinessException.class)
                 .hasMessageContaining("暂无可用探索事件");
@@ -244,6 +267,7 @@ class ExploreServiceIT {
         asUser(() -> service.step(null));
         asUser(() -> service.choice("v026_broken_sword_2", "study_marks"));
         flags = mapper.readTree(jdbc.queryForObject("SELECT flags::text FROM players WHERE id=?", String.class, playerId));
+        assertThat(encounters("npc_sword_vagrant")).isEqualTo(2);
         assertThat(flags.path("storyFlags").path("story_sword_2").asBoolean()).isTrue();
     }
 
@@ -258,9 +282,11 @@ class ExploreServiceIT {
         assertThat(count("player_items")).isZero();
         assertThat(count("economy_logs")).isZero();
 
+        assertThat(encounters("npc_market_merchant")).isZero();
         jdbc.update("UPDATE players SET spirit_stones=30 WHERE id=?", playerId);
         Map<String, Object> result = asUser(() -> service.choice("v026_merchant_wilderness", "buy_secret_box"));
         assertThat(result.get("outcomeText")).isNotNull();
+        assertThat(encounters("npc_market_merchant")).isOne();
         assertThat(player().get("spirit_stones")).isEqualTo(5L);
         assertThat(count("player_items")).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT delta_stones FROM economy_logs WHERE player_id=?",

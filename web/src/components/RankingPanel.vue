@@ -7,10 +7,12 @@ import { usePlayerAction } from '../composables/usePlayerAction'
 import { battleAsset } from './battle/battleSnapshot'
 import { hasPlayerDied } from '../services/playerDeath'
 import { sectIdentity as sect } from '../utils/sectIdentity'
+import FallenHall from './FallenHall.vue'
 import PixelPanel from './pixel/PixelPanel.vue'
 import PixelButton from './pixel/PixelButton.vue'
 
 const store = usePlayerStore()
+const fallen = ref(false), totalFallen = ref<number>()
 const result = ref<RankingResult | null>(null)
 const { busy, error, run } = usePlayerAction()
 const now = ref(Date.now()), nextRefresh = ref(0)
@@ -44,8 +46,14 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
     <PixelPanel class="ranking-banner">
       <span class="eyebrow">山海同修 · 名留仙碑</span><h1>山海天骄榜</h1>
       <p>当前在世修士 <strong>{{ result?.totalPlayers ?? '—' }}</strong> 人 · 前 50 位</p>
-      <div class="ranking-toolbar"><small>榜单更新：{{ updated }}</small><PixelButton tone="gold" :disabled="busy || cooldown > 0" @click="refresh">{{ busy ? '仙碑传讯中…' : cooldown ? '刷新冷却 ' + cooldown + ' 秒' : '刷新榜单' }}</PixelButton></div>
+      <div v-if="!fallen" class="ranking-toolbar"><small>榜单更新：{{ updated }}</small><PixelButton tone="gold" :disabled="busy || cooldown > 0" @click="refresh">{{ busy ? '仙碑传讯中…' : cooldown ? '刷新冷却 ' + cooldown + ' 秒' : '刷新榜单' }}</PixelButton></div>
     </PixelPanel>
+    <nav class="ranking-tabs" aria-label="榜单类型">
+      <button :aria-pressed="!fallen" @click="fallen = false">在世天骄</button>
+      <button :aria-pressed="fallen" @click="fallen = true">英灵碑（共 {{ totalFallen ?? '—' }} 位）</button>
+    </nav>
+    <FallenHall v-if="fallen" @total="totalFallen = $event" />
+    <template v-else>
     <p v-if="error" class="ranking-error" role="alert"><span>{{ error }}<small v-if="result">下方保留上次成功获取的榜单。</small></span><PixelButton :disabled="busy || cooldown > 0" @click="refresh">{{ cooldown ? cooldown + ' 秒后重试' : '重试' }}</PixelButton></p>
     <PixelPanel v-if="result" class="ranking-mine" aria-label="我的位次">
       <template v-if="result.myRank"><strong>我的排名：第 {{ result.myRank.rank }} 名</strong><span>{{ result.myRank.daoName }}</span><span>{{ result.myRank.realmName }} · {{ result.myRank.exp.toLocaleString('zh-CN') }} 修为</span><span>{{ sect(result.myRank) }}</span></template>
@@ -65,9 +73,13 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
         </tr>
       </tbody></table>
     </PixelPanel>
+    </template>
   </div>
 </template>
 <style scoped>
+.ranking-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ranking-tabs button { color: #c4cdae; background: #162b26; border: 1px solid #506554; padding: 12px 4px; font-size: 13px; }
+.ranking-tabs [aria-pressed=true] { color: #ffdf94; background: #354939; border-color: #c19e56; box-shadow: inset 0 -3px #ae904f; }
 .ranking-page { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 100%; padding: 2px; }
 .ranking-banner { padding: 26px; background: linear-gradient(90deg, #071b18ed, #14271b88), url('/assets/scenes/scene-ranking-hall.webp') center / cover; }
 .ranking-banner h1 { font-size: 26px; letter-spacing: 4px; line-height: 1.6; margin: 8px 0; color: #f3d99c; }

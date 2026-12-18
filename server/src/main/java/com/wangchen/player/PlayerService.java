@@ -241,6 +241,17 @@ public class PlayerService {
         result.put("items", items(player.getId()));
         result.put("skills", skills(player.getId()));
         result.put("elixirUsage", elixirUsage(player.getId()));
+        Map<String, Object> flags = player.getFlags() == null ? Map.of() : player.getFlags();
+        Map<String, Boolean> stories = new LinkedHashMap<>();
+        if (flags.get("storyFlags") instanceof Map<?, ?> values)
+            values.forEach((key, value) -> stories.put(key.toString(), Boolean.parseBoolean(String.valueOf(value))));
+        else if (flags.get("storyFlags") instanceof List<?> legacy)
+            legacy.forEach(key -> stories.put(key.toString(), true));
+        Map<String, Integer> met = new LinkedHashMap<>();
+        if (flags.get("metNpcs") instanceof Map<?, ?> counts)
+            counts.forEach((key, value) -> { if (value instanceof Number n) met.put(key.toString(), n.intValue()); });
+        result.put("storyFlags", Map.copyOf(stories));
+        result.put("metNpcs", Map.copyOf(met));
         result.put("unlockedRegions", unlockedRegions(player));
         return result;
     }

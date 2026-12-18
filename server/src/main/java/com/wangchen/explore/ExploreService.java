@@ -161,7 +161,10 @@ public class ExploreService {
                 """, player.id(), player.regionCode(), pendingEvent == null ? null : json(pendingEvent),
                 Timestamp.from(now));
         Player updated = player.withStamina(stamina.value() - cost, stamina.updatedAt());
-        if (rewards != null) updated = grant(updated, rewards, now);
+        if (rewards != null) {
+            updated = grant(updated, rewards, now);
+            completeEncounter(player, event);
+        }
         int count = regionProgress == null ? 1 : Math.incrementExact(regionProgress.exploreCount());
         Progress newPending = pendingEvent == null ? null
                 : new Progress(player.regionCode(), false, count, pendingEvent);
@@ -210,15 +213,7 @@ public class ExploreService {
                 """, Timestamp.from(now), player.id(), pending.regionCode());
         if (changed != 1) throw new BusinessException(409, "该奇遇已完成，请勿重复提交");
         Player updated = grant(player, rewards, now, costStones);
-        String storyFlag = event.path("setsStoryFlag").asText();
-        if (storyFlag.isBlank() && event.path("onceOnly").asBoolean(false)) storyFlag = event.path("code").asText();
-        if (!storyFlag.isBlank()) {
-            jdbc.update("""
-                    UPDATE players SET flags = jsonb_set(COALESCE(flags, '{}'::jsonb), '{storyFlags}',
-                        COALESCE(flags->'storyFlags', '{}'::jsonb) || jsonb_build_object(?, true), true),
-                        version = version + 1 WHERE id = ?
-                    """, storyFlag, player.id());
-        }
+        completeEncounter(player, event);
         Map<String, Object> response = state(updated, now, null);
         response.put("type", "CHOICE");
         response.put("eventCode", eventCode);
@@ -322,6 +317,30 @@ public class ExploreService {
             if (ticket < 0) return event;
         }
         throw new IllegalStateException("无法选择探索事件");
+    }
+
+    // The player's row is locked. Only merge the codex keys, leaving other gameplay flags intact.
+    private void completeEncounter(Player player, JsonNode event) {
+        String npc = event.path("npcCode").asText("");
+        String flag = event.path("setsStoryFlag").asText("");
+        if (flag.isBlank() && event.path("onceOnly").asBoolean()) flag = event.path("code").asText();
+        if (npc.isBlank() && flag.isBlank()) return;
+        ObjectNode patch = mapper.createObjectNode();
+        if (!npc.isBlank()) {
+            JsonNode old = player.flags().path("metNpcs");
+            ObjectNode counts = patch.putObject("metNpcs");
+            if (old.isObject()) counts.setAll((ObjectNode) old);
+            counts.put(npc, Math.incrementExact(old.path(npc).asInt()));
+        }
+        if (!flag.isBlank()) {
+            JsonNode old = player.flags().path("storyFlags");
+            ObjectNode flags = patch.putObject("storyFlags");
+            if (old.isObject()) flags.setAll((ObjectNode) old);
+            if (old.isArray()) old.forEach(key -> flags.put(key.asText(), true));
+            flags.put(flag, true);
+        }
+        jdbc.update("UPDATE players SET flags=flags || CAST(? AS jsonb), version=version+1 WHERE id=?",
+                json(patch), player.id());
     }
 
     private static boolean hasStoryFlag(JsonNode flags, String code) {

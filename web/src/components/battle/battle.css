@@ -169,3 +169,7 @@
   .battle-actor, .battle-arena, .battle-shield-aura, .battle-actor > img { animation: none !important; transition: none !important; transform: none !important; }
   .battle-panel, .battle-panel :deep(*) { scroll-behavior: auto !important; transition: none !important; }.battle-turn-marker, .battle-actor.attacking, .battle-actor.struck > img, .battle-float { animation: none; }.battle-slot:active:not([aria-disabled='true']), .battle-basic-actions :deep(.pixel-button:active) { transform: none; }
 }
+
+.battle-result.battle-saved { border-color: #c18a38; box-shadow: inset 0 0 32px #de9f3d88, 0 0 28px #fbc96766; }
+.battle-saved img { display: block; margin: 0 auto; image-rendering: pixelated; }
+.battle-saved h2 { color: #805213; }

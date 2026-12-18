@@ -43,5 +43,15 @@ export const useExploreStore = defineStore('explore', () => {
     logs.value.push({ id: Date.now() + Math.random(), time: new Date().toLocaleTimeString('zh-CN', { hour12: false }), text })
     if (logs.value.length > 200) logs.value.shift()
   }
-  return { logs, log }
+  const codexOpen = ref(false), regionRevision = ref(0)
+  const characters = computed(() => {
+    const player = usePlayerStore().player, bundle = useGameDataStore().bundle
+    return (bundle?.npcs ?? []).map(npc => {
+      // Characters with story progress pre-dating encounter counters have already met the protagonist.
+      const known = bundle?.storyLines.some(line => line.npcCode === npc.code && line.chapters.some(c => player?.storyFlags?.[c.flag]))
+      return { ...npc, count: Math.max(player?.metNpcs?.[npc.code] ?? 0, known ? 1 : 0) }
+    })
+  })
+  const met = computed(() => characters.value.filter(n => n.count).length + '/' + characters.value.length)
+  return { logs, log, characters, met, codexOpen, regionRevision }
 })

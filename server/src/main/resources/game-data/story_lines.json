@@ -1,0 +1,36 @@
+[
+  {
+    "code": "story_broken_sword",
+    "name": "残剑之约",
+    "npcCode": "npc_sword_vagrant",
+    "chapters": [
+      {
+        "eventCode": "v026_broken_sword_1",
+        "flag": "story_sword_1",
+        "chapter": 1,
+        "name": "残剑初逢",
+        "regionCode": "wild_bluestone",
+        "requiredRealmOrder": 1,
+        "summary": "青石阶前，你与沈沧澜初逢，听他讲起半截古剑的来历。"
+      },
+      {
+        "eventCode": "v026_broken_sword_2",
+        "flag": "story_sword_2",
+        "chapter": 2,
+        "name": "残剑竹约",
+        "regionCode": "mist_bamboo",
+        "requiredRealmOrder": 3,
+        "summary": "竹影之下，你循着三道剑痕，和沈沧澜重演失传的剑势。"
+      },
+      {
+        "eventCode": "v026_broken_sword_3",
+        "flag": "story_sword_3",
+        "chapter": 3,
+        "name": "残剑引雷",
+        "regionCode": "thunder_abyss",
+        "requiredRealmOrder": 7,
+        "summary": "绝渊雷起，两人并肩稳住剑势，散失多年的剑篇终于重合。"
+      }
+    ]
+  }
+]

@@ -31,7 +31,7 @@ class PlayerStatCalculatorTest {
     void reloadingBetweenRealmAndEquipmentReadsCannotMixTwoConfigurationVersions() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         Map<String, byte[]> files = new LinkedHashMap<>();
-        for (String collection : List.of("realms","regions","skills","items","monsters","events"))
+        for (String collection : List.of("realms","regions","skills","items","monsters","events","npcs","story_lines"))
             try (var input = new ClassPathResource("game-data/" + collection + ".json").getInputStream()) {
                 files.put("classpath:game-data/" + collection + ".json", input.readAllBytes());
             }

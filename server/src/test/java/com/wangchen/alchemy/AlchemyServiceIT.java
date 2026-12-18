@@ -250,6 +250,19 @@ class AlchemyServiceIT {
     private AlchemyService.AlchemyBrewResult brew() { return alchemy.brew("recipe_hp_small"); }
 
     @Test
+    void berserkUsesOnlyThreeMidTierIngredients() {
+        certify();
+        jdbc.update("UPDATE players SET realm_code='ZHUJI_2',realm_order=6 WHERE id=?", leader.id());
+        material("mat_earth_ember", 3);
+        material("mat_thunder_wood", 2);
+        material("mat_monster_core", 3);
+        when(roll.hit(anyInt())).thenReturn(true, false);
+        assertThat(as(leader, () -> alchemy.brew("recipe_battle_berserk")).success()).isTrue();
+        assertThat(held("elixir_battle_berserk")).isOne();
+        assertThat(held("mat_earth_ember") + held("mat_thunder_wood") + held("mat_monster_core")).isZero();
+    }
+
+    @Test
     void recipesAndGateChecksUseServerState() {
         denied(leader, 403, this::brew);
         certify();

@@ -11,8 +11,10 @@ import { api } from '../api'
 import { gameSocket } from '../services/gameSocket'
 import { useChatStore } from '../stores/chat'
 import ChatRoom from '../components/chat/ChatRoom.vue'
+import { roots } from '../utils/spiritRoots'
 import { sectIdentity } from '../utils/sectIdentity'
 import TribulationPanel from '../components/TribulationPanel.vue'
+import StoryCodexModal from '../components/StoryCodexModal.vue'
 import MailModal from '../components/MailModal.vue'
 import PixelModal from '../components/pixel/PixelModal.vue'
 import { normalizeBattle, record, text } from '../components/battle/battleSnapshot'
@@ -21,7 +23,7 @@ import { provideActiveBattle } from '../composables/useActiveBattle'
 import { capturePlayerDeath, forgetBattle, hasPlayerDied, holdBattleForDeath, isDeathSnapshot, playerDeath, rememberBattle, rememberDeathContext, resetPlayerDeath } from '../services/playerDeath'
 import { nextStaminaSeconds, recoveredStamina } from '../utils/stamina'
 const store = usePlayerStore(), auth = useAuthStore(), router = useRouter()
-const chat = useChatStore()
+const chat = useChatStore(), journal = useExploreStore()
 const chatOpen = ref(false), gmOpen = ref(false)
 const profileOpen = ref(false), settingsOpen = ref(false), moreOpen = ref(false), mailOpen = ref(false)
 const preferences = usePreferences()
@@ -55,7 +57,7 @@ watch(playerDeath, state => {
   if (!state) return
   battleUpdateSerial++; battleRestoreSerial++
   battle.value = state; battleOpen.value = true
-  chatOpen.value = gmOpen.value = profileOpen.value = settingsOpen.value = moreOpen.value = mailOpen.value = false
+  journal.codexOpen = chatOpen.value = gmOpen.value = profileOpen.value = settingsOpen.value = moreOpen.value = mailOpen.value = false
   auth.clear(true)
   gameSocket.stop(); chat.stop(false); clearInterval(timer)
 }, { flush: 'sync' })
@@ -193,19 +195,16 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', resize)
 })
 const gameData = useGameDataStore()
-const roots: Record<string, string> = { METAL: '金', WOOD: '木', WATER: '水', FIRE: '火', EARTH: '土', THUNDER: '雷', ICE: '冰', WIND: '风' }
 const avatar = computed(() => store.player?.avatarCode.replace('actor_', 'avatar_'))
-const elixirCultivation = computed(() => {
-  const totals: Record<string, number> = { maxHp: 0, maxMp: 0, atk: 0, def: 0, spd: 0 }
-  for (const [code, count] of Object.entries(store.player?.elixirUsage ?? {})) {
-    const item = gameData.bundle?.items.find(row => row.code === code)
-    const bonuses = item?.useEffect?.type === 'PERMANENT_STAT' ? item.useEffect.stats : undefined
-    if (!bonuses) continue
-    for (const [stat, value] of Object.entries(bonuses)) if (stat in totals) totals[stat] += Number(value ?? 0) * count
-  }
-  const labels: Record<string, string> = { maxHp: '气血上限', maxMp: '灵力上限', atk: '攻击', def: '防御', spd: '身法' }
-  return Object.entries(totals).filter(([, value]) => value !== 0).map(([stat, value]) => `${labels[stat]} +${value}`).join(' · ')
-})
+const statLabels: Record<string, string> = { maxHp: '气血', maxMp: '灵力', atk: '攻击', def: '防御', spd: '身法' }
+const elixirs = computed(() => (gameData.bundle?.items ?? []).filter(i => i.useEffect?.type === 'PERMANENT_STAT').map(item => {
+  const count = store.player?.elixirUsage?.[item.code] ?? 0, limit = item.useEffect?.maxUseCount ?? 10
+  const available = count < limit && store.player?.items.some(i => i.status === 'BAG' && i.itemCode === item.code && i.quantity > 0)
+  const gain = Object.entries(item.useEffect?.stats ?? {}).map(([key, n]) => statLabels[key] + ' +' + n * count).join(' · ')
+  return { item, count, limit, available, gain }
+}))
+const totalUsed = computed(() => elixirs.value.reduce((n, e) => n + e.count, 0))
+const totalLimit = computed(() => elixirs.value.reduce((n, e) => n + e.limit, 0))
 const navs = [
   { path: 'idle', label: '洞府修行', icon: 'alchemy_furnace' }, { path: 'explore', label: '外出历练', icon: 'skill_sword_qi' },
   { path: 'bag', label: '储物袋', icon: 'storage_bag' }, { path: 'skills', label: '功法神通', icon: 'skill_scroll' },
@@ -237,13 +236,27 @@ async function reincarnate() {
       <button class="utility-button mail-entry" :class="{ 'has-mail': mailPending }" :aria-label="mailPending ? '山门飞书，有新信或附件' : '山门飞书'" title="山门飞书" @click="mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /></button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
     </div>
   </header>
-  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.2.6 · 山海奇缘</small></div></aside>
+  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.2.7 · 山海奇缘</small></div></aside>
   <section ref="mainStage" class="main-stage"><div v-if="!playerDeath && chat.connection === 'unauthenticated'" class="error-banner" role="alert"><template v-if="waitingForFinalBattle">会话已中断，正在等候最终战况，请留在此处。</template><template v-else>会话已失效，请重新登录。<button @click="logout">返回山门</button></template></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><RouterView v-if="!playerDeath" /></section>
   <div v-if="chatOpen" class="chat-drawer-backdrop" aria-hidden="true" @click="chatOpen = false"></div>
-  <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :role="compact && chatOpen ? 'dialog' : undefined" :aria-modal="compact && chatOpen ? true : undefined" aria-label="山海传音"><ChatRoom :open="chatOpen" @close="chatOpen = false" /><PixelPanel class="journey-note"><div class="eyebrow">修行手札</div><h3>道心如水，静待潮生。</h3><p>洞府所得可收功领取；修为积累，仙途渐进。</p></PixelPanel></aside>
+  <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :role="compact && chatOpen ? 'dialog' : undefined" :aria-modal="compact && chatOpen ? true : undefined" aria-label="山海传音"><ChatRoom :open="chatOpen" @close="chatOpen = false" /><PixelPanel class="journey-note"><div class="eyebrow">修行手札</div><h3>道心如水，静待潮生。</h3><p>洞府所得可收功领取；修为积累，仙途渐进。</p><button class="codex-link" @click="journal.codexOpen = true">翻阅山海奇缘录 →</button></PixelPanel></aside>
   <button class="mobile-more" aria-label="打开山海行囊" @click="moreOpen = true"><span aria-hidden="true">◇</span>山海</button>
-  <PixelModal v-if="moreOpen" title="山海行囊" dismissible @close="moreOpen = false"><p class="detail-muted">卷中山海，随心前往。</p><nav class="more-links" aria-label="更多山海入口"><RouterLink v-for="nav in navs.slice(4)" :key="nav.path" :to="'/' + nav.path"><img :src="'/assets/icons/icon_' + nav.icon + '.png'" alt="" /><span>{{ nav.label }}</span><small>{{ nav.path === 'ranking' ? '在世修士 · 实时仙榜' : nav.path === 'secret' ? 'v0.3 · 组队破阵' : nav.path === 'market' ? '寄售珍宝 · 一口价' : '同门共修 · 灵脉供奉' }}</small></RouterLink><button class="more-mail-link" :class="{ 'has-mail': mailPending }" @click="moreOpen = false; mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /><span>山门飞书</span><small>{{ mailPending ? '有新信或待领附件' : '查看来信与附件' }}</small></button></nav><button class="pixel-button more-settings" @click="moreOpen = false; settingsOpen = true">修行设置</button></PixelModal>
-  <PixelModal v-if="profileOpen" title="修士命簿" dismissible @close="profileOpen = false"><div class="profile-heading"><img :src="'/assets/actors/' + store.player.avatarCode + '.png'" alt="修士形象" /><div><h3>{{ store.player.daoName }}</h3><p>{{ store.realm?.name }} · {{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</p><p>{{ sectIdentity(store.player) }}</p><small>身在 {{ store.player.unlockedRegions.find(region => region.code === store.player!.idleRegionCode)?.name ?? '灵泉洞府' }} 修行</small></div></div><dl class="profile-stats"><div v-for="entry in [{label:'气血',value:store.player.hp + ' / ' + store.player.maxHp},{label:'灵力',value:store.player.mp + ' / ' + store.player.maxMp},{label:'攻击',value:store.player.atk},{label:'防御',value:store.player.def},{label:'身法',value:store.player.spd},{label:'精力',value:displayedStamina + ' / ' + store.player.maxStamina}]" :key="entry.label"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl><p class="detail-muted">丹药淬体总加成：{{ elixirCultivation || '尚未服用永久属性丹' }}</p><p class="detail-muted">{{ staminaHint }}</p></PixelModal>
+  <PixelModal v-if="moreOpen" title="山海行囊" dismissible @close="moreOpen = false"><p class="detail-muted">卷中山海，随心前往。</p><nav class="more-links" aria-label="更多山海入口"><RouterLink v-for="nav in navs.slice(4)" :key="nav.path" :to="'/' + nav.path"><img :src="'/assets/icons/icon_' + nav.icon + '.png'" alt="" /><span>{{ nav.label }}</span><small>{{ nav.path === 'ranking' ? '在世天骄 · 英灵碑' : nav.path === 'secret' ? 'v0.3 · 组队破阵' : nav.path === 'market' ? '寄售珍宝 · 一口价' : '同门共修 · 灵脉供奉' }}</small></RouterLink><button class="more-mail-link" @click="moreOpen = false; journal.codexOpen = true"><img src="/assets/icons/icon_skill_scroll.png" alt="" /><span>山海奇缘录</span><small>人物图鉴 {{ journal.met }} · 连续奇缘</small></button><button class="more-mail-link" :class="{ 'has-mail': mailPending }" @click="moreOpen = false; mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /><span>山门飞书</span><small>{{ mailPending ? '有新信或待领附件' : '查看来信与附件' }}</small></button></nav><button class="pixel-button more-settings" @click="moreOpen = false; settingsOpen = true">修行设置</button></PixelModal>
+  <StoryCodexModal v-if="journal.codexOpen" @close="journal.codexOpen = false" />
+  <PixelModal v-if="profileOpen" title="修士命簿" dismissible @close="profileOpen = false"><div class="profile-heading"><img :src="'/assets/actors/' + store.player.avatarCode + '.png'" alt="修士形象" /><div><h3>{{ store.player.daoName }}</h3><p>{{ store.realm?.name }} · {{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</p><p>{{ sectIdentity(store.player) }}</p><small>身在 {{ store.player.unlockedRegions.find(region => region.code === store.player!.idleRegionCode)?.name ?? '灵泉洞府' }} 修行</small></div></div><dl class="profile-stats"><div v-for="entry in [{label:'气血',value:store.player.hp + ' / ' + store.player.maxHp},{label:'灵力',value:store.player.mp + ' / ' + store.player.maxMp},{label:'攻击',value:store.player.atk},{label:'防御',value:store.player.def},{label:'身法',value:store.player.spd},{label:'精力',value:displayedStamina + ' / ' + store.player.maxStamina}]" :key="entry.label"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl>
+    <section class="elixir-summary">
+      <header><strong>丹药淬体 · 永久加成</strong><span>共服 {{ totalUsed }} / {{ totalLimit }} 颗</span></header>
+      <div v-if="totalUsed" class="elixir-gains"><span v-for="e in elixirs" :key="e.item.code">{{ e.gain }}</span></div>
+      <p v-else class="detail-muted">尚未服用永久属性丹，可于炼丹炉炼制或山海奇遇获取</p>
+      <div class="elixir-grid">
+        <div v-for="e in elixirs" :key="e.item.code" class="elixir-progress">
+          <img :src="'/assets/icons/' + e.item.icon" alt="" width="24" height="24" />{{ e.item.name }}
+          <div>{{ e.count }} / {{ e.limit }}<progress :value="e.count" :max="e.limit" :aria-label="e.item.name" /></div>
+          <div>{{ e.gain }}<button v-if="e.available" @click="profileOpen = false; router.push('/bag')">背包有存 →</button></div>
+        </div>
+      </div>
+    </section>
+    <p class="detail-muted">{{ staminaHint }}</p></PixelModal>
   <PixelModal v-if="settingsOpen" title="修行设置" dismissible @close="settingsOpen = false"><div class="settings-options"><label><span><strong>像素音效</strong><small>按键与指令的轻声反馈</small></span><input v-model="preferences.sound" type="checkbox" /></label><label><span><strong>动态场景视频</strong><small>省流或减少动态效果时使用静图</small></span><input v-model="preferences.dynamicVideo" type="checkbox" /></label><label><span><strong>减少动态效果</strong><small>关闭灵气、闪光与界面过渡；始终遵循系统偏好</small></span><input v-model="preferences.reduceMotion" type="checkbox" /></label></div><div class="shortcut-guide"><h3>临阵指令</h3><p><kbd>1–4</kbd> 神通　<kbd>Q W E</kbd> 丹药</p><p><kbd>A</kbd> 普攻　<kbd>R</kbd> 逃跑　<kbd>Esc</kbd> 收起</p><small>输入文字或打开其他弹窗时不会触发战斗快捷键。</small></div><button v-if="auth.role === 'GM'" class="pixel-button more-settings" @click="settingsOpen = false; gmOpen = true">天机阁 · GM 调试</button><button class="pixel-button more-settings" @click="settingsOpen = false; mailOpen = true">山门飞书{{ mailPending ? ' · 有新信或附件' : '' }}</button></PixelModal>
   <MailModal v-if="mailOpen" @counts="updateCounts" @close="mailOpen = false" />
   <GmPanel v-if="gmOpen && auth.role === 'GM'" @close="gmOpen = false" />
@@ -258,4 +271,17 @@ async function reincarnate() {
 .has-mail { position: relative; }
 .has-mail::after { content: ''; position: absolute; top: 0; right: 0; border: 1px solid #ffe2ac; width: 9px; height: 9px; background: #d3422f; border-radius: 50%; }
 
+:global(.modal-wrap:has(.elixir-summary)) { max-width: 706px; }
+.codex-link { background: none; padding: 6px 0; border: none; color: #e0c17c; font-size: 12px; }
+.elixir-summary { border-top: 2px solid #af9257; padding-top: 12px; color: #614726; font-size: 12px; }
+.elixir-summary header, .elixir-gains { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; }
+.elixir-summary strong { font-size: 14px; }
+.elixir-gains { margin-top: 10px; justify-content: flex-start; }
+.elixir-gains span { padding: 4px 6px; border: 1px solid #998652; background: #f5e5b9; color: #23523f; }
+.elixir-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 10px 0; }
+.elixir-progress { min-height: 42px; display: grid; grid-template-columns: 24px auto 1fr auto; align-items: center; gap: 6px; padding: 2px 5px; font-size: 11px; background: #86683917; border: 1px solid #ad956688; }
+.elixir-progress div { text-align: center; color: #31573d; }
+.elixir-progress progress { display: block; width: 100%; height: 6px; margin-top: 3px; accent-color: #3b7558; }
+.elixir-progress button { display: block; font-size: 10px; padding: 1px 4px; background: #264f3f; color: #ffebad; border: 1px solid #b7904f; }
+@media(max-width: 640px) { .elixir-grid { grid-template-columns: 1fr; } }
 .battle-return { width: 100%; flex-shrink: 0; color: #f5d487; border-color: #ba9653; background: #433222; margin-bottom: 8px; padding: 10px; }.chat-drawer-backdrop{display:none}@media(max-width:1023px){.chat-drawer-backdrop{display:block;position:fixed;inset:0;z-index:49;background:#0009}.chat-sidebar{bottom:0;width:min(380px,96vw);padding:12px 12px max(12px,env(safe-area-inset-bottom));height:100dvh;box-sizing:border-box;z-index:50}.chat-sidebar .journey-note{display:none}}</style>

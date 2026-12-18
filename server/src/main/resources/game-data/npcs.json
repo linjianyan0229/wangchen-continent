@@ -1,0 +1,74 @@
+[
+  {
+    "code": "npc_herbalist_lin",
+    "name": "林悬壶",
+    "title": "青囊老药师",
+    "portrait": "npcs/npc_herbalist_lin.png",
+    "regionCodes": [
+      "wild_bluestone",
+      "mist_bamboo"
+    ],
+    "clue": "青石荒野，有人负篓寻药。",
+    "bio": "林悬壶走遍荒野，药篓里常备两份灵草。一份留给伤者，另一份请受助之人种回山间。如今竹林茶寮里那一畦药苗，便是行人还他的谢礼。"
+  },
+  {
+    "code": "npc_sword_vagrant",
+    "name": "沈沧澜",
+    "title": "孤峰剑客",
+    "portrait": "npcs/npc_sword_vagrant.png",
+    "regionCodes": [
+      "wild_bluestone",
+      "mist_bamboo",
+      "thunder_abyss"
+    ],
+    "clue": "青石阶前，残剑拦路。",
+    "bio": "沈沧澜曾在孤峰守剑十年，下山时只带走一柄断剑。荒野石阶、幽林竹影与绝渊雷声，皆藏着师门失落的剑意。他在山道上等一位愿与他并肩出剑的人。"
+  },
+  {
+    "code": "npc_bamboo_maiden",
+    "name": "苏清音",
+    "title": "竹海琴仙",
+    "portrait": "npcs/npc_bamboo_maiden.png",
+    "regionCodes": [
+      "mist_bamboo"
+    ],
+    "clue": "幽雾竹林，深处有琴声。",
+    "bio": "苏清音以风入曲，能从竹叶的颤动辨出迷途人的脚步。雾浓时，她便在溪边拨响焦尾琴。沿着琴声往回走，总能望见林口的灯火。"
+  },
+  {
+    "code": "npc_market_merchant",
+    "name": "钱多宝",
+    "title": "万宝行商",
+    "portrait": "npcs/npc_market_merchant.png",
+    "regionCodes": [
+      "wild_bluestone",
+      "crimson_ridge",
+      "void_star_sea"
+    ],
+    "clue": "荒野驿道，铜铃声渐近。",
+    "bio": "钱多宝的货担一头挑着秘匣，一头挑着沿途听来的逸闻。赤炎古道再险，他也守着开市的约定。若囊中羞涩，讲一段新鲜见闻，也能换他驻足。"
+  },
+  {
+    "code": "npc_fire_forger",
+    "name": "炎无极",
+    "title": "赤炎铸师",
+    "portrait": "npcs/npc_fire_forger.png",
+    "regionCodes": [
+      "crimson_ridge"
+    ],
+    "clue": "赤炎古道，山腹传来锤声。",
+    "bio": "炎无极借地火铸兵，每开一炉，必先敲一遍山门外的旧阵。过路人常请他鉴看残器。他最爱看剑刃的缺口，说那上面刻着持剑人的一生。"
+  },
+  {
+    "code": "npc_star_astrologer",
+    "name": "玄微子",
+    "title": "星海道姑",
+    "portrait": "npcs/npc_star_astrologer.png",
+    "regionCodes": [
+      "thunder_abyss",
+      "void_star_sea"
+    ],
+    "clue": "落雷绝渊，雷光映星盘。",
+    "bio": "玄微子在太虚星海绘制星图，又赴绝渊记录雷霆的来处。问卜之人总想知道劫数几何，她却常将星盘交到来人手里，请他自己认一认归途。"
+  }
+]

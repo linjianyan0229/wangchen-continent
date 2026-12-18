@@ -50,7 +50,7 @@ class PhaseOneIT {
             "users", "players", "player_items", "player_region_progress",
             "player_skills", "chat_messages", "economy_logs", "mails", "market_listings",
             "sects", "sect_members", "sect_applications", "alchemy_exams", "moderation_logs",
-            "tribulation_logs", "player_elixir_usage");
+            "tribulation_logs", "player_elixir_usage", "fallen_cultivators", "fallen_tributes");
     private static final Map<String, Integer> STARTING_ITEMS = Map.of(
             "elixir_hp_small", 5, "elixir_mp_small", 3, "elixir_breakthrough", 1);
 
@@ -139,7 +139,7 @@ class PhaseOneIT {
         assertThat(version).matches("[0-9a-f]{64}");
         assertThat(response.getHeaders().getETag()).isEqualTo("\"" + version + "\"");
         assertThat(success(get("/api/game-data/bundle", null)).path("versionHash").asText()).isEqualTo(version);
-        for (String name : List.of("realms", "regions", "skills", "items", "monsters", "events")) {
+        for (String name : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "storyLines")) {
             assertThat(bundle.path(name).isArray()).as("bundle.%s is an array", name).isTrue();
             assertThat(bundle.path(name).size()).isPositive();
         }
@@ -200,6 +200,16 @@ class PhaseOneIT {
         JsonNode created = create(session, name);
         long playerId = created.path("id").asLong();
         assertSnapshot(success(get("/api/player/me", session)), session.userId(), playerId, name);
+        assertThat(created.path("metNpcs").isObject()).isTrue();
+        assertThat(created.path("storyFlags").isObject()).isTrue();
+        jdbc.update("""
+                UPDATE players SET flags=flags || '{"storyFlags":{"story_sword_1":true},"metNpcs":{"npc_sword_vagrant":2}}'::jsonb
+                WHERE id=?
+                """, playerId);
+        JsonNode me = success(get("/api/player/me", session));
+        assertThat(me.at("/storyFlags/story_sword_1").asBoolean()).isTrue();
+        assertThat(me.at("/metNpcs/npc_sword_vagrant").asInt()).isEqualTo(2);
+        assertThat(me.has("flags")).isFalse();
         assertStartingResources(playerId);
 
         expectJson(post("/api/player/create", createRequest(daoName()), session), HttpStatus.CONFLICT);

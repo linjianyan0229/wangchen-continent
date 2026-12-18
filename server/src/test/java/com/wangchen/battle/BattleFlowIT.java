@@ -539,8 +539,44 @@ class BattleFlowIT {
         assertThat(audits(playerId)).isEqualTo(audits);
     }
 
+    private void dolls(int quantity) {
+        jdbc.update("INSERT INTO player_items(player_id,item_code,category,quantity) VALUES (?,'item_substitute_doll','TOKEN',?)",
+                playerId, quantity);
+    }
+
+    @Test
+    void substituteConsumesExactlyOnePerDefeatAndKeepsTheSessionAlive() {
+        dolls(2);
+        String daoName = (String) player(playerId).get("dao_name");
+        ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("atk", 1000).put("spd", 20000);
+        for (int used = 1; used <= 2; used++) {
+            jdbc.update("UPDATE players SET hp=1,max_hp=207,def=0 WHERE id=?", playerId);
+            JsonNode initial = start();
+            JsonNode defeat = act(initial, "ATTACK", null, null);
+            assertAdvancedOnce(initial, defeat);
+            assertThat(defeat.required("status").asText()).isEqualTo("DEFEAT");
+            assertThat(defeat.required("accountDeleted").asBoolean()).isFalse();
+            assertThat(defeat.required("substituteSaved").asBoolean()).isTrue();
+            assertThat(defeat.required("savedHp").asInt()).isEqualTo(32);
+            assertThat(defeat.at("/player/hp").asInt()).isEqualTo(32);
+            assertThat(defeat.path("recentLogs").toString()).contains("替劫灵偶", "侥幸脱险");
+            assertVitalsPersisted(defeat);
+            assertThat(activeBattleId(playerId)).isNull();
+            assertThat(current(playerId)).isEqualTo(defeat);
+            assertThat(sockets.isDying(playerId)).isFalse();
+            assertConflict(() -> rooms.action(playerId, request(initial, "ATTACK", null, null)));
+            assertThat(auditCount("BATTLE_SUBSTITUTE")).isEqualTo(used);
+            assertThat(jdbc.queryForObject("SELECT coalesce(sum(quantity),0) FROM player_items WHERE player_id=? AND item_code='item_substitute_doll'",
+                    Integer.class, playerId)).isEqualTo(2 - used);
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM fallen_cultivators WHERE dao_name=?", Long.class, daoName)).isZero();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages WHERE channel='SYSTEM' AND content LIKE ?",
+                    Integer.class, "%【替劫脱险】" + daoName + "%")).isEqualTo(used);
+        }
+    }
+
     @Test
     void protectedGmDefeatPersistsTenPercentHpAndNeverGrantsLoot() {
+        dolls(1);
         jdbc.update("UPDATE users SET role='GM' WHERE id=?", userId);
         ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("atk", 1_000).put("spd", 20_000);
         List<Map<String, Object>> inventory = inventory(playerId);
@@ -639,6 +675,10 @@ class BattleFlowIT {
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE player_id=?", Long.class, playerId)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM players WHERE id=?", Long.class, playerId)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id=?", Long.class, userId)).isZero();
+        assertThat(jdbc.queryForMap("SELECT * FROM fallen_cultivators WHERE dao_name=?", daoName))
+                .containsEntry("cause_type", "BATTLE")
+                .containsEntry("cause_name", dead.at("/deathSummary/killerName").asText())
+                .containsEntry("region_name", dead.at("/deathSummary/regionName").asText());
         assertThat(auditCount("PLAYER_DEATH")).isEqualTo(1);
         assertThat(auditChanges("PLAYER_DEATH").get(0).path("registeredIp").asText()).isEqualTo("198.51.100.7");
         assertThat(jdbc.queryForObject("SELECT delta_stones FROM economy_logs WHERE player_id=? AND source_type='PLAYER_DEATH'", Long.class, playerId)).isEqualTo(-93);
@@ -669,6 +709,7 @@ class BattleFlowIT {
             assertThat(inventory(playerId)).isEqualTo(inventory);
             assertThat(current(playerId)).isEqualTo(initial);
             assertThat(audits(playerId)).isEmpty();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM fallen_cultivators WHERE dao_name=?", Long.class, before.get("dao_name"))).isZero();
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages", Long.class)).isEqualTo(messages);
             assertThat(sockets.isDying(playerId)).isFalse();
         } finally {

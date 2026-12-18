@@ -11,7 +11,7 @@ export const hasPlayerDied = () => terminal.value !== null
 export const holdBattleForDeath = () => hasPlayerDied() || lastBattle?.status === 'ACTIVE'
 export const isDeathSnapshot = (state: unknown) => {
   const row = unwrapBattle(state)
-  return row?.status === 'DEFEAT' && row.accountDeleted === true
+  return row?.status === 'DEFEAT' && row.accountDeleted === true && !row.substituteSaved
 }
 export function rememberDeathContext(value: typeof context) { context = { ...value } }
 export function rememberBattle(state: BattleSnapshot) {

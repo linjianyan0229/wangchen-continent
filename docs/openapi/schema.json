@@ -274,6 +274,21 @@
         },
         "type": "object"
       },
+      "ApiResponseFallenRanking": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/FallenRanking"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseIdleResult": {
         "properties": {
           "code": {
@@ -492,6 +507,21 @@
         },
         "type": "object"
       },
+      "ApiResponseTributeResult": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TributeResult"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseVoid": {
         "properties": {
           "code": {
@@ -578,6 +608,127 @@
             "type": "string"
           },
           "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FallenEntry": {
+        "properties": {
+          "avatarCode": {
+            "type": "string"
+          },
+          "causeName": {
+            "type": "string"
+          },
+          "causeType": {
+            "type": "string"
+          },
+          "daoName": {
+            "type": "string"
+          },
+          "diedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "exp": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "realmCode": {
+            "type": "string"
+          },
+          "realmName": {
+            "type": "string"
+          },
+          "realmOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "regionName": {
+            "type": "string"
+          },
+          "sectName": {
+            "type": "string"
+          },
+          "sectTitle": {
+            "type": "string"
+          },
+          "spiritRoot": {
+            "type": "string"
+          },
+          "tributeCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tributedToday": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "FallenRanking": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/FallenEntry"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalFallen": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GameBundle": {
+        "additionalProperties": true,
+        "properties": {
+          "npcs": {
+            "items": {
+              "$ref": "#/components/schemas/NpcProfile"
+            },
+            "type": "array"
+          },
+          "storyLines": {
+            "items": {
+              "$ref": "#/components/schemas/StoryLine"
+            },
+            "type": "array"
+          },
+          "versionHash": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GameBundleResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GameBundle"
+          },
+          "message": {
             "type": "string"
           }
         },
@@ -863,6 +1014,35 @@
         },
         "type": "object"
       },
+      "NpcProfile": {
+        "properties": {
+          "bio": {
+            "type": "string"
+          },
+          "clue": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "portrait": {
+            "type": "string"
+          },
+          "regionCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OnlineList": {
         "properties": {
           "count": {
@@ -922,6 +1102,47 @@
           "total": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PlayerSnapshot": {
+        "additionalProperties": true,
+        "properties": {
+          "elixirUsage": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "metNpcs": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "storyFlags": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "PlayerSnapshotResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PlayerSnapshot"
+          },
+          "message": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -1310,6 +1531,54 @@
         },
         "type": "object"
       },
+      "StoryChapter": {
+        "properties": {
+          "chapter": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "eventCode": {
+            "type": "string"
+          },
+          "flag": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "regionCode": {
+            "type": "string"
+          },
+          "requiredRealmOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StoryLine": {
+        "properties": {
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/StoryChapter"
+            },
+            "type": "array"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "npcCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SwitchRegionRequest": {
         "properties": {
           "regionCode": {
@@ -1364,6 +1633,25 @@
           }
         },
         "type": "object"
+      },
+      "TributeResult": {
+        "properties": {
+          "fallenId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "tributeCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tributedToday": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -1377,7 +1665,7 @@
   "info": {
     "description": "修仙冒险、战斗、天骄榜、聊天与管理接口。先登录，复制 tokenValue 到 Authorize 的 satoken 字段。",
     "title": "望尘大陆 API",
-    "version": "0.2.6"
+    "version": "0.2.7"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1782,9 +2070,9 @@
         "responses": {
           "200": {
             "content": {
-              "*/*": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                  "$ref": "#/components/schemas/GameBundleResponse"
                 }
               }
             },
@@ -2619,9 +2907,9 @@
         "responses": {
           "200": {
             "content": {
-              "*/*": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                  "$ref": "#/components/schemas/PlayerSnapshotResponse"
                 }
               }
             },
@@ -2734,6 +3022,95 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseRankingResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ranking-controller"
+        ]
+      }
+    },
+    "/api/ranking/fallen": {
+      "get": {
+        "operationId": "fallen",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "LATEST",
+              "enum": [
+                "LATEST",
+                "REALM"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseFallenRanking"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ranking-controller"
+        ]
+      }
+    },
+    "/api/ranking/fallen/{fallenId}/tribute": {
+      "post": {
+        "operationId": "tribute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fallenId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTributeResult"
                 }
               }
             },

@@ -170,8 +170,10 @@ public class BattleRoomManager implements BattleActionHandler {
         if ("DEFEAT".equals(state.path("status").asText())) {
             if (deaths == null) throw new IllegalStateException("Player death service is required");
             if (deaths.deleteOnDeath(player, session, state)) return;
-            p.put("hp", Math.max(1, p.path("maxHp").asInt() / 10));
-            BattleEngine.log(state, "GM 保护生效，账号保留，气血恢复至一成。");
+            if (!state.path("substituteSaved").asBoolean()) {
+                p.put("hp", Math.max(1, p.path("maxHp").asInt() / 10));
+                BattleEngine.log(state, "GM 保护生效，账号保留，气血恢复至一成。");
+            }
         }
         long exp = player.getExp(), stones = player.getSpiritStones();
         if ("VICTORY".equals(state.path("status").asText())) {

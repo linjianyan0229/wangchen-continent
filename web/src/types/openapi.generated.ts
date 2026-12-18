@@ -788,6 +788,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ranking/fallen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fallen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ranking/fallen/{fallenId}/tribute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tribute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sects": {
         parameters: {
             query?: never;
@@ -1251,6 +1283,12 @@ export interface components {
             data?: components["schemas"]["AlchemyStatus"];
             message?: string;
         };
+        ApiResponseFallenRanking: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["FallenRanking"];
+            message?: string;
+        };
         ApiResponseIdleResult: {
             /** Format: int32 */
             code?: number;
@@ -1337,6 +1375,12 @@ export interface components {
             data?: components["schemas"]["SectPage"];
             message?: string;
         };
+        ApiResponseTributeResult: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["TributeResult"];
+            message?: string;
+        };
         ApiResponseVoid: {
             /** Format: int32 */
             code?: number;
@@ -1372,6 +1416,53 @@ export interface components {
         Credentials: {
             password?: string;
             username?: string;
+        };
+        FallenEntry: {
+            avatarCode?: string;
+            causeName?: string;
+            causeType?: string;
+            daoName?: string;
+            /** Format: date-time */
+            diedAt?: string;
+            /** Format: int64 */
+            exp?: number;
+            /** Format: int64 */
+            id?: number;
+            realmCode?: string;
+            realmName?: string;
+            /** Format: int32 */
+            realmOrder?: number;
+            regionName?: string;
+            sectName?: string;
+            sectTitle?: string;
+            spiritRoot?: string;
+            /** Format: int32 */
+            tributeCount?: number;
+            tributedToday?: boolean;
+        };
+        FallenRanking: {
+            entries?: components["schemas"]["FallenEntry"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalFallen?: number;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        GameBundle: {
+            npcs?: components["schemas"]["NpcProfile"][];
+            storyLines?: components["schemas"]["StoryLine"][];
+            versionHash?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        GameBundleResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["GameBundle"];
+            message?: string;
         };
         GmGrantRequest: {
             /** Format: int64 */
@@ -1490,6 +1581,15 @@ export interface components {
         MainRequest: {
             skillCode?: string;
         };
+        NpcProfile: {
+            bio?: string;
+            clue?: string;
+            code?: string;
+            name?: string;
+            portrait?: string;
+            regionCodes?: string[];
+            title?: string;
+        };
         OnlineList: {
             /** Format: int32 */
             count?: number;
@@ -1513,6 +1613,25 @@ export interface components {
             pageSize?: number;
             /** Format: int64 */
             total?: number;
+        };
+        PlayerSnapshot: {
+            elixirUsage?: {
+                [key: string]: number;
+            };
+            metNpcs?: {
+                [key: string]: number;
+            };
+            storyFlags?: {
+                [key: string]: boolean;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        PlayerSnapshotResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["PlayerSnapshot"];
+            message?: string;
         };
         RankingEntry: {
             avatarCode?: string;
@@ -1668,6 +1787,23 @@ export interface components {
             /** Format: int32 */
             quantity?: number;
         };
+        StoryChapter: {
+            /** Format: int32 */
+            chapter?: number;
+            eventCode?: string;
+            flag?: string;
+            name?: string;
+            regionCode?: string;
+            /** Format: int32 */
+            requiredRealmOrder?: number;
+            summary?: string;
+        };
+        StoryLine: {
+            chapters?: components["schemas"]["StoryChapter"][];
+            code?: string;
+            name?: string;
+            npcCode?: string;
+        };
         SwitchRegionRequest: {
             regionCode?: string;
         };
@@ -1690,6 +1826,14 @@ export interface components {
             pillCount?: number;
             /** Format: int64 */
             wardPillItemId?: number;
+        };
+        TributeResult: {
+            /** Format: int64 */
+            fallenId?: number;
+            message?: string;
+            /** Format: int32 */
+            tributeCount?: number;
+            tributedToday?: boolean;
         };
     };
     responses: never;
@@ -2047,7 +2191,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                    "application/json": components["schemas"]["GameBundleResponse"];
                 };
             };
         };
@@ -2708,7 +2852,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                    "application/json": components["schemas"]["PlayerSnapshotResponse"];
                 };
             };
         };
@@ -2799,6 +2943,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseRankingResponse"];
+                };
+            };
+        };
+    };
+    fallen: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                sort?: "LATEST" | "REALM";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFallenRanking"];
+                };
+            };
+        };
+    };
+    tribute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fallenId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTributeResult"];
                 };
             };
         };

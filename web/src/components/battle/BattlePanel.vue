@@ -77,8 +77,11 @@ const actionBlockReason = computed(() => {
 const commandHint = computed(() => isPresenting.value ? '正在呈现本回合战况 · 请稍候'
   : actionBlockReason.value || '轮到你了 · 1–4 神通 · Q W E 丹药 · A 普攻 · R 逃跑')
 const tribulationDeath = computed(() => snapshot.value?.deathSummary?.cause === 'TRIBULATION')
-const resultTitle = computed(() => tribulationDeath.value ? '渡劫陨落' : isDeath.value ? '道消身陨' : ({ ACTIVE: '激战正酣', VICTORY: '剑定乾坤', DEFEAT: '斗法落败 · 账号保留', FLED: '留得青山在', EXPIRED: '战局已散' })[snapshot.value?.status ?? 'ACTIVE'])
-const resultDescription = computed(() => isDeath.value ? '此世仙途已终。账号、角色与物品已永久删除，旧账号无法再次登录；可轮回注册新号。' : ({ ACTIVE: '', VICTORY: '妖兽已伏，机缘入囊。', DEFEAT: '本次结算未销号，可返回洞府调息。', FLED: '已脱离战斗，且待来日。', EXPIRED: '此番战局已结束，请返回历练。' })[snapshot.value?.status ?? 'ACTIVE'])
+const substituteSaved = computed(() => snapshot.value?.status === 'DEFEAT' && snapshot.value.substituteSaved === true)
+const resultTitle = computed(() => substituteSaved.value ? '替劫脱险 · 灵偶已碎' : tribulationDeath.value ? '渡劫陨落' : isDeath.value ? '道消身陨' : ({ ACTIVE: '激战正酣', VICTORY: '剑定乾坤', DEFEAT: '斗法落败 · 账号保留', FLED: '留得青山在', EXPIRED: '战局已散' })[snapshot.value?.status ?? 'ACTIVE'])
+const resultDescription = computed(() => substituteSaved.value
+  ? '你气血耗尽之际，储物袋中的「替劫灵偶」已自动消耗替死，免于身死道消。当前气血留存 ' + (snapshot.value?.savedHp ?? snapshot.value?.player.hp) + ' / ' + snapshot.value?.player.maxHp + '，请速回洞府疗伤。'
+  : isDeath.value ? '此世仙途已终。账号、角色与物品已永久删除，旧账号无法再次登录；可轮回注册新号。' : ({ ACTIVE: '', VICTORY: '妖兽已伏，机缘入囊。', DEFEAT: '本次结算未销号，可返回洞府调息。', FLED: '已脱离战斗，且待来日。', EXPIRED: '此番战局已结束，请返回历练。' })[snapshot.value?.status ?? 'ACTIVE'])
 const deathTime = computed(() => { const value = snapshot.value?.deathSummary?.diedAt; return value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '未收到准确时辰' })
 function signed(value: unknown) { const amount = number(value); return (amount >= 0 ? '+' : '') + amount.toLocaleString('zh-CN') }
 const proficiency = computed(() => {
@@ -416,8 +419,9 @@ defineExpose({ reconnect })
 
     <div v-if="showResult && snapshot" class="battle-result-shade">
       <div ref="resultSurface" class="battle-result-surface" role="region" aria-labelledby="battle-result-title" aria-describedby="battle-result-description" tabindex="-1">
-        <PixelPanel class="battle-result" :class="{ 'battle-death': isDeath }" variant="scroll">
-          <span class="eyebrow">{{ isDeath ? '仙途终章 · 永久销号' : snapshot.status === 'VICTORY' ? '凯旋 · 机缘已结算' : '归途 · 斗法终了' }}</span><h2 id="battle-result-title">{{ resultTitle }}</h2><p id="battle-result-description">{{ resultDescription }}</p>
+        <PixelPanel class="battle-result" :class="{ 'battle-death': isDeath, 'battle-saved': substituteSaved }" variant="scroll">
+          <img v-if="substituteSaved" src="/assets/icons/icon_item_substitute_doll.png" width="48" height="48" alt="替劫灵偶" />
+          <span v-else class="eyebrow">{{ isDeath ? '仙途终章 · 永久销号' : snapshot.status === 'VICTORY' ? '凯旋 · 机缘已结算' : '归途 · 斗法终了' }}</span><h2 id="battle-result-title">{{ resultTitle }}</h2><p id="battle-result-description">{{ resultDescription }}</p>
           <template v-if="isDeath">
             <dl class="death-summary"><div><dt>陨落道号</dt><dd>{{ snapshot.deathSummary?.daoName || snapshot.player.name }}</dd></div><div><dt>最终境界</dt><dd>{{ snapshot.deathSummary?.realmName || '境界未详' }}</dd></div>
               <template v-if="tribulationDeath">
@@ -433,7 +437,7 @@ defineExpose({ reconnect })
           <div v-if="!isDeath && snapshot.rewards" class="battle-rewards"><span>修为 <b>{{ signed(snapshot.rewards.exp) }}</b></span><span>灵石 <b>{{ signed(snapshot.rewards.spiritStones) }}</b></span></div>
           <ul v-if="!isDeath && snapshot.rewards?.items.length" class="battle-loot"><li v-for="(item, index) in snapshot.rewards.items" :key="index"><img :src="battleAsset(item.icon, 'icons', 'icon_storage_bag.png')" alt="" /><span>{{ item.name ?? item.itemCode ?? '机缘所得' }}<template v-if="item.quantity != null"> ×{{ item.quantity }}</template></span></li></ul>
           <p v-for="entry in isDeath ? [] : proficiency" :key="entry" class="battle-proficiency">熟练度 · {{ entry }}</p>
-          <PixelButton v-if="!isDeath" type="button" tone="gold" @click="closePanel">收剑离开</PixelButton>
+          <PixelButton v-if="!isDeath" type="button" tone="gold" @click="closePanel">{{ substituteSaved ? '暂避锋芒 · 返回山海' : '收剑离开' }}</PixelButton>
         </PixelPanel>
       </div>
     </div>

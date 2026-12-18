@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameDataRegistry {
     private static final Logger log = LoggerFactory.getLogger(GameDataRegistry.class);
-    private static final List<String> COLLECTIONS = List.of("realms", "regions", "skills", "items", "monsters", "events");
+    private static final List<String> COLLECTIONS = List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines");
     private final ObjectMapper mapper;
     private final ResourceLoader resources;
     private volatile Snapshot snapshot;
@@ -95,7 +95,7 @@ public class GameDataRegistry {
             Map<String, Object> bundle = new LinkedHashMap<>();
             bundle.put("versionHash", snapshot.version());
             for (String collection : COLLECTIONS) {
-                bundle.put(collection, snapshot.tables().get(collection).deepCopy());
+                bundle.put("story_lines".equals(collection) ? "storyLines" : collection, snapshot.tables().get(collection).deepCopy());
             }
             return bundle;
         }
@@ -267,6 +267,16 @@ public class GameDataRegistry {
             if (event.has("monsterCode")) reference(indexes, "monsters", text(event, "monsterCode"));
             for (String field : List.of("npcCode", "npcName", "npcTitle", "npcPortrait", "storyLine", "requiredStoryFlag", "setsStoryFlag"))
                 if (event.has(field)) text(event, field);
+            if (event.has("npcCode")) {
+                String code = text(event, "npcCode");
+                reference(indexes, "npcs", code);
+                JsonNode npc = indexes.get("npcs").get(code);
+                for (String field : List.of("Name", "Title", "Portrait")) {
+                    String key = "npc" + field;
+                    check(!event.has(key) || event.path(key).equals(npc.path(field.toLowerCase(java.util.Locale.ROOT))),
+                            "奇遇与人物档案不符：" + code + "/" + key);
+                }
+            }
             if (event.has("storyChapter")) positiveInt(event, "storyChapter");
             if (event.has("onceOnly")) check(event.path("onceOnly").isBoolean(), "onceOnly 必须为布尔值");
             if ("COMBAT".equals(event.path("type").asText())) text(event, "monsterCode");
@@ -284,6 +294,40 @@ public class GameDataRegistry {
                 }
             }
             rewards(indexes, event.path("rewards"));
+        }
+        for (JsonNode npc : tables.get("npcs")) {
+            for (String field : List.of("title", "clue", "bio")) text(npc, field);
+            check(text(npc, "portrait").equals("npcs/" + text(npc, "code") + ".png"), "人物立绘路径无效");
+            JsonNode regions = npc.path("regionCodes");
+            check(regions.isArray() && !regions.isEmpty(), "人物须有常驻地区");
+            for (JsonNode region : regions) reference(indexes, "regions", region.asText());
+        }
+        for (JsonNode line : tables.get("story_lines")) {
+            String npc = text(line, "npcCode");
+            reference(indexes, "npcs", npc);
+            JsonNode chapters = line.path("chapters");
+            check(chapters.isArray() && !chapters.isEmpty(), "奇缘须有章节");
+            int number = 0;
+            String previous = "";
+            for (JsonNode chapter : chapters) {
+                String eventCode = text(chapter, "eventCode");
+                reference(indexes, "events", eventCode);
+                JsonNode event = indexes.get("events").get(eventCode);
+                String region = text(chapter, "regionCode");
+                reference(indexes, "regions", region);
+                int order = indexes.get("regions").get(region).path("requiredRealmOrder").asInt();
+                text(chapter, "name");
+                text(chapter, "summary");
+                String flag = text(chapter, "flag");
+                number++;
+                check(chapter.path("chapter").asInt() == number && event.path("storyChapter").asInt() == number
+                        && line.path("code").equals(event.path("storyLine")) && npc.equals(event.path("npcCode").asText())
+                        && previous.equals(event.path("requiredStoryFlag").asText()) && flag.equals(event.path("setsStoryFlag").asText())
+                        && region.equals(event.path("regionCode").asText())
+                        && chapter.path("requiredRealmOrder").asInt() == Math.max(order, event.path("minRealmOrder").asInt(1)),
+                        "奇缘章节与事件不符：" + eventCode);
+                previous = flag;
+            }
         }
         reference(indexes, "realms", "LIANQI_1");
         reference(indexes, "regions", "wild_bluestone");

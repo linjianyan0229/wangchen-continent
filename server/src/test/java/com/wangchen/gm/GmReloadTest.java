@@ -36,7 +36,7 @@ class GmReloadTest {
 
     @BeforeEach
     void initializeMutableConfigurationSource() throws IOException {
-        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events")) {
+        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines")) {
             try (var input = new ClassPathResource("game-data/" + collection + ".json").getInputStream()) {
                 files.put("classpath:game-data/" + collection + ".json", input.readAllBytes());
             }

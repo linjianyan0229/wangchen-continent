@@ -313,6 +313,9 @@ class TribulationServiceIT {
         var result = action("ENDURE", null);
         assertThat(result).containsEntry("accountDeleted", true).containsEntry("outcome", "DEAD");
         var summary = mapper.valueToTree(result.get("deathSummary"));
+        assertThat(jdbc.queryForMap("SELECT * FROM fallen_cultivators WHERE dao_name=?", summary.path("daoName").asText()))
+                .containsEntry("cause_type", "TRIBULATION").containsEntry("cause_name", "六道玄雷劫")
+                .containsEntry("region_name", "天劫之下");
         assertThat(summary.path("cause").asText()).isEqualTo("TRIBULATION");
         assertThat(summary.path("tribulationName").asText()).isEqualTo("六道玄雷劫");
         assertThat(summary.path("wavesSurvived").asInt(-1)).isZero();
@@ -332,6 +335,8 @@ class TribulationServiceIT {
         jdbc.execute("ALTER TABLE tribulation_logs ADD CONSTRAINT reject_death CHECK (player_id <> " + playerId + ") NOT VALID");
         try { assertThatThrownBy(() -> action("ENDURE", null)).isInstanceOf(DataIntegrityViolationException.class); }
         finally { jdbc.execute("ALTER TABLE tribulation_logs DROP CONSTRAINT reject_death"); }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM fallen_cultivators WHERE dao_name=(SELECT dao_name FROM players WHERE id=?)",
+                Integer.class, playerId)).isZero();
         verify(sockets).cancelDeath(playerId);
         verify(sockets, never()).sendDeathSnapshot(eq(playerId), any());
         verify(sockets, never()).finishDeath(playerId);

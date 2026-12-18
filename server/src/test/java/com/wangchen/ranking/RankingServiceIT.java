@@ -8,9 +8,15 @@ import java.net.URI;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Timestamp;
-import java.time.Clock;
+import com.wangchen.common.BusinessException;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.time.Instant;
-import java.time.ZoneOffset;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.flywaydb.core.Flyway;
@@ -38,6 +44,7 @@ class RankingServiceIT {
     private static final Instant NOW = Instant.parse("2026-12-11T00:00:00Z");
     private JdbcTemplate root;
     private JdbcTemplate jdbc;
+    private final TimeProvider time = mock(TimeProvider.class);
     private RankingService service;
     private String schema;
 
@@ -67,7 +74,7 @@ class RankingServiceIT {
         jdbc = new JdbcTemplate(isolated);
         var data = new GameDataRegistry(new ObjectMapper(), new DefaultResourceLoader());
         data.initialize();
-        var serviceTarget = new RankingService(jdbc, data, new TimeProvider(Clock.fixed(NOW, ZoneOffset.UTC)));
+        var serviceTarget = new RankingService(jdbc, data, time);
         var transaction = new TransactionInterceptor();
         transaction.setTransactionManager(new DataSourceTransactionManager(isolated));
         transaction.setTransactionAttributeSource(new AnnotationTransactionAttributeSource());
@@ -79,6 +86,8 @@ class RankingServiceIT {
 
     @BeforeEach
     void resetOnlyOwnedSchema() {
+        when(time.now()).thenReturn(NOW);
+        jdbc.update("DELETE FROM fallen_cultivators");
         jdbc.update("DELETE FROM players");
         jdbc.update("DELETE FROM users");
     }
@@ -131,6 +140,64 @@ class RankingServiceIT {
         assertThat(changed.myRank().sectTitle()).isEqualTo("长老");
         jdbc.update("DELETE FROM players WHERE id <> ?", mine);
         assertThat(asPlayer(mine, () -> service.ranking(50)).totalPlayers()).isEqualTo(1);
+    }
+
+    private long memorial(String name, int order, long exp, int secondsAgo) {
+        return jdbc.queryForObject("""
+                INSERT INTO fallen_cultivators(dao_name,avatar_code,spirit_root,realm_code,realm_name,
+                        realm_order,exp,cause_type,cause_name,region_name,died_at)
+                VALUES (?,'actor_cultivator_cyan','WOOD','LIANQI_1','炼气初期',?,?,'BATTLE','妖狼','荒野',?) RETURNING id
+                """, Long.class, name, order, exp, Timestamp.from(NOW.minusSeconds(secondsAgo)));
+    }
+
+    @Test
+    void fallenSupportsStablePaginationByTimeAndRealm() {
+        long me = player("LIANQI_1", 1, 0);
+        long a = memorial("故人甲", 6, 900, 20);
+        long b = memorial("故人乙", 6, 901, 40);
+        long c = memorial("故人丙", 1, 903, 20);
+        var latest = asPlayer(me, () -> service.fallen("LATEST", 1, 2));
+        assertThat(latest.totalFallen()).isEqualTo(3);
+        assertThat(latest.entries()).extracting(RankingService.FallenEntry::id).containsExactly(c, a);
+        assertThat(asPlayer(me, () -> service.fallen("LATEST", 2, 2)).entries())
+                .extracting(RankingService.FallenEntry::id).containsExactly(b);
+        assertThat(asPlayer(me, () -> service.fallen("REALM", 1, 20)).entries())
+                .extracting(RankingService.FallenEntry::id).containsExactly(b, a, c);
+    }
+
+    @Test
+    void incenseResetsAtBeijingMidnightAndPersistsAfterDonorDeletion() {
+        long me = player("LIANQI_1", 1, 0), id = memorial("故人甲", 3, 10, 5);
+        when(time.now()).thenReturn(Instant.parse("2026-12-11T15:59:59Z"));
+        var first = asPlayer(me, () -> service.tribute(id));
+        assertThat(first.tributeCount()).isOne();
+        assertThat(first.message()).contains("故人甲");
+        assertThatThrownBy(() -> asPlayer(me, () -> service.tribute(id)))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getCode()).isEqualTo(409));
+        assertThat(asPlayer(me, () -> service.fallen("LATEST", 1, 20)).entries().getFirst().tributedToday()).isTrue();
+        when(time.now()).thenReturn(Instant.parse("2026-12-11T16:00:00Z"));
+        assertThat(asPlayer(me, () -> service.fallen("LATEST", 1, 20)).entries().getFirst().tributedToday()).isFalse();
+        assertThat(asPlayer(me, () -> service.tribute(id)).tributeCount()).isEqualTo(2);
+        jdbc.update("DELETE FROM players WHERE id=?", me);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM fallen_tributes", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT tribute_count FROM fallen_cultivators WHERE id=?", Integer.class, id)).isEqualTo(2);
+    }
+
+    @Test
+    void concurrentIncenseCountsEachDonorExactlyOnce() throws Exception {
+        long a = player("LIANQI_1", 1, 0), b = player("LIANQI_1", 1, 0), id = memorial("故人乙", 3, 20, 1);
+        var ready = new CyclicBarrier(4);
+        try (var pool = Executors.newFixedThreadPool(4)) {
+            var tasks = List.of(a, a, b, b).stream().map(donor -> pool.submit(() -> {
+                ready.await(10, TimeUnit.SECONDS);
+                try { return asPlayer(donor, () -> service.tribute(id)).tributeCount(); }
+                catch (BusinessException e) { return e.getCode(); }
+            })).toList();
+            var results = new java.util.ArrayList<Integer>();
+            for (var task : tasks) results.add(task.get(20, TimeUnit.SECONDS));
+            assertThat(results).containsExactlyInAnyOrder(1, 2, 409, 409);
+        }
+        assertThat(jdbc.queryForObject("SELECT tribute_count FROM fallen_cultivators WHERE id=?", Integer.class, id)).isEqualTo(2);
     }
 
     private long player(String realm, int order, long exp) {

@@ -22,6 +22,8 @@ function transpile(source, filename) {
   assert.deepEqual(diagnostics, [], `${filename} must transpile`)
   return outputText
 }
+const deathUrl = new URL('../src/services/playerDeath.ts', import.meta.url)
+const deathCode = transpile(await readFile(deathUrl, 'utf8'), fileURLToPath(deathUrl))
 const panelCode = transpile(script.content, fileURLToPath(panelUrl) + '.ts')
 const dependencyCode = Object.fromEntries(await Promise.all(
   ['battleChoreography', 'battleSnapshot'].map(async name => {
@@ -184,7 +186,7 @@ function harness(t, initial = snapshot()) {
     } },
     '../../composables/usePreferences': { usePreferences: () => preferences },
     '../../stores/game': { useAuthStore: () => ({ role: 'PLAYER' }) },
-    '../../services/playerDeath': { isDeathSnapshot: state => state?.status === 'DEFEAT' && state.accountDeleted === true },
+    '../../services/playerDeath': execute(deathCode, 'playerDeath.ts', globals, { vue, '../components/battle/battleSnapshot': battleSnapshot }),
     '../../services/pixelAudio': audioApi,
     './battleChoreography': choreography, './battleSnapshot': battleSnapshot,
     ...Object.fromEntries(['../pixel/PixelPanel.vue', '../pixel/PixelButton.vue', './BattleUnitCard.vue', './BattleVfxLayer.vue']
@@ -229,6 +231,18 @@ test('Q/W select the chosen recovery tier, combine split stacks and preserve the
   h.publish(snapshot({ revision: 2, player: { hp: 50, mp: 50 }, items: items.filter(item => item.itemId !== 4) }))
   assert.deepEqual(selected(), [7, 5, 6])
   assert.equal(h.state.itemReason(h.state.pills[1]), '灵力已满')
+})
+
+test('the substitute doll keeps a defeat playable even if a stale deletion flag is present', t => {
+  const saved = { status: 'DEFEAT', substituteSaved: true, savedHp: 32, player: { hp: 32, maxHp: 207 } }
+  const h = harness(t, snapshot({ ...saved, accountDeleted: false }))
+  assert.equal(h.state.showResult, true)
+  assert.equal(h.state.isDeath, false)
+  assert.equal(h.state.resultTitle, '替劫脱险 · 灵偶已碎')
+  assert.ok(h.state.resultDescription.includes('32 / 207'))
+  h.publish(snapshot({ ...saved, revision: 2, accountDeleted: true }))
+  assert.equal(h.state.isDeath, false)
+  assert.doesNotMatch(h.state.resultDescription, /永久删除/)
 })
 
 test('a fatal tribulation has a distinct ending from a combat death', t => {
