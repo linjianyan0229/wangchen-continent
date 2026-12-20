@@ -211,6 +211,8 @@ public class GameDataRegistry {
                 nonnegativeInt(item, "affixRollCount");
                 JsonNode pool = item.path("affixPool");
                 check(pool.isArray(), "装备词条池必须为数组");
+                if (Set.of("EPIC", "LEGENDARY").contains(item.path("rarity").asText()))
+                    check(pool.size() >= 2, "地品和天品装备须可解锁双词条");
                 check(item.path("affixRollCount").asInt() <= pool.size(), "词条数不能超过词条池");
                 Set<String> affixCodes = new HashSet<>();
                 for (JsonNode affix : pool) {
@@ -228,7 +230,7 @@ public class GameDataRegistry {
             if ("PERMANENT_STAT".equals(effect.path("type").asText())) {
                 positiveInt(effect, "maxUseCount");
                 JsonNode bonuses = effect.path("stats");
-                check(bonuses.isObject() && bonuses.size() == 1, "永久属性丹须提升一个属性");
+                check(bonuses.isObject() && !bonuses.isEmpty(), "永久属性丹须至少提升一个属性");
                 bonuses.fieldNames().forEachRemaining(field -> {
                     check(Set.of("maxHp", "maxMp", "atk", "def", "spd").contains(field), "无效永久丹药属性 " + field);
                     positiveInt(bonuses, field);
@@ -242,15 +244,21 @@ public class GameDataRegistry {
             }
             if ("THUNDER_WARD".equals(effect.path("type").asText())) ratio(effect, "value");
             if (item.path("usableInRaid").asBoolean()) {
-                check(!item.path("usableInBattle").asBoolean() && "ELIXIR".equals(item.path("category").asText()), "还魂露限秘境使用");
-                allowed(effect, "type", Set.of("RAID_REVIVE"));
+                check("ELIXIR".equals(item.path("category").asText()), "秘境丹药必须为丹药分类");
+                allowed(effect, "type", Set.of("RAID_REVIVE", "RAID_IMMORTAL_TEA"));
                 positiveInt(item, "combatUseLimit"); nonnegativeInt(item, "combatCooldown");
-                ratio(effect, "reviveRatio"); ratio(effect, "maxHpRatio");
+                if ("RAID_REVIVE".equals(effect.path("type").asText())) {
+                    check(!item.path("usableInBattle").asBoolean(), "还魂露限秘境使用");
+                    ratio(effect, "reviveRatio"); ratio(effect, "maxHpRatio");
+                } else {
+                    ratio(effect, "maxHpRatio"); ratio(effect, "maxMpRatio"); ratio(effect, "attackBonus");
+                    ratio(effect, "damageReduction"); positiveInt(effect, "durationRounds");
+                }
             }
             if (item.path("usableInBattle").booleanValue()) {
                 positiveInt(item, "combatUseLimit");
                 nonnegativeInt(item, "combatCooldown");
-                battleEffect(effect, Set.of("HEAL", "RESTORE_MP", "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF"));
+                battleEffect(effect, Set.of("HEAL", "RESTORE_MP", "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF", "RAID_IMMORTAL_TEA"));
             }
             if (effect.isObject() && Set.of("HEAL", "RESTORE_MP").contains(effect.path("type").asText())) {
                 nonnegativeInt(effect, "flatAmount");
@@ -417,6 +425,7 @@ public class GameDataRegistry {
             }
             case "SPD_BUFF" -> { ratio(effect, "spdBonusRatio"); positiveInt(effect, "durationRounds"); }
             case "BERSERK_BUFF" -> { ratio(effect, "attackBonus"); ratio(effect, "critBonus"); positiveInt(effect, "durationRounds"); }
+            case "RAID_IMMORTAL_TEA" -> { ratio(effect, "maxHpRatio"); ratio(effect, "maxMpRatio"); ratio(effect, "attackBonus"); ratio(effect, "damageReduction"); positiveInt(effect, "durationRounds"); }
             default -> { /* DAMAGE uses the enclosing skill damageMultiplier. */ }
         }
         if (effect.has("flatAmount")) nonnegativeInt(effect, "flatAmount");

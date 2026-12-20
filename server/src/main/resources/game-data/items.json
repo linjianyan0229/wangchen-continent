@@ -993,6 +993,14 @@
         "min": 7,
         "max": 14,
         "weight": 100
+      },
+      {
+        "code": "jade_ward",
+        "name": "凝璧",
+        "stat": "def",
+        "min": 8,
+        "max": 15,
+        "weight": 70
       }
     ],
     "requiredRealmOrder": 7,
@@ -1025,6 +1033,14 @@
         "min": 10,
         "max": 20,
         "weight": 100
+      },
+      {
+        "code": "jade_ward",
+        "name": "凝璧",
+        "stat": "def",
+        "min": 8,
+        "max": 15,
+        "weight": 70
       }
     ],
     "requiredRealmOrder": 10,
@@ -1054,10 +1070,18 @@
         "min": 13,
         "max": 26,
         "weight": 100
+      },
+      {
+        "code": "jade_ward",
+        "name": "凝璧",
+        "stat": "def",
+        "min": 12,
+        "max": 22,
+        "weight": 70
       }
     ],
     "requiredRealmOrder": 13,
-    "recycleStones": 780,
+    "recycleStones": 800,
     "specialEffects": {
       "teamStartShield": 0.08,
       "battleStartShieldMaxHpRatio": 0.08
@@ -1086,10 +1110,18 @@
         "min": 13,
         "max": 26,
         "weight": 100
+      },
+      {
+        "code": "jade_ward",
+        "name": "凝璧",
+        "stat": "def",
+        "min": 12,
+        "max": 22,
+        "weight": 70
       }
     ],
     "requiredRealmOrder": 13,
-    "recycleStones": 780,
+    "recycleStones": 800,
     "specialEffects": {}
   },
   {
@@ -1115,6 +1147,14 @@
         "min": 14,
         "max": 28,
         "weight": 100
+      },
+      {
+        "code": "jade_ward",
+        "name": "凝璧",
+        "stat": "def",
+        "min": 12,
+        "max": 22,
+        "weight": 70
       }
     ],
     "requiredRealmOrder": 14,
@@ -1175,6 +1215,57 @@
       "type": "RAID_REVIVE",
       "reviveRatio": 0.45,
       "maxHpRatio": 0.4
+    }
+  },
+  {
+    "code": "mat_reforge_stone",
+    "name": "洗练灵石",
+    "category": "MATERIAL",
+    "rarity": "RARE",
+    "icon": "icon_mat_reforge_stone.png",
+    "description": "蕴含百炼精魄的灵石，可在洞府器房重铸法器词条。",
+    "usableInBattle": false
+  },
+  {
+    "code": "elixir_raid_immortal_tea",
+    "name": "太初仙元露",
+    "category": "ELIXIR",
+    "rarity": "LEGENDARY",
+    "icon": "icon_elixir_raid_immortal_tea.png",
+    "description": "战斗或秘境每场限一次，回复自身 50% 气血和灵力，攻击 +25%、减伤 20%，持续 2 回合。",
+    "usableInBattle": true,
+    "usableInRaid": true,
+    "combatUseLimit": 1,
+    "combatCooldown": 3,
+    "requiredRealmOrder": 10,
+    "useEffect": {
+      "type": "RAID_IMMORTAL_TEA",
+      "maxHpRatio": 0.5,
+      "maxMpRatio": 0.5,
+      "attackBonus": 0.25,
+      "damageReduction": 0.2,
+      "durationRounds": 2
+    }
+  },
+  {
+    "code": "elixir_chaos_all_stat",
+    "name": "混沌造化丹",
+    "category": "ELIXIR",
+    "rarity": "LEGENDARY",
+    "icon": "icon_elixir_chaos_all_stat.png",
+    "description": "永久提升气血 80、灵力 60、攻击 12、防御 10、身法 4。终生限服 5 颗。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 13,
+    "useEffect": {
+      "type": "PERMANENT_STAT",
+      "stats": {
+        "maxHp": 80,
+        "maxMp": 60,
+        "atk": 12,
+        "def": 10,
+        "spd": 4
+      },
+      "maxUseCount": 5
     }
   }
 ]

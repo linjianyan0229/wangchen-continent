@@ -35,14 +35,14 @@ export const useRaidStore = defineStore('raid', () => {
     try {
       const data = await api<Lobby>('/team/lobby')
       if (request !== version) return
+      if (!loaded.value) error.value = ''
       lobby.value = data
+      loaded.value = true
       setTeam(data.myTeam)
       if (invitation.value && !data.pendingInvites.some((i) => i.inviteId === invitation.value?.inviteId))
         invitation.value = null
     } catch (e) {
       if (request === version) error.value = (e as Error).message
-    } finally {
-      if (request === version) loaded.value = true
     }
   }
   function acceptRaid(next: Raid) {

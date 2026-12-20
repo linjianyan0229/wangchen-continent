@@ -96,6 +96,7 @@ async function start() {
 }
 async function refreshLogs() {
   const path = region.value?.code
+  logs.value = []
   if (!path) return
   try {
     const result = await api<RaidLog[]>(`/raid/logs?regionCode=${path}&limit=5`)
@@ -184,7 +185,7 @@ onBeforeUnmount(() => clearInterval(timer))
       <p>秘境护阵生效 · 2–4 人协同 · 团灭重伤退场不删号</p>
     </PixelPanel>
     <p v-if="!modal && (store.error || message)" role="status" class="notice">{{ store.error || message }}</p>
-    <p v-if="!store.loaded" class="empty" role="status">正在读取秘境营帐…</p>
+    <p v-if="!store.loaded" class="empty" role="status"><button v-if="store.error" @click="store.refresh()">重试读取营帐</button><template v-else>正在读取秘境营帐…</template></p>
     <PixelPanel v-else-if="team" class="camp">
       <header>
         <strong>{{ region.name }} · 备战营帐</strong

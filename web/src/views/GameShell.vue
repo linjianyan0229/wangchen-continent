@@ -221,6 +221,10 @@ const elixirs = computed(() => (gameData.bundle?.items ?? []).filter(i => i.useE
   const gain = Object.entries(item.useEffect?.stats ?? {}).map(([key, n]) => statLabels[key] + ' +' + n * count).join(' · ')
   return { item, count, limit, available, gain }
 }))
+const totalGains = computed(() => Object.keys(statLabels).map(key => {
+  const gain = elixirs.value.reduce((sum, e) => sum + (e.item.useEffect?.stats?.[key as keyof import('../types').Stats] ?? 0) * e.count, 0)
+  return statLabels[key] + ' +' + gain
+}))
 const totalUsed = computed(() => elixirs.value.reduce((n, e) => n + e.count, 0))
 const totalLimit = computed(() => elixirs.value.reduce((n, e) => n + e.limit, 0))
 const navs = [
@@ -254,7 +258,7 @@ async function reincarnate() {
       <button class="utility-button mail-entry" :class="{ 'has-mail': mailPending }" :aria-label="mailPending ? '山门飞书，有新信或附件' : '山门飞书'" title="山门飞书" @click="mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /></button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
     </div>
   </header>
-  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.3.0 · 秘境共讨</small></div></aside>
+  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.4.0 · 器道同宗</small></div></aside>
   <section ref="mainStage" class="main-stage"><div v-if="!playerDeath && chat.connection === 'unauthenticated'" class="error-banner" role="alert"><template v-if="waitingForFinalBattle">会话已中断，正在等候最终战况，请留在此处。</template><template v-else>会话已失效，请重新登录。<button @click="logout">返回山门</button></template></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><button v-if="raids.active && !raids.open" class="battle-return pixel-button" @click="raids.open = true">正在秘境激战 · 点击返回战阵</button><RouterView v-if="!playerDeath" /></section>
   <div v-if="chatOpen" class="chat-drawer-backdrop" aria-hidden="true" @click="chatOpen = false"></div>
   <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :role="compact && chatOpen ? 'dialog' : undefined" :aria-modal="compact && chatOpen ? true : undefined" aria-label="山海传音"><ChatRoom :open="chatOpen" @close="chatOpen = false" /><PixelPanel class="journey-note"><div class="eyebrow">修行手札</div><h3>道心如水，静待潮生。</h3><p>洞府所得可收功领取；修为积累，仙途渐进。</p><button class="codex-link" @click="journal.codexOpen = true">翻阅山海奇缘录 →</button></PixelPanel></aside>
@@ -264,7 +268,7 @@ async function reincarnate() {
   <PixelModal v-if="profileOpen" title="修士命簿" dismissible @close="profileOpen = false"><div class="profile-heading"><img :src="'/assets/actors/' + store.player.avatarCode + '.png'" alt="修士形象" /><div><h3>{{ store.player.daoName }}</h3><p>{{ store.realm?.name }} · {{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</p><p>{{ sectIdentity(store.player) }}</p><small>身在 {{ store.player.unlockedRegions.find(region => region.code === store.player!.idleRegionCode)?.name ?? '灵泉洞府' }} 修行</small></div></div><dl class="profile-stats"><div v-for="entry in [{label:'气血',value:store.player.hp + ' / ' + store.player.maxHp},{label:'灵力',value:store.player.mp + ' / ' + store.player.maxMp},{label:'攻击',value:store.player.atk},{label:'防御',value:store.player.def},{label:'身法',value:store.player.spd},{label:'精力',value:displayedStamina + ' / ' + store.player.maxStamina}]" :key="entry.label"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl>
     <section class="elixir-summary">
       <header><strong>丹药淬体 · 永久加成</strong><span>共服 {{ totalUsed }} / {{ totalLimit }} 颗</span></header>
-      <div v-if="totalUsed" class="elixir-gains"><span v-for="e in elixirs" :key="e.item.code">{{ e.gain }}</span></div>
+      <div v-if="totalUsed" class="elixir-gains"><span v-for="gain in totalGains" :key="gain">{{ gain }}</span></div>
       <p v-else class="detail-muted">尚未服用永久属性丹，可于炼丹炉炼制或山海奇遇获取</p>
       <div class="elixir-grid">
         <div v-for="e in elixirs" :key="e.item.code" class="elixir-progress">
@@ -309,7 +313,7 @@ async function reincarnate() {
 .elixir-gains { margin-top: 10px; justify-content: flex-start; }
 .elixir-gains span { padding: 4px 6px; border: 1px solid #998652; background: #f5e5b9; color: #23523f; }
 .elixir-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 10px 0; }
-.elixir-progress { min-height: 42px; display: grid; grid-template-columns: 24px auto 1fr auto; align-items: center; gap: 6px; padding: 2px 5px; font-size: 11px; background: #86683917; border: 1px solid #ad956688; }
+.elixir-progress { min-height: 42px; display: grid; grid-template-columns: 24px auto minmax(36px,1fr) minmax(0,1.6fr); align-items: center; gap: 6px; padding: 2px 5px; font-size: 11px; background: #86683917; border: 1px solid #ad956688; }
 .elixir-progress div { text-align: center; color: #31573d; }
 .elixir-progress progress { display: block; width: 100%; height: 6px; margin-top: 3px; accent-color: #3b7558; }
 .elixir-progress button { display: block; font-size: 10px; padding: 1px 4px; background: #264f3f; color: #ffebad; border: 1px solid #b7904f; }

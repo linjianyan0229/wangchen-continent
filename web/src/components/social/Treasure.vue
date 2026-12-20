@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useGameDataStore } from '../../stores/game'
-import { signed, statLabels, statName } from '../../utils/gameplay'
+import EnhanceBadge from '../EnhanceBadge.vue'
+import { enhanceBonus, signed, statLabels, statName } from '../../utils/gameplay'
 import { amount } from './panel'
 
 const props = defineProps<{ code: string; quantity: number; extra?: unknown; snapshot?: unknown; detail?: boolean }>()
@@ -11,6 +12,7 @@ function fields(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {}
 }
 const name = computed(() => config.value?.name || String(fields(props.snapshot).name || props.code))
+const level = computed(() => Number(fields(props.extra ?? fields(props.snapshot).extraData).enhanceLevel ?? 0))
 const affixes = computed(() => {
   const rows = fields(props.extra ?? fields(props.snapshot).extraData).affixes
   if (!Array.isArray(rows)) return []
@@ -21,13 +23,13 @@ const affixes = computed(() => {
 })
 const stats = computed(() => statLabels.flatMap(({ key, label }) => {
   const n = config.value?.baseStats?.[key]
-  return n ? [label + signed(n)] : []
+  return n ? [label + signed(n) + (level.value ? ' 淬炼 +' + enhanceBonus(n, level.value) : '')] : []
 }).join(' · '))
 </script>
 
 <template>
   <div class="treasure" :title="[name, config?.description, stats, ...affixes].filter(Boolean).join('\n')">
-    <img :src="'/assets/icons/' + (config?.icon || 'icon_storage_bag.png')" alt="" width="44" height="44" />
+    <div class="treasure-image"><img :src="'/assets/icons/' + (config?.icon || 'icon_storage_bag.png')" alt="" width="44" height="44" /><EnhanceBadge :level="level" /></div>
     <div>
       <strong>{{ name }} <span>×{{ amount(quantity) }}</span></strong>
       <div v-if="detail && config?.description" class="attributes">{{ config.description }}</div>
@@ -39,6 +41,7 @@ const stats = computed(() => statLabels.flatMap(({ key, label }) => {
 
 <style scoped>
 .treasure { display:flex; align-items:center; gap:10px; min-width:0; text-align:left; overflow-wrap:anywhere; line-height:1.6 }
+.treasure-image { flex:none }
 .treasure img { flex:none; background:#102623; border:1px solid #a38753; box-shadow:inset 0 0 0 2px #233f37; padding:3px }
 .treasure strong { font-size:15px }
 .treasure span, .attributes, .attribute { font-size:12px; font-weight:400 }

@@ -48,8 +48,12 @@ public class AlchemyController {
     @GetMapping("/status")
     public ApiResponse<AlchemyStatus> status() { return ApiResponse.ok(exams.status()); }
 
+    public record ExamStartRequest(String targetRank) {}
+
     @PostMapping("/exam/start")
-    public ApiResponse<AlchemyPaper> start() { return ApiResponse.ok(exams.start()); }
+    public ApiResponse<AlchemyPaper> start(@RequestBody(required=false) ExamStartRequest request) {
+        return ApiResponse.ok(exams.startFor(request == null ? null : request.targetRank()));
+    }
 
     @PostMapping("/exam/submit")
     public ApiResponse<AlchemyGrade> submit(@RequestBody AlchemySubmission request) {

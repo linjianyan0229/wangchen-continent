@@ -5,7 +5,8 @@ import { useExploreStore, useGameDataStore, usePlayerStore } from '../stores/gam
 import { useActiveBattle } from '../composables/useActiveBattle'
 import { usePlayerAction } from '../composables/usePlayerAction'
 import { usePreferences } from '../composables/usePreferences'
-import { equipmentStat, signed, statLabels, statName } from '../utils/gameplay'
+import EnhanceBadge from './EnhanceBadge.vue'
+import { enhanceBonus, equipmentStat, signed, statLabels, statName } from '../utils/gameplay'
 import { RARITIES, rarityCode, rarityLabel, rarityStyle } from '../utils/rarity'
 import type { ItemData, MessageResult, OwnedItem, Rarity } from '../types'
 import PixelPanel from './pixel/PixelPanel.vue'
@@ -13,6 +14,7 @@ import PixelButton from './pixel/PixelButton.vue'
 import PixelModal from './pixel/PixelModal.vue'
 import '../styles/collection.css'
 
+const emit = defineEmits<{ forge: [itemId: number] }>()
 const data = useGameDataStore(), store = usePlayerStore(), journal = useExploreStore()
 const { busy, error, notice, run } = usePlayerAction()
 const preferences = usePreferences()
@@ -63,16 +65,17 @@ const lockReason = computed(() => store.player?.activeTribulation ? '请先完�
 const actionLocked = computed(() => !!lockReason.value || busy.value || needsRefresh.value)
 const recycleItems = computed(() => items.value.filter(item => recycleIds.value.includes(item.id)))
 const recycleTotal = computed(() => recycleItems.value.reduce((sum, item) => sum + recycleValue(item), 0))
+const recycledStones = computed(() => recycleItems.value.reduce((n, i) => n + (config(i)?.rarity === 'LEGENDARY' ? 2 : config(i)?.rarity === 'EPIC' ? 1 : 0), 0))
 const recycleHasHighTier = computed(() => recycleItems.value.some(item => ['EPIC', 'LEGENDARY'].includes(rarityCode(config(item)))))
 
 type RecycleResult = { recycledCount: number; spiritStonesGained: number; spiritStones: number; message: string }
 type ItemUseResult = MessageResult & { useEffect?: { type?: string }; statChanges?: Record<string, number> }
-function recyclable(item: OwnedItem) { return item.category === 'EQUIP' && item.status === 'BAG' && item.quantity === 1 }
+function recyclable(item: OwnedItem) { return item.category === 'EQUIP' && item.status === 'BAG' && item.quantity === 1 && !item.extraData?.pendingAffixes }
 function recycleValue(item: OwnedItem) {
   const source = config(item)
   const base = Number.isFinite(source?.recycleStones) ? Number(source?.recycleStones) : RARITIES[rarityCode(source)].stones
   const affixCount = item.extraData?.affixes?.length ?? 0
-  return Math.floor(base * (10 + affixCount) / 10)
+  return Math.floor(base * (10 + affixCount) / 10) + 30 * (item.extraData?.enhanceLevel ?? 0)
 }
 function isRecycleSelected(item: OwnedItem) { return recycleIds.value.includes(item.id) }
 function toggleRecycleSelection(item: OwnedItem) {
@@ -127,7 +130,7 @@ async function recycle() {
 }
 
 function config(item: OwnedItem) { return data.bundle?.items.find(entry => entry.code === item.itemCode) }
-function name(item: OwnedItem) { return config(item)?.name ?? item.itemCode }
+function name(item: OwnedItem) { return (config(item)?.name ?? item.itemCode) + (item.extraData?.enhanceLevel ? ' +' + item.extraData.enhanceLevel : '') }
 function itemSlot(item: OwnedItem) { return item.equipSlot ?? config(item)?.equipSlot ?? '' }
 function slotName(item: OwnedItem) { return slots.find(slot => slot.code === itemSlot(item))?.name ?? '装备' }
 function matches(item: OwnedItem, code: string) {
@@ -249,7 +252,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
         <div class="wc-equipment-grid">
           <div v-for="slot in equipmentSlots" :key="slot.code" class="wc-equipment-slot" :class="{ 'wc-slot-filled': slot.item }">
             <button v-if="slot.item" type="button" :disabled="recycleMode" :title="recycleMode ? '请先卸下装备' : undefined" :aria-label="`${slot.name}：${name(slot.item)}，查看属性或卸下`" @click="selectItem(slot.item)">
-              <span class="wc-slot-label">{{ slot.name }}</span><span class="wc-rarity-frame" :style="rarityStyle(config(slot.item))"><img :src="`/assets/icons/${config(slot.item)?.icon ?? 'icon_storage_bag.png'}`" alt="" width="36" height="36" /></span><strong>{{ name(slot.item) }}</strong><small>{{ rarityLabel(config(slot.item)) }}</small>
+              <span class="wc-slot-label">{{ slot.name }}</span><span class="wc-rarity-frame" :style="rarityStyle(config(slot.item))"><img :src="`/assets/icons/${config(slot.item)?.icon ?? 'icon_storage_bag.png'}`" alt="" width="36" height="36" /><EnhanceBadge :level="slot.item.extraData?.enhanceLevel" /></span><strong>{{ name(slot.item) }}</strong><small>{{ rarityLabel(config(slot.item)) }}</small>
             </button>
             <div v-else class="wc-slot-empty"><span class="wc-slot-label">{{ slot.name }}</span><span class="wc-slot-mark" aria-hidden="true">{{ slot.mark }}</span><strong>未穿戴</strong><small>等待机缘</small></div>
           </div>
@@ -263,7 +266,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
         <ul v-if="visibleItems.length" class="wc-item-grid">
           <li v-for="item in visibleItems" :key="item.id"><button type="button" class="wc-item-card" :disabled="recycleMode && (actionLocked || !recyclable(item))" :title="recycleMode && item.status === 'EQUIPPED' ? '请先卸下装备' : undefined" :class="{ 'wc-item-equipped': item.status === 'EQUIPPED', 'wc-item-selected': isRecycleSelected(item), 'wc-item-recyclable': recyclable(item) }" :style="rarityStyle(config(item))" :aria-pressed="recycleMode ? isRecycleSelected(item) : undefined" :aria-label="`${name(item)}，${rarityLabel(config(item))}，${category(item)}，数量${item.quantity}，${status(item)}${recycleMode ? '，' + (recyclable(item) ? '点击选择回收' : item.status === 'EQUIPPED' ? '请先卸下装备' : '不可回收') : '，查看详情'}`" @click="selectItem(item)">
             <span class="wc-item-top"><span class="wc-rarity-tag">{{ rarityLabel(config(item)) }}</span><span v-if="recycleMode" class="wc-select-mark">{{ isRecycleSelected(item) ? '✓' : recyclable(item) ? '○' : '—' }}</span><span v-else-if="item.status === 'EQUIPPED'" class="wc-equipped-badge">已穿戴</span></span>
-            <span class="wc-item-icon"><img :src="`/assets/icons/${config(item)?.icon ?? 'icon_storage_bag.png'}`" alt="" width="42" height="42" /><b>×{{ item.quantity }}</b></span>
+            <span class="wc-item-icon"><img :src="`/assets/icons/${config(item)?.icon ?? 'icon_storage_bag.png'}`" alt="" width="42" height="42" /><EnhanceBadge v-if="item.category === 'EQUIP'" :level="item.extraData?.enhanceLevel" /><b v-else>×{{ item.quantity }}</b></span>
             <strong>{{ recycleMode && item.status === 'EQUIPPED' ? '请先卸下装备' : name(item) }}</strong>
           </button></li>
         </ul>
@@ -283,11 +286,13 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       <template v-if="selected.category === 'EQUIP'">
         <p class="wc-detail-subtitle">{{ slotName(selected) }}位 · {{ currentEquipment ? `当前穿戴：${name(currentEquipment)}` : '当前空置' }}</p>
         <template v-if="selectedConfig">
-          <table class="wc-compare"><caption>{{ selected.status === 'EQUIPPED' ? '当前装备属性（基础与已记录词条）' : '换装对比（基础与已记录词条）' }}</caption><thead><tr><th scope="col">属性</th><th scope="col">此件</th><th scope="col">在身</th><th scope="col">变化</th></tr></thead><tbody><tr v-for="stat in comparison" :key="stat.key"><th scope="row">{{ stat.key === 'spd' ? '速度' : stat.label }}</th><td>{{ stat.value }}</td><td>{{ stat.current ?? '未知' }}</td><td :class="{ 'wc-stat-gain': stat.delta !== null && stat.delta > 0, 'wc-stat-loss': stat.delta !== null && stat.delta < 0 }">{{ stat.delta === null ? '待确认' : signed(stat.delta) }}</td></tr></tbody></table>
+          <p class="wc-detail-note">基础与淬炼　<span v-for="(base, key) in selectedConfig.baseStats" :key="key">{{ statName(key) }} {{ base }} + {{ enhanceBonus(base ?? 0, selected.extraData?.enhanceLevel) }}　</span></p>
+          <table class="wc-compare"><caption>{{ selected.status === 'EQUIPPED' ? '当前装备属性（基础、淬炼与词条）' : '换装对比（基础、淬炼与词条）' }}</caption><thead><tr><th scope="col">属性</th><th scope="col">此件</th><th scope="col">在身</th><th scope="col">变化</th></tr></thead><tbody><tr v-for="stat in comparison" :key="stat.key"><th scope="row">{{ stat.key === 'spd' ? '速度' : stat.label }}</th><td>{{ stat.value }}</td><td>{{ stat.current ?? '未知' }}</td><td :class="{ 'wc-stat-gain': stat.delta !== null && stat.delta > 0, 'wc-stat-loss': stat.delta !== null && stat.delta < 0 }">{{ stat.delta === null ? '待确认' : signed(stat.delta) }}</td></tr></tbody></table>
           <p v-if="!comparisonComplete" class="wc-detail-note">词条或装备资料尚未完整记录，暂不推算换装变化；穿戴后以实际属性为准。</p>
           <p v-else-if="selected.status === 'BAG'" class="wc-detail-note">变化为此件与当前槽位装备的差值；替换后原装备回到储物袋。</p>
         </template>
         <div class="wc-affix-grid"><section v-for="(item, index) in [selected, currentEquipment]" :key="index"><h3>{{ index === 0 ? '此件词条' : '在身词条' }}</h3><p v-for="(affix, affixIndex) in item?.extraData?.affixes ?? []" :key="affixIndex">{{ affix.name }} · {{ statName(affix.stat) }} {{ signed(affix.value) }}</p><p v-if="!item?.extraData?.affixes?.length" class="wc-detail-note">{{ !item ? '槽位空置' : item.extraData?.affixes ? '无随机词条' : '词条尚未记录' }}</p></section></div>
+        <button v-if="selected.status !== 'LISTED'" type="button" class="wc-inline-button" :disabled="actionLocked" @click="emit('forge', selected.id); selectedId = null">{{ selected.extraData?.pendingAffixes ? '回器房确认洗练 →' : '前往器房淬炼 →' }}</button>
         <p v-if="equipHint(selected)" class="wc-detail-note">{{ equipHint(selected) }}</p>
         <div class="wc-detail-actions"><PixelButton v-if="selected.status === 'EQUIPPED'" type="button" :disabled="actionLocked || !!equipHint(selected)" @click="act('unequip')">{{ busy ? '正在卸下…' : '卸下装备' }}</PixelButton><PixelButton v-else type="button" tone="gold" :disabled="actionLocked || !!equipHint(selected)" @click="act('equip')">{{ busy ? '正在穿戴…' : currentEquipment ? '替换并穿戴' : '穿戴装备' }}</PixelButton><button v-if="recyclable(selected)" type="button" class="wc-inline-button wc-recycle-button" :disabled="actionLocked" @click="prepareRecycle([selected.id])">炼化回收 · +{{ recycleValue(selected) }} 灵石</button></div>
       </template>
@@ -300,7 +305,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       </template>
       <p v-else-if="selectedConfig?.code === 'item_substitute_doll'" class="wc-detail-note wc-detail-subtitle">请随身放在储物袋中，野外战败或高阶渡劫致死时自动消耗一只，保留一成半气血。</p>
       <p v-else-if="selectedConfig?.usableInTribulation || ['THUNDER_WARD', 'LIGHTNING_TALISMAN', 'SUBSTITUTE_DOLL'].includes(selectedConfig?.useEffect?.type ?? '')" class="wc-detail-note wc-detail-subtitle">此物用于渡雷劫，请在突破渡劫时使用或随身携带生效。</p>
-      <p v-else-if="selectedConfig?.usableInRaid" class="wc-detail-note wc-detail-subtitle">仅供秘境共讨时救治队友，每场限用一次。</p>
+      <p v-else-if="selectedConfig?.usableInRaid" class="wc-detail-note wc-detail-subtitle">{{ selectedConfig.usableInBattle ? '野外与秘境均可使用，每场限一次。' : '仅供秘境共讨时救治队友，每场限用一次。' }}</p>
       <p v-else-if="selectedConfig?.usableInBattle" class="wc-detail-note wc-detail-subtitle">此药仅用于战斗，请在战局中的丹药栏服用。</p>
       <p v-else class="wc-detail-note wc-detail-subtitle">{{ selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS' ? '突破境界时，可在突破面板选用此丹。' : '此物暂不能直接使用，可妥善收存。' }}</p>
       <RouterLink v-if="selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS'" to="/idle" class="wc-inline-link">前往洞府突破 →</RouterLink>
@@ -312,7 +317,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
     <div class="wc-recycle-dialog">
       <p class="wc-recycle-summary">
         <img src="/assets/icons/icon_recycle_furnace.png" alt="" width="32" height="32" />
-        <span>将回收 {{ recycleItems.length }} 件未穿戴法器，预计获得 <b>{{ recycleTotal }} 灵石</b>。回收后无法撤销。</span>
+        <span>将回收 {{ recycleItems.length }} 件未穿戴法器，预计获得 <b>{{ recycleTotal }} 灵石</b><b v-if="recycledStones">、洗练灵石 ×{{ recycledStones }}</b>。回收后无法撤销。</span>
       </p>
       <p v-if="recycleHasHighTier" class="wc-recycle-warning">包含高阶法宝：{{ recycleItems.filter(item => ['EPIC', 'LEGENDARY'].includes(rarityCode(config(item)))).map(name).join('、') }}。请再次确认是否炼化。</p>
       <ul><li v-for="item in recycleItems" :key="item.id"><span>{{ name(item) }} · {{ rarityLabel(config(item)) }}</span><small>{{ item.extraData?.affixes?.map(a => a.name + signed(a.value)).join(' · ') || '无词条' }}</small><b>+{{ recycleValue(item) }}</b></li></ul>

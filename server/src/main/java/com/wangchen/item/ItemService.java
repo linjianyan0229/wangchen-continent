@@ -30,9 +30,10 @@ public class ItemService {
     private final PlayerStatCalculator stats;
     private final TimeProvider time;
     private final EquipmentAffixGenerator affixes;
+    private final ItemGrantService grants;
 
     public ItemService(JdbcTemplate jdbc, GameDataRegistry data, ObjectMapper mapper,
-                       PlayerAccess access, PlayerStatCalculator stats, TimeProvider time) {
+                       PlayerAccess access, PlayerStatCalculator stats, TimeProvider time, ItemGrantService grants) {
         this.jdbc = jdbc;
         this.data = data;
         this.mapper = mapper;
@@ -40,6 +41,7 @@ public class ItemService {
         this.stats = stats;
         this.time = time;
         this.affixes = new EquipmentAffixGenerator(mapper);
+        this.grants = grants;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -73,9 +75,7 @@ public class ItemService {
             Map<String, Integer> statChanges = new java.util.LinkedHashMap<>();
             if ("PERMANENT_STAT".equals(type)) {
                 JsonNode statConfig = effect.path("stats");
-                if (!statConfig.isObject() || statConfig.size() != 1) throw new IllegalStateException("永久属性丹配置无效");
-                String stat = statConfig.fieldNames().next();
-                int amount = statConfig.path(stat).intValue();
+                if (!statConfig.isObject() || statConfig.isEmpty()) throw new IllegalStateException("永久属性丹配置无效");
                 int maximum = effect.path("maxUseCount").asInt();
                 if (maximum <= 0) throw new IllegalStateException("永久属性丹上限配置无效");
                 Integer persistedUsage = jdbc.queryForObject("SELECT COALESCE((SELECT used_count FROM player_elixir_usage WHERE player_id=? AND item_code=? FOR UPDATE),0)",
@@ -87,10 +87,12 @@ public class ItemService {
                         ON CONFLICT(player_id,item_code) DO UPDATE SET used_count=player_elixir_usage.used_count+1,updated_at=EXCLUDED.updated_at
                         """, player.getId(), item.code(), Timestamp.from(now));
                 consume(item, now);
-                if ("maxHp".equals(stat)) player.setHp(Math.addExact(player.getHp(), amount));
-                if ("maxMp".equals(stat)) player.setMp(Math.addExact(player.getMp(), amount));
+                statConfig.fields().forEachRemaining(field -> {
+                    if ("maxHp".equals(field.getKey())) player.setHp(Math.addExact(player.getHp(), field.getValue().intValue()));
+                    if ("maxMp".equals(field.getKey())) player.setMp(Math.addExact(player.getMp(), field.getValue().intValue()));
+                    statChanges.put(field.getKey(), field.getValue().intValue());
+                });
                 stats.recalculate(player, false);
-                statChanges.put(stat, amount);
             } else if ("HEAL".equals(type) || "RESTORE_MP".equals(type)) {
                 int hp = player.getHp(), mp = player.getMp();
                 ElixirRecovery.apply(player, effect);
@@ -196,6 +198,7 @@ public class ItemService {
         var view = data.readView();
         var changes = mapper.createArrayNode();
         long total = 0;
+        int stoneCount = 0;
         long balance;
         try {
             for (Item item : items) {
@@ -205,10 +208,14 @@ public class ItemService {
                 JsonNode config;
                 try { config = view.require("items", item.code()); }
                 catch (BusinessException error) { throw new BusinessException(409, "回收装备配置不存在"); }
+                if (item.extra().hasNonNull("pendingAffixes")) throw new BusinessException(409, "请先处理待确认的洗练结果");
                 long value = EquipmentRecycleValue.calculate(config, item.extra());
                 total = Math.addExact(total, value);
-                changes.addObject().put("itemId", item.id()).put("itemCode", item.code())
+                var change = changes.addObject().put("itemId", item.id()).put("itemCode", item.code())
                         .put("quantity", -1).put("spiritStonesGained", value);
+                int reforgeStones = EquipmentRecycleValue.reforgeStones(config);
+                stoneCount += reforgeStones;
+                if (reforgeStones > 0) change.put("reforgeStonesGained", reforgeStones);
             }
             balance = Math.addExact(player.getSpiritStones(), total);
         } catch (ArithmeticException error) {
@@ -218,19 +225,20 @@ public class ItemService {
                         + placeholders + ") AND status = 'BAG' AND category = 'EQUIP' AND quantity = 1",
                 parameters.toArray());
         if (deleted != ids.size()) throw new BusinessException(409, "回收物品已变化，请刷新后重试");
+        if (stoneCount > 0) grants.grant(player.getId(), "mat_reforge_stone", stoneCount, time.now());
         requireChanged(jdbc.update("UPDATE players SET spirit_stones = ?, version = version + 1 WHERE id = ?",
                 balance, player.getId()));
         requireChanged(jdbc.update("""
                 INSERT INTO economy_logs (player_id, source_type, delta_stones, item_changes, created_at)
                 VALUES (?, 'EQUIP_RECYCLE', ?, CAST(? AS jsonb), ?)
                 """, player.getId(), total, json(changes), Timestamp.from(time.now())));
-        return Map.of("recycledCount", items.size(), "spiritStonesGained", total, "spiritStones", balance,
-                "message", "已炼化回收 " + items.size() + " 件法器，获得 " + total + " 灵石。");
+        return Map.of("reforgeStonesGained", stoneCount, "recycledCount", items.size(), "spiritStonesGained", total, "spiritStones", balance,
+                "message", "已炼化回收 " + items.size() + " 件法器，获得 " + total + " 灵石" + (stoneCount > 0 ? "、洗练灵石 ×" + stoneCount : "") + "。");
     }
 
     private Map<String, Integer> elixirUsage(long playerId) {
         Map<String, Integer> result = new java.util.LinkedHashMap<>();
-        for (String code : List.of("elixir_perm_hp", "elixir_perm_mp", "elixir_perm_atk", "elixir_perm_def", "elixir_perm_spd")) result.put(code, 0);
+        for (String code : List.of("elixir_perm_hp", "elixir_perm_mp", "elixir_perm_atk", "elixir_perm_def", "elixir_perm_spd", "elixir_chaos_all_stat")) result.put(code, 0);
         jdbc.query("SELECT item_code,used_count FROM player_elixir_usage WHERE player_id=?",
                 rs -> { result.put(rs.getString("item_code"), rs.getInt("used_count")); }, playerId);
         return result;

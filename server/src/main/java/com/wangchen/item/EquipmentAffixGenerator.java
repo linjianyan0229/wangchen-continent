@@ -56,19 +56,33 @@ public final class EquipmentAffixGenerator {
             pool.add(affix);
         }
         ArrayNode affixes = result.putArray("affixes");
-        for (int i = 0; i < count; i++) {
-            long total = pool.stream().mapToLong(a -> a.path("weight").longValue()).sum();
-            long ticket = roll(total);
-            int selected = 0;
-            while ((ticket -= pool.get(selected).path("weight").longValue()) >= 0) selected++;
-            JsonNode affix = pool.remove(selected);
-            int min = affix.path("min").intValue();
-            int value = Math.toIntExact(min + roll((long) affix.path("max").intValue() - min + 1));
-            affixes.addObject().put("code", affix.path("code").textValue())
-                    .put("name", affix.path("name").textValue())
-                    .put("stat", affix.path("stat").textValue()).put("value", value);
-        }
+        for (int i = 0; i < count; i++) affixes.add(draw(pool));
         return result;
+    }
+
+    /** Roll one weighted affix while excluding codes already present on this item. */
+    public ObjectNode rollDistinct(JsonNode config, JsonNode existing) {
+        JsonNode source = config.path("affixPool");
+        Set<String> excluded = new HashSet<>();
+        if (existing != null && existing.isArray())
+            existing.forEach(row -> excluded.add(row.path("code").asText()));
+        List<JsonNode> pool = new ArrayList<>();
+        for (JsonNode affix : source) if (!excluded.contains(affix.path("code").asText())) pool.add(affix);
+        if (pool.isEmpty()) throw new IllegalStateException("装备没有可用的不同词条");
+        return draw(pool);
+    }
+
+    private ObjectNode draw(List<JsonNode> pool) {
+        long total = pool.stream().mapToLong(a -> a.path("weight").longValue()).sum();
+        long ticket = roll(total);
+        int selected = 0;
+        while ((ticket -= pool.get(selected).path("weight").longValue()) >= 0) selected++;
+        JsonNode affix = pool.remove(selected);
+        int min = affix.path("min").intValue(), max = affix.path("max").intValue();
+        int value = Math.toIntExact(min + roll((long) max - min + 1));
+        return mapper.createObjectNode().put("code", affix.path("code").textValue())
+                .put("name", affix.path("name").textValue()).put("stat", affix.path("stat").textValue())
+                .put("value", value);
     }
 
     private long roll(long bound) {

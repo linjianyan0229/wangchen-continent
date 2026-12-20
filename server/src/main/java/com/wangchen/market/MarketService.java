@@ -131,6 +131,7 @@ public class MarketService {
         var config = data.require("items", item.code());
         if (!config.path("category").asText().equals(item.category()) || !item.extra().isObject())
             throw new BusinessException(409, "物品数据异常");
+        if (item.extra().hasNonNull("pendingAffixes")) throw new BusinessException(409, "请先在器房确认洗练结果");
         var snapshot = json.createObjectNode().put("itemCode", item.code()).put("category", item.category())
                 .put("name", config.path("name").asText(item.code())).put("quantity", quantity);
         snapshot.set("extraData", item.extra());

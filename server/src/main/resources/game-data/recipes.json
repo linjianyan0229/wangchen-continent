@@ -20,7 +20,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 1
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_mp_small",
@@ -43,7 +44,8 @@
         "itemCode": "mat_earth_ember",
         "quantity": 1
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_minor_tonic",
@@ -66,7 +68,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 1
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_breakthrough",
@@ -89,7 +92,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 2
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_hp_medium",
@@ -112,7 +116,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 2
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_mp_medium",
@@ -135,7 +140,8 @@
         "itemCode": "mat_thunder_wood",
         "quantity": 1
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_thunder_ward",
@@ -158,7 +164,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 2
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_yuanying",
@@ -181,7 +188,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 3
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_huashen",
@@ -204,7 +212,8 @@
         "itemCode": "mat_thunder_wood",
         "quantity": 3
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_dujie",
@@ -227,7 +236,8 @@
         "itemCode": "mat_earth_ember",
         "quantity": 5
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_perm_hp",
@@ -250,7 +260,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 2
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_perm_mp",
@@ -273,7 +284,8 @@
         "itemCode": "mat_earth_ember",
         "quantity": 2
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_perm_atk",
@@ -296,7 +308,8 @@
         "itemCode": "mat_thunder_wood",
         "quantity": 1
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_perm_def",
@@ -319,7 +332,8 @@
         "itemCode": "mat_thunder_wood",
         "quantity": 1
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_perm_spd",
@@ -342,7 +356,8 @@
         "itemCode": "mat_star_sand",
         "quantity": 2
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_battle_def",
@@ -365,7 +380,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 1
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_battle_spd",
@@ -388,7 +404,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 1
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_battle_berserk",
@@ -411,7 +428,8 @@
         "itemCode": "mat_monster_core",
         "quantity": 3
       }
-    ]
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   },
   {
     "code": "recipe_revive_dew",
@@ -433,6 +451,55 @@
       {
         "itemCode": "mat_thunder_wood",
         "quantity": 3
+      }
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+  },
+  {
+    "code": "recipe_raid_immortal_tea",
+    "name": "太初仙元露",
+    "outputItemCode": "elixir_raid_immortal_tea",
+    "requiredRealmOrder": 10,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 360,
+    "successPercent": 68,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 5
+      }
+    ]
+  },
+  {
+    "code": "recipe_chaos_all_stat",
+    "name": "混沌造化丹",
+    "outputItemCode": "elixir_chaos_all_stat",
+    "requiredRealmOrder": 13,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 680,
+    "successPercent": 60,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 4
       }
     ]
   }

@@ -744,6 +744,18 @@ class BattleEngineTest {
         assertThat(event(0).path("damage").asInt()).isEqualTo(42);
     }
 
+    @Test void immortalTeaRestoresBothVitalsAndAddsTwoRoundBuff() {
+        var tea = addItem("elixir_raid_immortal_tea", 1, 2);
+        player().put("hp", 1).put("mp", 0);
+        step(use(1));
+        assertThat(event(0).path("healHp").asInt()).isEqualTo(100);
+        assertThat(event(0).path("restoreMp").asInt()).isEqualTo(player().path("maxMp").asInt() / 2);
+        assertThat(player().at("/buffs/0/attackBonus").asDouble()).isEqualTo(.25);
+        assertThat(player().at("/buffs/0/damageReduction").asDouble()).isEqualTo(.20);
+        assertThat(tea.path("remainingCooldown").asInt()).isEqualTo(3);
+        assertThat(tea.path("used").asInt()).isOne();
+    }
+
     private void step(ObjectNode action) {
         engine.validate(state, action);
         engine.advance(state, action, monster, .65);

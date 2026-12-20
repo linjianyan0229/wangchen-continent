@@ -56,7 +56,8 @@ class PhaseOneIT {
             "player_skills", "chat_messages", "economy_logs", "mails", "market_listings",
             "sects", "sect_members", "sect_applications", "alchemy_exams", "moderation_logs",
             "tribulation_logs", "player_elixir_usage", "fallen_cultivators", "fallen_tributes",
-            "secret_teams", "secret_team_members", "secret_team_invites", "secret_raid_logs");
+            "secret_teams", "secret_team_members", "secret_team_invites", "secret_raid_logs",
+            "sect_shop_purchases", "sect_weekly_bosses", "sect_boss_attempts", "item_forge_logs");
     private static final Map<String, Integer> STARTING_ITEMS = Map.of(
             "elixir_hp_small", 5, "elixir_mp_small", 3, "elixir_breakthrough", 1);
 
@@ -118,10 +119,10 @@ class PhaseOneIT {
         List<String> expected = new ArrayList<>(BUSINESS_TABLES);
         expected.add("flyway_schema_history");
         assertThat(tables).containsExactlyInAnyOrderElementsOf(expected);
-        assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*) FROM public.flyway_schema_history
-                WHERE version = '1' AND success = TRUE
-                """, Long.class)).isEqualTo(1L);
+        assertThat(jdbc.queryForList("""
+                SELECT version FROM public.flyway_schema_history
+                WHERE version IN ('1', '10') AND success = TRUE
+                """, String.class)).containsExactlyInAnyOrder("1", "10");
 
         // /swagger-ui.html redirects to this actual HTML resource.
         ResponseEntity<String> alias = http.getForEntity("/swagger-ui.html", String.class);
@@ -471,6 +472,86 @@ class PhaseOneIT {
     private static long itemId(JsonNode player,String code) {
         for(JsonNode item:player.path("items")) if(code.equals(item.path("itemCode").asText())) return item.path("id").asLong();
         throw new AssertionError("Missing expected fixture item "+code);
+    }
+
+    @Test
+    void forgeRecalculatesWornGearAndCommitsOnlyConfirmedAffixes() {
+        var account = account("forge");
+        register(account);
+        var session = login(account, false);
+        long player = create(session, daoName()).path("id").asLong();
+        jdbc.update("UPDATE players SET spirit_root='FIRE', spirit_stones=1000 WHERE id=?", player);
+        long id = jdbc.queryForObject("""
+                INSERT INTO player_items(player_id,item_code,category) VALUES (?,'equip_sword_box','EQUIP') RETURNING id
+                """, Long.class, player);
+        var item = Map.of("itemId", id);
+        success(post("/api/item/equip", item, session));
+        var before = success(get("/api/player/me", session));
+        expectJson(post("/api/forge/enhance", item, session), HttpStatus.CONFLICT);
+        assertThat(count("item_forge_logs")).isZero();
+        jdbc.update("""
+                INSERT INTO player_items(player_id,item_code,category,quantity) VALUES
+                    (?,'mat_monster_core','MATERIAL',2), (?,'mat_reforge_stone','MATERIAL',2)
+                """, player, player);
+        var enhanced = success(post("/api/forge/enhance", item, session));
+        assertThat(enhanced.path("enhanceLevel").asInt()).isOne();
+        assertThat(enhanced.path("spiritStones").asLong()).isEqualTo(940);
+        var worn = success(get("/api/player/me", session));
+        for (String stat : List.of("atk", "spd")) {
+            assertThat(worn.path(stat).asInt()).isEqualTo(before.path(stat).asInt() + 1);
+        }
+        var preview = success(post("/api/forge/reforge", item, session));
+        assertThat(preview.path("affixes")).isEqualTo(enhanced.path("affixes"));
+        assertThat(preview.path("pendingAffixes").size()).isOne();
+        assertThat(success(get("/api/forge/info", session)).at("/items/0/pendingAffixes"))
+                .isEqualTo(preview.path("pendingAffixes"));
+        expectJson(post("/api/forge/reforge", item, session), HttpStatus.CONFLICT);
+        var confirm = Map.of("itemId", id, "accept", true);
+        var saved = success(post("/api/forge/reforge/confirm", confirm, session));
+        assertThat(saved.path("affixes")).isEqualTo(preview.path("pendingAffixes"));
+        assertThat(saved.path("pendingAffixes").size()).isZero();
+        var after = success(get("/api/player/me", session));
+        for (String stat : List.of("atk", "spd")) {
+            int oldBonus = stat.equals(preview.at("/affixes/0/stat").asText()) ? preview.at("/affixes/0/value").asInt() : 0;
+            int newBonus = stat.equals(saved.at("/affixes/0/stat").asText()) ? saved.at("/affixes/0/value").asInt() : 0;
+            assertThat(after.path(stat).asInt()).isEqualTo(worn.path(stat).asInt() - oldBonus + newBonus);
+        }
+        expectJson(post("/api/forge/reforge/confirm", confirm, session), HttpStatus.CONFLICT);
+        assertThat(after.path("spiritStones").asLong()).isEqualTo(760);
+        assertThat(count("item_forge_logs")).isEqualTo(3);
+    }
+
+    @Test
+    void sectShopPreservesHonorAndTwoWeeklyBossStrikesShareOneHealthBar() {
+        var leader = raider();
+        var ally = raider();
+        jdbc.update("UPDATE players SET spirit_stones=1000, atk=100 WHERE id IN (?, ?)", leader.id(), ally.id());
+        var session = leader.session();
+        var sect = success(post("/api/sects", Map.of("name", "青松宗", "joinMode", "OPEN"), session));
+        success(post("/api/sects/" + sect.at("/sect/id").asLong() + "/apply", Map.of(), ally.session()));
+        success(post("/api/sects/me/checkin", Map.of("type", "STONES"), session));
+        String buy = "/api/sects/me/shop/buy";
+        expectJson(post(buy, Map.of("goodsCode", "chaos_key"), session), HttpStatus.FORBIDDEN);
+        var shop = success(post(buy, Map.of("goodsCode", "reforge_stone"), session));
+        assertThat(shop.path("contribution").asLong()).isEqualTo(10);
+        assertThat(shop.at("/purchased/reforge_stone").asInt()).isOne();
+        assertThat(success(get("/api/sects/me", session)).path("lifetimeContribution").asLong()).isEqualTo(45);
+        String boss = "/api/sects/me/weekly-boss";
+        int hp = success(get(boss, ally.session())).path("currentHp").asInt();
+        assertThat(hp).isEqualTo(12000);
+        for (int left : List.of(1, 0)) {
+            var result = success(post(boss + "/attack", Map.of(), session));
+            assertThat(result.path("attemptsLeft").asInt()).isEqualTo(left);
+            assertThat(result.path("battleLog").size()).isEqualTo(5);
+            hp -= result.path("lastDamage").asInt();
+            assertThat(success(get(boss, ally.session())).path("currentHp").asInt()).isEqualTo(hp);
+        }
+        expectJson(post(boss + "/attack", Map.of(), session), HttpStatus.CONFLICT);
+        assertThat(count("sect_boss_attempts")).isEqualTo(2);
+        var me = success(get("/api/sects/me", session));
+        assertThat(me.path("contribution").asLong()).isEqualTo(70);
+        assertThat(me.path("lifetimeContribution").asLong()).isEqualTo(105);
+        assertThat(success(get("/api/player/me", session)).path("stamina").asInt()).isEqualTo(100);
     }
 
     private static Map<String, String> credentials(Account account) {

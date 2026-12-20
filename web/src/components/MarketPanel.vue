@@ -26,7 +26,7 @@ const pages = computed(() => browse.value ? Math.max(1, Math.ceil(browse.value.t
 const rows = computed(() => tab.value === 0 ? browse.value?.listings ?? [] : tab.value === 1 ? mine.value : history.value)
 const owned = (row: Listing) => row.sellerId === player.player?.id
 const expired = (row: Listing) => Date.parse(row.expiresAt) <= now.value
-const bag = computed(() => player.player?.items.filter(i => i.status === 'BAG' && i.quantity > 0) ?? [])
+const bag = computed(() => player.player?.items.filter(i => i.status === 'BAG' && i.quantity > 0 && !i.extraData?.pendingAffixes) ?? [])
 const chosen = computed(() => bag.value.find(i => i.id === itemId.value))
 const itemName = (code: string) => data.bundle?.items.find(i => i.code === code)?.name ?? code
 function grade(row: Listing) {
@@ -169,7 +169,7 @@ function trade() {
       <template v-if="dialog === 'list'">
         <label v-if="bag.length">储物袋 · 未穿戴物品
           <select v-model="itemId" :disabled="busy" @change="selectItem">
-            <option v-for="item in bag" :key="item.id" :value="item.id">{{ itemName(item.itemCode) }} ×{{ item.quantity }} · #{{ item.id }}</option>
+            <option v-for="item in bag" :key="item.id" :value="item.id">{{ itemName(item.itemCode) }}{{ item.extraData?.enhanceLevel ? ' +' + item.extraData.enhanceLevel : '' }} ×{{ item.quantity }} · #{{ item.id }}</option>
           </select>
         </label>
         <p v-else class="sc-empty">储物袋暂无可寄售物品，已穿戴装备需先卸下。</p>

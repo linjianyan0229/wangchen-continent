@@ -209,6 +209,14 @@
             2,
             4
           ]
+        },
+        {
+          "itemCode": "mat_reforge_stone",
+          "chance": 0.25,
+          "quantityRange": [
+            1,
+            1
+          ]
         }
       ]
     }
@@ -315,6 +323,14 @@
           "quantityRange": [
             2,
             3
+          ]
+        },
+        {
+          "itemCode": "mat_reforge_stone",
+          "chance": 0.25,
+          "quantityRange": [
+            1,
+            1
           ]
         }
       ]
@@ -427,6 +443,14 @@
         {
           "itemCode": "equip_phoenix_cloak",
           "chance": 0.08,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "mat_reforge_stone",
+          "chance": 0.25,
           "quantityRange": [
             1,
             1

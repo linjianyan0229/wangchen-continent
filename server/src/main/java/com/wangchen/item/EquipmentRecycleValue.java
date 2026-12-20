@@ -34,10 +34,21 @@ final class EquipmentRecycleValue {
         }
         // Round each item's complete price down once; never use floating point or reroll affixes.
         try {
-            return BigInteger.valueOf(base).multiply(BigInteger.valueOf(10L + affixes.size()))
+            long affixPrice = BigInteger.valueOf(base).multiply(BigInteger.valueOf(10L + affixes.size()))
                     .divide(BigInteger.TEN).longValueExact();
+            int level = extra.path("enhanceLevel").asInt(0);
+            if (level < 0 || level > 9) throw new BusinessException(409, "装备淬炼等级无效");
+            return Math.addExact(affixPrice, Math.multiplyExact((long) level, 30L));
         } catch (ArithmeticException error) {
             throw new BusinessException(409, "装备回收灵石超出上限");
         }
+    }
+
+    static int reforgeStones(JsonNode config) {
+        return switch (config.path("rarity").asText()) {
+            case "EPIC" -> 1;
+            case "LEGENDARY" -> 2;
+            default -> 0;
+        };
     }
 }

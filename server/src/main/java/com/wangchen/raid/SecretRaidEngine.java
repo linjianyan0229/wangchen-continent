@@ -235,6 +235,11 @@ public class SecretRaidEngine {
                             e.path("flatAmount").asInt(),
                             false);
             }
+            case "RAID_IMMORTAL_TEA" -> {
+                heal(s, p, p, 0, (int) (p.maxHp * e.path("maxHpRatio").asDouble()), false);
+                p.mp += Math.min(p.maxMp - p.mp, (int) (p.maxMp * e.path("maxMpRatio").asDouble()));
+                buff(p, p, name, until, 0, e.path("damageReduction").asDouble()).attack = e.path("attackBonus").asDouble();
+            }
             case "RAID_REVIVE" -> {
                 var ally = target(s, p, a, true);
                 if (ally.alive()) s.effects.add("vfx_elixir_great_heal");

@@ -113,6 +113,7 @@ const fixtures = [
   { code: 'elixir_battle_def', move: 'self', frames: ['elixir_iron_ward', 'elixir_iron_ward', 'elixir_iron_ward', 'elixir_iron_ward'] },
   { code: 'elixir_battle_spd', move: 'self', frames: ['elixir_stat_burst', 'elixir_stat_burst', 'elixir_stat_burst', 'elixir_stat_burst'] },
   { code: 'elixir_battle_berserk', move: 'self', frames: ['elixir_stat_burst', 'elixir_stat_burst', 'elixir_stat_burst', 'elixir_stat_burst'] },
+  { code: 'elixir_raid_immortal_tea', move: 'self', frames: ['elixir_great_heal', 'elixir_great_mana', 'elixir_stat_burst', 'elixir_iron_ward'] },
   { code: 'elixir_minor_tonic', move: 'self', frames: ['buff_aura', 'buff_aura', 'buff_aura', 'buff_aura'] },
   { code: 'FLEE', move: 'flee', frames: ['', 'flee_smoke', 'flee_smoke', 'flee_smoke'] },
   { code: 'ENEMY_ATTACK', move: 'melee', enemy: true, frames: ['', 'basic_slash', 'hit_spark', ''] },
@@ -171,8 +172,8 @@ async function checkAsset(frame) {
   await assetChecks.get(name)
 }
 
-test('fixture inventory covers exactly all 35 actual mappings', () => {
-  assert.equal(fixtures.length, 35)
+test('fixture inventory covers exactly all 36 actual mappings', () => {
+  assert.equal(fixtures.length, 36)
   assert.deepEqual(Object.keys(choreography.actionVfx).sort(), fixtures.map(entry => entry.code).sort())
 })
 

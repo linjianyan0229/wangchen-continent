@@ -117,6 +117,9 @@
               "$ref": "#/components/schemas/AlchemyQuestion"
             },
             "type": "array"
+          },
+          "targetRank": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -147,6 +150,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "effectiveCritPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
           "effectiveSuccessPercent": {
             "format": "int32",
             "type": "integer"
@@ -163,6 +170,9 @@
           "outputItemCode": {
             "type": "string"
           },
+          "requiredAlchemyRank": {
+            "type": "string"
+          },
           "requiredRealmOrder": {
             "format": "int32",
             "type": "integer"
@@ -174,6 +184,9 @@
           "successPercent": {
             "format": "int32",
             "type": "integer"
+          },
+          "unlocked": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -191,9 +204,28 @@
             "format": "date-time",
             "type": "string"
           },
+          "critBonus": {
+            "format": "int32",
+            "type": "integer"
+          },
           "expiresAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "feeDiscount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "nextRank": {
+            "type": "string"
+          },
+          "requiredRealmOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "successBonus": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -282,6 +314,36 @@
           },
           "data": {
             "$ref": "#/components/schemas/FallenRanking"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseForgeInfo": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ForgeInfo"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseForgeResult": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ForgeResult"
           },
           "message": {
             "type": "string"
@@ -555,6 +617,21 @@
         },
         "type": "object"
       },
+      "ApiResponseSectShop": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SectShop"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseSnapshot": {
         "properties": {
           "code": {
@@ -613,6 +690,21 @@
         },
         "type": "object"
       },
+      "ApiResponseWeeklyBoss": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/WeeklyBoss"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Attachments": {
         "properties": {
           "items": {
@@ -665,6 +757,29 @@
           "weakness": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "BossRound": {
+        "properties": {
+          "absorbed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "action": {
+            "type": "string"
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "damage": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "round": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -858,6 +973,22 @@
         },
         "type": "object"
       },
+      "DamageRank": {
+        "properties": {
+          "damage": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "daoName": {
+            "type": "string"
+          },
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Drop": {
         "properties": {
           "itemCode": {
@@ -866,6 +997,14 @@
           "quantity": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ExamStartRequest": {
+        "properties": {
+          "targetRank": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -955,6 +1094,226 @@
         },
         "type": "object"
       },
+      "ForgeAffix": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stat": {
+            "type": "string"
+          },
+          "value": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ForgeConfirm": {
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          },
+          "itemId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ForgeCost": {
+        "properties": {
+          "materials": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "spiritStones": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ForgeInfo": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ForgeItem"
+            },
+            "type": "array"
+          },
+          "materials": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "spiritStones": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ForgeItem": {
+        "properties": {
+          "affixes": {
+            "items": {
+              "$ref": "#/components/schemas/ForgeAffix"
+            },
+            "type": "array"
+          },
+          "enhanceBlessing": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "enhanceLevel": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "itemCode": {
+            "type": "string"
+          },
+          "itemId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lockedReforge": {
+            "$ref": "#/components/schemas/ForgeCost"
+          },
+          "name": {
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/ForgePreview"
+          },
+          "pendingAffixes": {
+            "items": {
+              "$ref": "#/components/schemas/ForgeAffix"
+            },
+            "type": "array"
+          },
+          "rarity": {
+            "type": "string"
+          },
+          "reforge": {
+            "$ref": "#/components/schemas/ForgeCost"
+          },
+          "stats": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ForgePreview": {
+        "properties": {
+          "blessingGain": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/ForgeCost"
+          },
+          "stats": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "successRate": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "targetLevel": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unlockSlot": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ForgeRequest": {
+        "properties": {
+          "itemId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ForgeResult": {
+        "properties": {
+          "affixes": {
+            "items": {
+              "$ref": "#/components/schemas/ForgeAffix"
+            },
+            "type": "array"
+          },
+          "beforeAffixes": {
+            "items": {
+              "$ref": "#/components/schemas/ForgeAffix"
+            },
+            "type": "array"
+          },
+          "enhanceBlessing": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "enhanceLevel": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "itemId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "pendingAffixes": {
+            "items": {
+              "$ref": "#/components/schemas/ForgeAffix"
+            },
+            "type": "array"
+          },
+          "spiritStones": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "stats": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "successRate": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "GameBundle": {
         "additionalProperties": true,
         "properties": {
@@ -1037,6 +1396,36 @@
           },
           "sectTitle": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Goods": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "contributionCost": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "itemCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "requiredVein": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weeklyLimit": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1649,6 +2038,19 @@
         },
         "type": "object"
       },
+      "ReforgeRequest": {
+        "properties": {
+          "itemId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lockIndex": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Reply": {
         "properties": {
           "accept": {
@@ -1824,6 +2226,10 @@
             "format": "date",
             "type": "string"
           },
+          "lifetimeContribution": {
+            "format": "int64",
+            "type": "integer"
+          },
           "members": {
             "items": {
               "$ref": "#/components/schemas/SectMember"
@@ -1879,6 +2285,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "lifetimeContribution": {
+            "format": "int64",
+            "type": "integer"
+          },
           "playerId": {
             "format": "int64",
             "type": "integer"
@@ -1919,6 +2329,14 @@
         },
         "type": "object"
       },
+      "SectPurchase": {
+        "properties": {
+          "goodsCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SectReview": {
         "properties": {
           "approve": {
@@ -1944,6 +2362,35 @@
             "type": "string"
           },
           "notice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SectShop": {
+        "properties": {
+          "contribution": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "goods": {
+            "items": {
+              "$ref": "#/components/schemas/Goods"
+            },
+            "type": "array"
+          },
+          "purchased": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "resetsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "weekKey": {
             "type": "string"
           }
         },
@@ -2312,6 +2759,68 @@
           }
         },
         "type": "object"
+      },
+      "WeeklyBoss": {
+        "properties": {
+          "atk": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "attemptsLeft": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "battleLog": {
+            "items": {
+              "$ref": "#/components/schemas/BossRound"
+            },
+            "type": "array"
+          },
+          "bossCode": {
+            "type": "string"
+          },
+          "currentHp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "def": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "exp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lastDamage": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxHp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ranking": {
+            "items": {
+              "$ref": "#/components/schemas/DamageRank"
+            },
+            "type": "array"
+          },
+          "resetsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "spiritStones": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weekKey": {
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -2325,7 +2834,7 @@
   "info": {
     "description": "修仙冒险、战斗、天骄榜、聊天与管理接口。先登录，复制 tokenValue 到 Authorize 的 satoken 字段。",
     "title": "望尘大陆 API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2362,6 +2871,15 @@
     "/api/alchemy/exam/start": {
       "post": {
         "operationId": "start_3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamStartRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -2721,6 +3239,116 @@
         },
         "tags": [
           "explore-controller"
+        ]
+      }
+    },
+    "/api/forge/enhance": {
+      "post": {
+        "operationId": "enhance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseForgeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forge-controller"
+        ]
+      }
+    },
+    "/api/forge/info": {
+      "get": {
+        "operationId": "info",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseForgeInfo"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forge-controller"
+        ]
+      }
+    },
+    "/api/forge/reforge": {
+      "post": {
+        "operationId": "reforge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReforgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseForgeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forge-controller"
+        ]
+      }
+    },
+    "/api/forge/reforge/confirm": {
+      "post": {
+        "operationId": "confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgeConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseForgeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forge-controller"
         ]
       }
     },
@@ -4134,6 +4762,56 @@
         ]
       }
     },
+    "/api/sects/me/shop": {
+      "get": {
+        "operationId": "shop",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectShop"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-weekly-controller"
+        ]
+      }
+    },
+    "/api/sects/me/shop/buy": {
+      "post": {
+        "operationId": "purchase",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectPurchase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSectShop"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-weekly-controller"
+        ]
+      }
+    },
     "/api/sects/me/upgrade-vein": {
       "post": {
         "operationId": "upgradeVein",
@@ -4151,6 +4829,46 @@
         },
         "tags": [
           "sect-controller"
+        ]
+      }
+    },
+    "/api/sects/me/weekly-boss": {
+      "get": {
+        "operationId": "weeklyBoss",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseWeeklyBoss"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-weekly-controller"
+        ]
+      }
+    },
+    "/api/sects/me/weekly-boss/attack": {
+      "post": {
+        "operationId": "strike",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseWeeklyBoss"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sect-weekly-controller"
         ]
       }
     },

@@ -552,5 +552,673 @@
       "answerIndex": 1,
       "explanation": "CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O。"
     }
+  ],
+  "intermediateGeneralChemistry": [
+    {
+      "question": "向含 Ag⁺ 的溶液加入稀盐酸，生成的白色沉淀是？",
+      "options": [
+        "AgCl",
+        "Ag₂O",
+        "Ag₂S",
+        "AgNO₃"
+      ],
+      "answerIndex": 0,
+      "explanation": "Ag⁺ 与 Cl⁻ 结合成难溶的氯化银。"
+    },
+    {
+      "question": "哪一对离子在水中会形成硫酸钡沉淀？",
+      "options": [
+        "Na⁺ 和 SO₄²⁻",
+        "Ba²⁺ 和 Cl⁻",
+        "K⁺ 和 NO₃⁻",
+        "Ba²⁺ 和 SO₄²⁻"
+      ],
+      "answerIndex": 3,
+      "explanation": "硫酸钡难溶于水。"
+    },
+    {
+      "question": "碳酸氢根遇足量强酸放出什么气体？",
+      "options": [
+        "O₂",
+        "H₂",
+        "CO₂",
+        "CO"
+      ],
+      "answerIndex": 2,
+      "explanation": "生成的碳酸分解为水和二氧化碳。"
+    },
+    {
+      "question": "稀醋酸与氢氧化钠反应，离子方程式中应保留哪个分子式表示弱酸？",
+      "options": [
+        "NaOH",
+        "CH₃COOH",
+        "CH₃COONa",
+        "HCl"
+      ],
+      "answerIndex": 1,
+      "explanation": "醋酸只部分电离，应保留分子式。"
+    },
+    {
+      "question": "将少量 NaOH 滴入 FeCl₃ 溶液，沉淀颜色为？",
+      "options": [
+        "红褐色",
+        "蓝色",
+        "黑色",
+        "亮黄色"
+      ],
+      "answerIndex": 0,
+      "explanation": "生成红褐色的 Fe(OH)₃。"
+    },
+    {
+      "question": "KMnO₄ 中锰的氧化数为多少？",
+      "options": [
+        "+2",
+        "+4",
+        "+6",
+        "+7"
+      ],
+      "answerIndex": 3,
+      "explanation": "钾为 +1，四个氧共 −8，总和为零。"
+    },
+    {
+      "question": "Zn 将 Cu²⁺ 置换出铜时，谁失去电子？",
+      "options": [
+        "Cu²⁺",
+        "Cu",
+        "Zn",
+        "Zn²⁺"
+      ],
+      "answerIndex": 2,
+      "explanation": "锌从零价变为正二价，是还原剂。"
+    },
+    {
+      "question": "H₂O₂ 中氧的氧化数是多少？",
+      "options": [
+        "−2",
+        "−1",
+        "0",
+        "+1"
+      ],
+      "answerIndex": 1,
+      "explanation": "两个氢共 +2，两个氧共 −2。"
+    },
+    {
+      "question": "Fe²⁺ 变为 Fe³⁺ 的过程属于什么反应？",
+      "options": [
+        "氧化",
+        "还原",
+        "水解",
+        "中和"
+      ],
+      "answerIndex": 0,
+      "explanation": "失去一个电子，氧化数升高。"
+    },
+    {
+      "question": "Cl₂ 与 KBr 溶液反应时，氧化剂是哪种物质？",
+      "options": [
+        "KBr",
+        "Br₂",
+        "KCl",
+        "Cl₂"
+      ],
+      "answerIndex": 3,
+      "explanation": "氯分子得到电子变为氯离子。"
+    },
+    {
+      "question": "乙醇具有哪种官能团？",
+      "options": [
+        "羧基",
+        "酯基",
+        "羟基",
+        "醛基"
+      ],
+      "answerIndex": 2,
+      "explanation": "乙醇的结构简式为 CH₃CH₂OH。"
+    },
+    {
+      "question": "乙烯能使溴的四氯化碳溶液褪色，主要发生何种反应？",
+      "options": [
+        "酯化",
+        "加成",
+        "水解",
+        "缩聚"
+      ],
+      "answerIndex": 1,
+      "explanation": "溴原子加在双键的两个碳原子上。"
+    },
+    {
+      "question": "下列哪种分子与乙醇互为同分异构体？",
+      "options": [
+        "二甲醚",
+        "乙烷",
+        "乙醛",
+        "乙酸"
+      ],
+      "answerIndex": 0,
+      "explanation": "二甲醚和乙醇分子式均为 C₂H₆O，连接方式不同。"
+    },
+    {
+      "question": "能与碳酸氢钠溶液反应放出气体的是？",
+      "options": [
+        "乙醇",
+        "乙烷",
+        "乙酸乙酯",
+        "乙酸"
+      ],
+      "answerIndex": 3,
+      "explanation": "乙酸比碳酸酸性强，能置换出碳酸。"
+    },
+    {
+      "question": "聚乙烯的单体是哪种？",
+      "options": [
+        "乙炔",
+        "乙烷",
+        "乙烯",
+        "乙醇"
+      ],
+      "answerIndex": 2,
+      "explanation": "乙烯双键打开后发生加聚反应。"
+    }
+  ],
+  "intermediateChemicalEquations": [
+    {
+      "question": "配平 Al + O₂ → Al₂O₃ 后，O₂ 的最小整数系数为？",
+      "options": [
+        "1",
+        "3",
+        "2",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "4Al + 3O₂ → 2Al₂O₃。"
+    },
+    {
+      "question": "Fe₂O₃ + aCO → 2Fe + aCO₂ 中 a 是多少？",
+      "options": [
+        "3",
+        "1",
+        "2",
+        "4"
+      ],
+      "answerIndex": 0,
+      "explanation": "三个氧原子分别转移给三个一氧化碳分子。"
+    },
+    {
+      "question": "CaCO₃ + aH⁺ → Ca²⁺ + CO₂ + H₂O，a 为多少？",
+      "options": [
+        "1",
+        "3",
+        "4",
+        "2"
+      ],
+      "answerIndex": 3,
+      "explanation": "反应两边总电荷均为 +2。"
+    },
+    {
+      "question": "补全 Fe³⁺ + 3OH⁻ → ？",
+      "options": [
+        "Fe(OH)₂",
+        "FeO",
+        "Fe(OH)₃",
+        "Fe₂O₃"
+      ],
+      "answerIndex": 2,
+      "explanation": "一个铁离子与三个氢氧根生成氢氧化铁。"
+    },
+    {
+      "question": "2H₂O₂ → 2H₂O + X 中，X 是？",
+      "options": [
+        "H₂",
+        "O₂",
+        "O₃",
+        "H₂O"
+      ],
+      "answerIndex": 1,
+      "explanation": "按氧原子守恒，剩两个氧原子组成氧气。"
+    },
+    {
+      "question": "Mg + 2H⁺ → Mg²⁺ + X，X 是？",
+      "options": [
+        "H₂",
+        "O₂",
+        "H₂O",
+        "H⁻"
+      ],
+      "answerIndex": 0,
+      "explanation": "两个氢离子得到两个电子生成氢气。"
+    },
+    {
+      "question": "Cu + aAg⁺ → Cu²⁺ + aAg 中 a 是多少？",
+      "options": [
+        "1",
+        "3",
+        "4",
+        "2"
+      ],
+      "answerIndex": 3,
+      "explanation": "铜失去的两个电子由两个银离子接受。"
+    },
+    {
+      "question": "2Fe³⁺ + Fe → aFe²⁺，a 为多少？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 2,
+      "explanation": "铁原子总数为三，电荷总数为 +6。"
+    },
+    {
+      "question": "Cl₂ + 2I⁻ → 2Cl⁻ + X，X 是？",
+      "options": [
+        "I⁻",
+        "I₂",
+        "IO₃⁻",
+        "ICl"
+      ],
+      "answerIndex": 1,
+      "explanation": "两个碘离子各失去一个电子组成碘分子。"
+    },
+    {
+      "question": "NH₄⁺ + OH⁻ 在加热时生成 H₂O 和什么气体？",
+      "options": [
+        "NH₃",
+        "N₂",
+        "H₂",
+        "NO"
+      ],
+      "answerIndex": 0,
+      "explanation": "按氮和氢守恒，另一产物是氨。"
+    },
+    {
+      "question": "C₂H₅OH + aO₂ → 2CO₂ + 3H₂O 中 a 是多少？",
+      "options": [
+        "2",
+        "4",
+        "5",
+        "3"
+      ],
+      "answerIndex": 3,
+      "explanation": "产物含七个氧，乙醇提供一个，另需三个氧分子。"
+    },
+    {
+      "question": "CH₂=CH₂ + H₂ 在催化剂下完全加成的产物为？",
+      "options": [
+        "C₂H₂",
+        "CH₄",
+        "C₂H₆",
+        "C₂H₅OH"
+      ],
+      "answerIndex": 2,
+      "explanation": "双键变为单键，两个碳各增加一个氢。"
+    },
+    {
+      "question": "CH₃COOH + C₂H₅OH ⇌ X + H₂O，X 为？",
+      "options": [
+        "CH₃CHO",
+        "CH₃COOC₂H₅",
+        "C₂H₅OC₂H₅",
+        "CH₃COOCH₃"
+      ],
+      "answerIndex": 1,
+      "explanation": "乙酸与乙醇酯化生成乙酸乙酯。"
+    },
+    {
+      "question": "C₃H₈ + 5O₂ → 3CO₂ + aH₂O，a 为多少？",
+      "options": [
+        "4",
+        "2",
+        "3",
+        "5"
+      ],
+      "answerIndex": 0,
+      "explanation": "八个氢原子组成四个水分子。"
+    },
+    {
+      "question": "2CH₃CH₂OH + O₂ → 2CH₃CHO + aH₂O，a 为多少？",
+      "options": [
+        "1",
+        "3",
+        "4",
+        "2"
+      ],
+      "answerIndex": 3,
+      "explanation": "两分子乙醇共脱去四个氢，生成两分子水。"
+    }
+  ],
+  "seniorGeneralChemistry": [
+    {
+      "question": "恒温压缩平衡体系 N₂ + 3H₂ ⇌ 2NH₃，各物质均为气体，平衡向何处移动？",
+      "options": [
+        "分解氨方向",
+        "不移动",
+        "生成氨方向",
+        "取决于催化剂"
+      ],
+      "answerIndex": 2,
+      "explanation": "加压有利于气体总物质的量减小的方向。"
+    },
+    {
+      "question": "升高温度时，放热反应的平衡常数如何变化？",
+      "options": [
+        "增大",
+        "减小",
+        "恒为零",
+        "不变"
+      ],
+      "answerIndex": 1,
+      "explanation": "升温使平衡向吸热的逆反应方向移动。"
+    },
+    {
+      "question": "恒温下给可逆反应加入催化剂，会改变哪一项？",
+      "options": [
+        "达到平衡的时间",
+        "平衡常数",
+        "反应焓变",
+        "平衡转化率"
+      ],
+      "answerIndex": 0,
+      "explanation": "催化剂同时加快正逆反应。"
+    },
+    {
+      "question": "对 H₂(g) + I₂(g) ⇌ 2HI(g)，浓度平衡常数表达式为？",
+      "options": [
+        "[H₂][I₂]/[HI]²",
+        "[HI]/([H₂][I₂])",
+        "2[HI]/[H₂]",
+        "[HI]²/([H₂][I₂])"
+      ],
+      "answerIndex": 3,
+      "explanation": "浓度的指数取各物质的化学计量数。"
+    },
+    {
+      "question": "在给定温度下，反应商 Q 小于平衡常数 K，反应净方向如何？",
+      "options": [
+        "逆向",
+        "已达平衡",
+        "正向",
+        "必然停止"
+      ],
+      "answerIndex": 2,
+      "explanation": "正向反应使 Q 增大并趋近 K。"
+    },
+    {
+      "question": "锌铜原电池中锌作负极，负极发生什么变化？",
+      "options": [
+        "Zn²⁺ 得电子",
+        "Zn 失电子",
+        "Cu 失电子",
+        "Cu²⁺ 得电子"
+      ],
+      "answerIndex": 1,
+      "explanation": "负极发生氧化，锌溶解。"
+    },
+    {
+      "question": "电解池中阴极发生哪类反应？",
+      "options": [
+        "还原",
+        "氧化",
+        "中和",
+        "酯化"
+      ],
+      "answerIndex": 0,
+      "explanation": "阴极上的粒子接受电子。"
+    },
+    {
+      "question": "铜离子 Cu²⁺ 完全还原为 0.50 mol 铜，需要多少 mol 电子？",
+      "options": [
+        "0.25",
+        "0.50",
+        "2.00",
+        "1.00"
+      ],
+      "answerIndex": 3,
+      "explanation": "每个二价铜离子接受两个电子。"
+    },
+    {
+      "question": "锌铜原电池放电时，外电路电子流向为？",
+      "options": [
+        "铜极到锌极",
+        "盐桥到锌极",
+        "锌极到铜极",
+        "溶液到盐桥"
+      ],
+      "answerIndex": 2,
+      "explanation": "电子经外导线从负极流向正极。"
+    },
+    {
+      "question": "原电池盐桥中阴离子通常向哪个半池迁移以抵消 Zn²⁺ 积累？",
+      "options": [
+        "铜正极半池",
+        "锌负极半池",
+        "两个半池均不进入",
+        "外电路"
+      ],
+      "answerIndex": 1,
+      "explanation": "阴离子补偿锌氧化带来的正电荷。"
+    },
+    {
+      "question": "甲烷分子的空间构型是？",
+      "options": [
+        "正四面体",
+        "平面正方形",
+        "三角锥",
+        "直线形"
+      ],
+      "answerIndex": 0,
+      "explanation": "碳原子周围四对成键电子等效排列。"
+    },
+    {
+      "question": "基态氮原子的 2p 轨道上有几个未成对电子？",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "answerIndex": 3,
+      "explanation": "2p³ 按洪特规则在三个轨道各占一个电子。"
+    },
+    {
+      "question": "CO₂ 中心碳原子的杂化方式为？",
+      "options": [
+        "sp²",
+        "sp³",
+        "sp",
+        "不杂化"
+      ],
+      "answerIndex": 2,
+      "explanation": "两个电子域呈直线排列。"
+    },
+    {
+      "question": "下列分子中哪一种为极性分子？",
+      "options": [
+        "CO₂",
+        "H₂O",
+        "CH₄",
+        "BF₃"
+      ],
+      "answerIndex": 1,
+      "explanation": "水分子为折线形，两个键偶极不能抵消。"
+    },
+    {
+      "question": "一个氮气分子中的三键由哪些键组成？",
+      "options": [
+        "一个 σ 键和两个 π 键",
+        "两个 σ 键和一个 π 键",
+        "三个 σ 键",
+        "三个 π 键"
+      ],
+      "answerIndex": 0,
+      "explanation": "头碰头形成一个 σ 键，两组侧向重叠形成两个 π 键。"
+    }
+  ],
+  "seniorChemicalEquations": [
+    {
+      "question": "酸性溶液中 MnO₄⁻ + 8H⁺ + ae⁻ → Mn²⁺ + 4H₂O，a 为？",
+      "options": [
+        "3",
+        "4",
+        "7",
+        "5"
+      ],
+      "answerIndex": 3,
+      "explanation": "锰从 +7 价降至 +2 价。"
+    },
+    {
+      "question": "Cr₂O₇²⁻ + 14H⁺ + ae⁻ → 2Cr³⁺ + 7H₂O，a 为？",
+      "options": [
+        "2",
+        "3",
+        "6",
+        "7"
+      ],
+      "answerIndex": 2,
+      "explanation": "每个铬降低三价，共接受六个电子。"
+    },
+    {
+      "question": "酸性条件下 1 mol MnO₄⁻ 还原为 Mn²⁺ 时可将多少 mol Fe²⁺ 氧化为 Fe³⁺？",
+      "options": [
+        "2",
+        "5",
+        "3",
+        "8"
+      ],
+      "answerIndex": 1,
+      "explanation": "铁每摩尔给出一摩尔电子，锰共需五摩尔电子。"
+    },
+    {
+      "question": "2MnO₄⁻ + aC₂O₄²⁻ + 16H⁺ → 2Mn²⁺ + 10CO₂ + 8H₂O，a 为？",
+      "options": [
+        "5",
+        "2",
+        "4",
+        "10"
+      ],
+      "answerIndex": 0,
+      "explanation": "十个碳原子来自五个草酸根。"
+    },
+    {
+      "question": "Cr₂O₇²⁻ + 6I⁻ + 14H⁺ → 2Cr³⁺ + aI₂ + 7H₂O，a 为？",
+      "options": [
+        "2",
+        "6",
+        "7",
+        "3"
+      ],
+      "answerIndex": 3,
+      "explanation": "六个碘离子氧化为三个碘分子。"
+    },
+    {
+      "question": "IO₃⁻ + aI⁻ + 6H⁺ → 3I₂ + 3H₂O，a 为？",
+      "options": [
+        "2",
+        "3",
+        "5",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "一个碘酸根和五个碘离子共提供六个碘原子。"
+    },
+    {
+      "question": "I₂ + 2S₂O₃²⁻ → 2I⁻ + X，X 为？",
+      "options": [
+        "SO₄²⁻",
+        "S₄O₆²⁻",
+        "S₂O₈²⁻",
+        "SO₃²⁻"
+      ],
+      "answerIndex": 1,
+      "explanation": "两个硫代硫酸根合成一个四硫代硫酸根，放出两个电子。"
+    },
+    {
+      "question": "2H₂O + 2e⁻ → H₂ + aOH⁻ 中 a 为？",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "4"
+      ],
+      "answerIndex": 0,
+      "explanation": "左侧两个负电荷，右侧需两个氢氧根。"
+    },
+    {
+      "question": "碱性燃料电池中 O₂ + 2H₂O + ae⁻ → 4OH⁻，a 为？",
+      "options": [
+        "1",
+        "2",
+        "8",
+        "4"
+      ],
+      "answerIndex": 3,
+      "explanation": "氧分子接受四个电子生成氢氧根。"
+    },
+    {
+      "question": "C₆H₁₂O₆ + aO₂ → 6CO₂ + 6H₂O，a 为？",
+      "options": [
+        "3",
+        "9",
+        "6",
+        "12"
+      ],
+      "answerIndex": 2,
+      "explanation": "产物含十八个氧，葡萄糖已提供六个氧。"
+    },
+    {
+      "question": "葡萄糖酒精发酵 C₆H₁₂O₆ → aC₂H₅OH + 2CO₂，a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "六个碳中四个进入两分子乙醇。"
+    },
+    {
+      "question": "2C₄H₁₀ + aO₂ → 8CO₂ + 10H₂O，a 为？",
+      "options": [
+        "13",
+        "9",
+        "10",
+        "16"
+      ],
+      "answerIndex": 0,
+      "explanation": "产物有二十六个氧原子。"
+    },
+    {
+      "question": "1 mol 乙二醇与足量乙酸完全酯化为二酯，生成多少 mol 水？",
+      "options": [
+        "1",
+        "3",
+        "4",
+        "2"
+      ],
+      "answerIndex": 3,
+      "explanation": "两个羟基分别酯化，各生成一分子水。"
+    },
+    {
+      "question": "CH₃COOC₂H₅ + NaOH → CH₃COONa + X，X 为？",
+      "options": [
+        "CH₃OH",
+        "C₂H₄",
+        "C₂H₅OH",
+        "CH₃CHO"
+      ],
+      "answerIndex": 2,
+      "explanation": "乙酸乙酯碱性水解生成乙酸钠和乙醇。"
+    },
+    {
+      "question": "2C₃H₅(OH)₃ + aO₂ → 6CO₂ + 8H₂O，a 为？",
+      "options": [
+        "4",
+        "7",
+        "6",
+        "10"
+      ],
+      "answerIndex": 1,
+      "explanation": "产物共二十个氧原子，甘油中已有六个，需七分子氧气。"
+    }
   ]
 }

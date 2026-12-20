@@ -275,7 +275,7 @@ public class PlayerService {
 
     private Map<String, Integer> elixirUsage(long playerId) {
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (String code : List.of("elixir_perm_hp", "elixir_perm_mp", "elixir_perm_atk", "elixir_perm_def", "elixir_perm_spd"))
+        for (String code : List.of("elixir_perm_hp", "elixir_perm_mp", "elixir_perm_atk", "elixir_perm_def", "elixir_perm_spd", "elixir_chaos_all_stat"))
             counts.put(code, 0);
         jdbc.query("SELECT item_code, used_count FROM player_elixir_usage WHERE player_id=?",
                 rs -> { counts.put(rs.getString("item_code"), rs.getInt("used_count")); }, playerId);

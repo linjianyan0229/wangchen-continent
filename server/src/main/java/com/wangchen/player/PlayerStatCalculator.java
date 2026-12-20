@@ -36,10 +36,14 @@ public class PlayerStatCalculator {
             JsonNode config = configuration.require("items", item.get("code"));
             if (!"EQUIP".equals(config.path("category").asText()))
                 throw new IllegalStateException("Invalid equipped item category");
-            for (String field : FIELDS) add(values, field, config.path("baseStats").path(field).asLong(0));
             JsonNode extra;
             try { extra = json.readTree(item.get("extra")); }
             catch (java.io.IOException e) { throw new IllegalStateException("Invalid equipment metadata", e); }
+            int enhanceLevel = extraLevel(extra);
+            for (String field : FIELDS) {
+                long baseValue = config.path("baseStats").path(field).asLong(0);
+                add(values, field, enhancedBase(baseValue, enhanceLevel));
+            }
             for (JsonNode affix : extra.path("affixes")) {
                 String field = affix.path("stat").asText();
                 if (!FIELDS.contains(field) || !affix.path("value").isIntegralNumber()
@@ -67,6 +71,17 @@ public class PlayerStatCalculator {
             return new Stats(Math.toIntExact(values.get("maxHp")), Math.toIntExact(values.get("maxMp")),
                     Math.toIntExact(values.get("atk")), Math.toIntExact(values.get("def")), Math.toIntExact(values.get("spd")));
         } catch (ArithmeticException e) { throw new BusinessException(409, "角色属性超出上限"); }
+    }
+
+    public static long enhancedBase(long base, int level) {
+        if (base <= 0 || level <= 0) return base;
+        return Math.addExact(base, Math.max(level, Math.round(base * level * 0.08d)));
+    }
+
+    private static int extraLevel(JsonNode node) {
+        int level = node.path("enhanceLevel").asInt(0);
+        if (level < 0 || level > 9) throw new IllegalStateException("Invalid equipment enhance level");
+        return level;
     }
 
     /** Caller holds player lock within a transaction; only breakthrough restores vitals. */

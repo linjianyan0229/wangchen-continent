@@ -68,7 +68,7 @@ class GameDataRegistryTest {
         assertThat((JsonNode) bundle.get("events")).hasSize(64);
         assertThat((JsonNode) bundle.get("npcs")).hasSize(6);
         assertThat(((JsonNode) bundle.get("storyLines")).at("/0/chapters")).hasSize(3);
-        assertThat((JsonNode) bundle.get("items")).hasSize(62);
+        assertThat((JsonNode) bundle.get("items")).hasSize(65);
         for (String code : java.util.List.of("mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
                 "equip_azure_jade", "equip_ember_orb", "equip_sword_box")) {
             assertThat(registry.require("items", code).path("icon").asText()).isEqualTo("icon_" + code + ".png");

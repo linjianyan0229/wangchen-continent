@@ -244,6 +244,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forge/enhance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enhance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forge/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forge/reforge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reforge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forge/reforge/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/game-data/bundle": {
         parameters: {
             query?: never;
@@ -996,6 +1060,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sects/me/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/shop/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["purchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sects/me/upgrade-vein": {
         parameters: {
             query?: never;
@@ -1006,6 +1102,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["upgradeVein"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/weekly-boss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["weeklyBoss"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sects/me/weekly-boss/attack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["strike"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1415,6 +1543,7 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
             questions?: components["schemas"]["AlchemyQuestion"][];
+            targetRank?: string;
         };
         AlchemyQuestion: {
             category?: string;
@@ -1426,16 +1555,20 @@ export interface components {
             /** Format: int32 */
             critPercent?: number;
             /** Format: int32 */
+            effectiveCritPercent?: number;
+            /** Format: int32 */
             effectiveSuccessPercent?: number;
             materials?: components["schemas"]["AlchemyMaterial"][];
             name?: string;
             outputItemCode?: string;
+            requiredAlchemyRank?: string;
             /** Format: int32 */
             requiredRealmOrder?: number;
             /** Format: int32 */
             spiritStones?: number;
             /** Format: int32 */
             successPercent?: number;
+            unlocked?: boolean;
         };
         AlchemyStatus: {
             /** Format: int64 */
@@ -1443,8 +1576,17 @@ export interface components {
             alchemyRank?: string;
             /** Format: date-time */
             cooldownUntil?: string;
+            /** Format: int32 */
+            critBonus?: number;
             /** Format: date-time */
             expiresAt?: string;
+            /** Format: int32 */
+            feeDiscount?: number;
+            nextRank?: string;
+            /** Format: int32 */
+            requiredRealmOrder?: number;
+            /** Format: int32 */
+            successBonus?: number;
         };
         AlchemySubmission: {
             answers?: number[];
@@ -1479,6 +1621,18 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["FallenRanking"];
+            message?: string;
+        };
+        ApiResponseForgeInfo: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["ForgeInfo"];
+            message?: string;
+        };
+        ApiResponseForgeResult: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["ForgeResult"];
             message?: string;
         };
         ApiResponseIdleResult: {
@@ -1585,6 +1739,12 @@ export interface components {
             data?: components["schemas"]["SectPage"];
             message?: string;
         };
+        ApiResponseSectShop: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["SectShop"];
+            message?: string;
+        };
         ApiResponseSnapshot: {
             /** Format: int32 */
             code?: number;
@@ -1607,6 +1767,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: unknown;
+            message?: string;
+        };
+        ApiResponseWeeklyBoss: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["WeeklyBoss"];
             message?: string;
         };
         Attachments: {
@@ -1632,6 +1798,16 @@ export interface components {
             weakness?: number;
             /** Format: int32 */
             weakUntil?: number;
+        };
+        BossRound: {
+            /** Format: int32 */
+            absorbed?: number;
+            action?: string;
+            critical?: boolean;
+            /** Format: int32 */
+            damage?: number;
+            /** Format: int32 */
+            round?: number;
         };
         Buff: {
             /** Format: double */
@@ -1708,10 +1884,20 @@ export interface components {
             password?: string;
             username?: string;
         };
+        DamageRank: {
+            /** Format: int64 */
+            damage?: number;
+            daoName?: string;
+            /** Format: int64 */
+            playerId?: number;
+        };
         Drop: {
             itemCode?: string;
             /** Format: int32 */
             quantity?: number;
+        };
+        ExamStartRequest: {
+            targetRank?: string;
         };
         FallenEntry: {
             avatarCode?: string;
@@ -1747,6 +1933,90 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        ForgeAffix: {
+            code?: string;
+            name?: string;
+            stat?: string;
+            /** Format: int32 */
+            value?: number;
+        };
+        ForgeConfirm: {
+            accept?: boolean;
+            /** Format: int64 */
+            itemId?: number;
+        };
+        ForgeCost: {
+            materials?: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            spiritStones?: number;
+        };
+        ForgeInfo: {
+            items?: components["schemas"]["ForgeItem"][];
+            materials?: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            spiritStones?: number;
+        };
+        ForgeItem: {
+            affixes?: components["schemas"]["ForgeAffix"][];
+            /** Format: int32 */
+            enhanceBlessing?: number;
+            /** Format: int32 */
+            enhanceLevel?: number;
+            itemCode?: string;
+            /** Format: int64 */
+            itemId?: number;
+            lockedReforge?: components["schemas"]["ForgeCost"];
+            name?: string;
+            next?: components["schemas"]["ForgePreview"];
+            pendingAffixes?: components["schemas"]["ForgeAffix"][];
+            rarity?: string;
+            reforge?: components["schemas"]["ForgeCost"];
+            stats?: {
+                [key: string]: number;
+            };
+            status?: string;
+        };
+        ForgePreview: {
+            /** Format: int32 */
+            blessingGain?: number;
+            cost?: components["schemas"]["ForgeCost"];
+            stats?: {
+                [key: string]: number;
+            };
+            /** Format: int32 */
+            successRate?: number;
+            /** Format: int32 */
+            targetLevel?: number;
+            unlockSlot?: boolean;
+        };
+        ForgeRequest: {
+            /** Format: int64 */
+            itemId?: number;
+        };
+        ForgeResult: {
+            affixes?: components["schemas"]["ForgeAffix"][];
+            beforeAffixes?: components["schemas"]["ForgeAffix"][];
+            /** Format: int32 */
+            enhanceBlessing?: number;
+            /** Format: int32 */
+            enhanceLevel?: number;
+            /** Format: int64 */
+            itemId?: number;
+            message?: string;
+            pendingAffixes?: components["schemas"]["ForgeAffix"][];
+            /** Format: int64 */
+            spiritStones?: number;
+            stats?: {
+                [key: string]: number;
+            };
+            success?: boolean;
+            /** Format: int32 */
+            successRate?: number;
+        };
         GameBundle: {
             bosses?: {
                 [key: string]: unknown;
@@ -1781,6 +2051,19 @@ export interface components {
             playerId?: number;
             sectName?: string;
             sectTitle?: string;
+        };
+        Goods: {
+            code?: string;
+            /** Format: int32 */
+            contributionCost?: number;
+            itemCode?: string;
+            name?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int32 */
+            requiredVein?: number;
+            /** Format: int32 */
+            weeklyLimit?: number;
         };
         IdleResult: {
             /** Format: int64 */
@@ -2023,6 +2306,12 @@ export interface components {
         Ready: {
             ready?: boolean;
         };
+        ReforgeRequest: {
+            /** Format: int64 */
+            itemId?: number;
+            /** Format: int32 */
+            lockIndex?: number;
+        };
         Reply: {
             accept?: boolean;
         };
@@ -2096,6 +2385,8 @@ export interface components {
             funds?: number;
             /** Format: date */
             lastCheckinDate?: string;
+            /** Format: int64 */
+            lifetimeContribution?: number;
             members?: components["schemas"]["SectMember"][];
             notice?: string;
             pendingSectIds?: number[];
@@ -2116,6 +2407,8 @@ export interface components {
             /** Format: date-time */
             joinedAt?: string;
             /** Format: int64 */
+            lifetimeContribution?: number;
+            /** Format: int64 */
             playerId?: number;
             realmCode?: string;
             /** Format: int32 */
@@ -2131,6 +2424,9 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
+        SectPurchase: {
+            goodsCode?: string;
+        };
         SectReview: {
             approve?: boolean;
         };
@@ -2141,6 +2437,17 @@ export interface components {
             joinMode?: string;
             name?: string;
             notice?: string;
+        };
+        SectShop: {
+            /** Format: int64 */
+            contribution?: number;
+            goods?: components["schemas"]["Goods"][];
+            purchased?: {
+                [key: string]: number;
+            };
+            /** Format: date-time */
+            resetsAt?: string;
+            weekKey?: string;
         };
         SectSummary: {
             /** Format: int32 */
@@ -2284,6 +2591,31 @@ export interface components {
             tributeCount?: number;
             tributedToday?: boolean;
         };
+        WeeklyBoss: {
+            /** Format: int32 */
+            atk?: number;
+            /** Format: int32 */
+            attemptsLeft?: number;
+            battleLog?: components["schemas"]["BossRound"][];
+            bossCode?: string;
+            /** Format: int32 */
+            currentHp?: number;
+            /** Format: int32 */
+            def?: number;
+            /** Format: int32 */
+            exp?: number;
+            /** Format: int32 */
+            lastDamage?: number;
+            /** Format: int32 */
+            maxHp?: number;
+            name?: string;
+            ranking?: components["schemas"]["DamageRank"][];
+            /** Format: date-time */
+            resetsAt?: string;
+            /** Format: int32 */
+            spiritStones?: number;
+            weekKey?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2324,7 +2656,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExamStartRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -2621,6 +2957,98 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    enhance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseForgeResult"];
+                };
+            };
+        };
+    };
+    info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseForgeInfo"];
+                };
+            };
+        };
+    };
+    reforge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReforgeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseForgeResult"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgeConfirm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseForgeResult"];
                 };
             };
         };
@@ -3739,6 +4167,50 @@ export interface operations {
             };
         };
     };
+    shop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectShop"];
+                };
+            };
+        };
+    };
+    purchase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectPurchase"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSectShop"];
+                };
+            };
+        };
+    };
     upgradeVein: {
         parameters: {
             query?: never;
@@ -3755,6 +4227,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseSectMe"];
+                };
+            };
+        };
+    };
+    weeklyBoss: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseWeeklyBoss"];
+                };
+            };
+        };
+    };
+    strike: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseWeeklyBoss"];
                 };
             };
         };

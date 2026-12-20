@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AlchemyService {
     public record AlchemyRecipe(String code, String name, String outputItemCode, int requiredRealmOrder,
                                 int spiritStones, int successPercent, int effectiveSuccessPercent,
-                                int critPercent, List<AlchemyMaterial> materials) {}
+                                int critPercent, int effectiveCritPercent, String requiredAlchemyRank, boolean unlocked, List<AlchemyMaterial> materials) {}
     public record AlchemyBrewResult(String recipeCode, boolean success, boolean critical, String outputItemCode,
                                     int quantity, int effectiveSuccessPercent, long spiritStones, long exp) {}
     private final JdbcTemplate jdbc;
@@ -43,23 +43,26 @@ public class AlchemyService {
     }
 
     public List<AlchemyRecipe> recipes() {
-        int vein = SectSupport.vein(jdbc, access.lockCurrent().getId());
-        return catalog.recipes().stream().map(r -> new AlchemyRecipe(r.code(), r.name(), r.outputItemCode(),
-                r.requiredRealmOrder(), r.spiritStones(), r.successPercent(), chance(r, vein),
-                r.critPercent(), r.materials())).toList();
+        var player = access.lockCurrent();
+        int vein = SectSupport.vein(jdbc, player.getId());
+        var rank = AlchemyRank.valueOf(player.getAlchemyRank());
+        return catalog.recipes().stream().map(r -> preview(r, vein, rank)).toList();
     }
 
-    private static int chance(Recipe recipe, int vein) {
-        return Math.min(98, recipe.successPercent() + vein * 2);
+    static AlchemyRecipe preview(Recipe r, int vein, AlchemyRank rank) {
+        return new AlchemyRecipe(r.code(), r.name(), r.outputItemCode(), r.requiredRealmOrder(),
+                rank.fee(r.spiritStones()), r.successPercent(), rank.chance(r.successPercent(), vein),
+                r.critPercent(), rank.critical(r.critPercent()), r.requiredAlchemyRank().name(),
+                rank.compareTo(r.requiredAlchemyRank()) >= 0, r.materials());
     }
 
     public AlchemyBrewResult brew(String recipeCode) {
         var player = access.lockCurrent();
         long playerId = player.getId();
-        String rank = jdbc.queryForObject("SELECT alchemy_rank FROM players WHERE id=?", String.class, playerId);
-        if (!AlchemyExamService.RANK.equals(rank)) throw new BusinessException(403, "请先通过初级炼丹师考核");
+        var rank = AlchemyRank.valueOf(player.getAlchemyRank());
         access.requireNoBattle(player);
-        Recipe recipe = catalog.recipe(recipeCode);
+        var recipe = preview(catalog.recipe(recipeCode), SectSupport.vein(jdbc, playerId), rank);
+        if (!recipe.unlocked()) throw new BusinessException(403, "请先通过" + AlchemyRank.valueOf(recipe.requiredAlchemyRank()).title + "考核");
         if (player.getRealmOrder() < recipe.requiredRealmOrder()) throw new BusinessException(403, "境界不足，暂不能炼制此丹");
         if (player.getSpiritStones() < recipe.spiritStones()) throw new BusinessException(409, "开炉灵石不足");
         var now = time.now();
@@ -68,9 +71,9 @@ public class AlchemyService {
             consume(playerId, material, Timestamp.from(now));
             change(changes, material.itemCode(), -material.quantity());
         }
-        int percent = chance(recipe, SectSupport.vein(jdbc, playerId));
+        int percent = recipe.effectiveSuccessPercent();
         boolean success = roll.hit(percent);
-        boolean critical = success && roll.hit(recipe.critPercent());
+        boolean critical = success && roll.hit(recipe.effectiveCritPercent());
         int quantity = success ? (critical ? 2 : 1) : 0;
         int fee = success ? recipe.spiritStones() : 0;
         int expGain = success ? 0 : 5;

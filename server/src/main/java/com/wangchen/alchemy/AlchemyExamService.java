@@ -21,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class AlchemyExamService {
-    static final String RANK = "JUNIOR_ALCHEMIST";
     private static final Duration DURATION = Duration.ofMinutes(10);
     private static final Duration COOLDOWN = Duration.ofMinutes(5);
     private final JdbcTemplate jdbc;
@@ -43,9 +42,9 @@ public class AlchemyExamService {
         this.catalog = catalog;
     }
 
-    public record AlchemyStatus(String alchemyRank, Instant cooldownUntil, Long activeExamId, Instant expiresAt) {}
+    public record AlchemyStatus(String alchemyRank, Instant cooldownUntil, Long activeExamId, Instant expiresAt, String nextRank, int requiredRealmOrder, int successBonus, int critBonus, int feeDiscount) {}
     public record AlchemyQuestion(String category, String question, List<String> options) {}
-    public record AlchemyPaper(long examId, Instant expiresAt, List<AlchemyQuestion> questions) {}
+    public record AlchemyPaper(long examId, String targetRank, Instant expiresAt, List<AlchemyQuestion> questions) {}
     public record AlchemyFeedback(boolean correct, String explanation) {}
     public record AlchemyGrade(long examId, boolean passed, int generalScore, int equationScore, int totalScore,
                                String alchemyRank, Instant cooldownUntil, List<AlchemyFeedback> results) {}
@@ -69,39 +68,44 @@ public class AlchemyExamService {
             Timestamp failed = rs.getTimestamp("failed");
             Instant until = failed == null ? null : failed.toInstant().plus(COOLDOWN);
             Timestamp expires = rs.getTimestamp("expires_at");
-            return new AlchemyStatus(rs.getString("alchemy_rank"), until != null && until.isAfter(now) ? until : null,
-                    rs.getObject("id", Long.class), expires == null ? null : expires.toInstant());
+            var rank = AlchemyRank.valueOf(rs.getString("alchemy_rank"));
+            var next = rank.next();
+            return new AlchemyStatus(rank.name(), until != null && until.isAfter(now) ? until : null,
+                    rs.getObject("id", Long.class), expires == null ? null : expires.toInstant(),
+                    next == null ? null : next.name(), next == null ? 0 : next.realm, rank.success, rank.crit, rank.discount);
         }, playerId);
     }
 
-    public AlchemyPaper start() {
+    public AlchemyPaper start() { return startFor(null); }
+
+    public AlchemyPaper startFor(String requested) {
         var player = access.lockCurrent();
         access.requireNoBattle(player);
         Instant now = time.now();
         var status = status(player.getId(), now);
-        if (RANK.equals(status.alchemyRank())) throw new BusinessException(409, "已取得初级炼丹师资质");
+        var target = AlchemyRank.valueOf(status.alchemyRank()).exam(requested, player.getRealmOrder());
         if (status.cooldownUntil() != null) throw new BusinessException(409, "考核冷却中，请稍后重试");
         if (status.activeExamId() != null) {
-            String snapshot = jdbc.queryForObject("SELECT questions_snapshot FROM alchemy_exams WHERE id=? AND player_id=?",
-                    String.class, status.activeExamId(), player.getId());
-            return paper(status.activeExamId(), status.expiresAt(), read(snapshot));
+            String snapshot = jdbc.queryForObject("SELECT questions_snapshot FROM alchemy_exams WHERE id=? AND player_id=? AND target_rank=?",
+                    String.class, status.activeExamId(), player.getId(), target.name());
+            return paper(status.activeExamId(), target.name(), status.expiresAt(), read(snapshot));
         }
-        var questions = catalog.draw();
+        var questions = catalog.draw(target);
         Instant expires = now.plus(DURATION).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         long id = jdbc.queryForObject("""
-                INSERT INTO alchemy_exams(player_id,questions_snapshot,expires_at,created_at)
-                VALUES (?,CAST(? AS jsonb),?,?) RETURNING id
-                """, Long.class, player.getId(), json.valueToTree(questions).toString(), Timestamp.from(expires), Timestamp.from(now));
-        return paper(id, expires, questions);
+                INSERT INTO alchemy_exams(player_id,target_rank,questions_snapshot,expires_at,created_at)
+                VALUES (?,?,CAST(? AS jsonb),?,?) RETURNING id
+                """, Long.class, player.getId(), target.name(), json.valueToTree(questions).toString(), Timestamp.from(expires), Timestamp.from(now));
+        return paper(id, target.name(), expires, questions);
     }
 
-    private static AlchemyPaper paper(long id, Instant expires, List<Question> rows) {
+    private static AlchemyPaper paper(long id, String rank, Instant expires, List<Question> rows) {
         List<AlchemyQuestion> questions = new ArrayList<>(10);
         for (int i = 0; i < rows.size(); i++) {
             Question q = rows.get(i);
             questions.add(new AlchemyQuestion(i < 5 ? "generalChemistry" : "chemicalEquations", q.question(), q.options()));
         }
-        return new AlchemyPaper(id, expires, questions);
+        return new AlchemyPaper(id, rank, expires, questions);
     }
 
     private List<Question> read(String snapshot) {
@@ -114,7 +118,7 @@ public class AlchemyExamService {
         }
     }
 
-    private record Exam(String status, Instant expiresAt, String snapshot) {}
+    private record Exam(String rank, String status, Instant expiresAt, String snapshot) {}
     private static final class Expired extends BusinessException {
         Expired() { super(409, "试卷已超时，请重新开考"); }
     }
@@ -127,9 +131,9 @@ public class AlchemyExamService {
             throw new BusinessException(400, "请按顺序提交十个 0 至 3 的选项下标");
         var player = access.lockCurrent();
         var rows = jdbc.query("""
-                SELECT status, expires_at, questions_snapshot FROM alchemy_exams
+                SELECT target_rank, status, expires_at, questions_snapshot FROM alchemy_exams
                 WHERE id=? AND player_id=? FOR UPDATE
-                """, (rs, row) -> new Exam(rs.getString("status"), rs.getTimestamp("expires_at").toInstant(),
+                """, (rs, row) -> new Exam(rs.getString("target_rank"), rs.getString("status"), rs.getTimestamp("expires_at").toInstant(),
                 rs.getString("questions_snapshot")), examId, player.getId());
         if (rows.isEmpty()) throw new BusinessException(404, "试卷不存在");
         Exam exam = rows.getFirst();
@@ -157,16 +161,16 @@ public class AlchemyExamService {
                 UPDATE alchemy_exams SET status=?, general_score=?, equation_score=?, total_score=?, submitted_at=?
                 WHERE id=?
                 """, passed ? "PASSED" : "FAILED", general, equations, total, Timestamp.from(now), examId);
-        if (passed) certify(player);
-        return new AlchemyGrade(examId, passed, general, equations, total, passed ? RANK : "NONE",
+        if (passed) certify(player, AlchemyRank.valueOf(player.getAlchemyRank()).exam(exam.rank(), player.getRealmOrder()));
+        return new AlchemyGrade(examId, passed, general, equations, total, passed ? exam.rank() : player.getAlchemyRank(),
                 passed ? null : now.plus(COOLDOWN), List.copyOf(feedback));
     }
 
-    private void certify(PlayerEntity player) {
-        int changed = jdbc.update("UPDATE players SET alchemy_rank=? WHERE id=? AND alchemy_rank='NONE'", RANK, player.getId());
-        if (changed != 1) throw new BusinessException(409, "已取得初级炼丹师资质");
+    private void certify(PlayerEntity player, AlchemyRank rank) {
+        int changed = jdbc.update("UPDATE players SET alchemy_rank=? WHERE id=? AND alchemy_rank=?", rank.name(), player.getId(), player.getAlchemyRank());
+        if (changed != 1) throw new BusinessException(409, "炼丹师阶位已变化");
         sects.sync(player.getId());
-        String message = "【丹道初成】道友【" + player.getDaoName() + "】格物致知，通过炼丹师考核，获授「初级炼丹师」身份！";
+        String message = "【丹道初成】道友【" + player.getDaoName() + "】格物致知，通过炼丹师考核，获授「" + rank.title + "」身份！";
         system.announce(message);
         for (long sectId : jdbc.queryForList("SELECT sect_id FROM sect_members WHERE player_id=?", Long.class, player.getId())) {
             sects.announce(sectId, message);

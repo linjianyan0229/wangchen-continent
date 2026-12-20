@@ -4,6 +4,8 @@ import { api } from '../api'
 import type { ApiSchema } from '../api/contracts'
 import PixelModal from './pixel/PixelModal.vue'
 import PixelButton from './pixel/PixelButton.vue'
+import { alchemist } from '../utils/sectIdentity'
+const props = defineProps<{ targetRank: string }>()
 const emit = defineEmits<{ close: [] }>()
 const paper = ref<Required<ApiSchema<'AlchemyPaper'>>>()
 const grade = ref<ApiSchema<'AlchemyGrade'>>()
@@ -21,7 +23,7 @@ let timer: ReturnType<typeof setInterval>
 onMounted(async () => {
   timer = setInterval(() => { now.value = Date.now() }, 500)
   try {
-    paper.value = await api('/alchemy/exam/start', {})
+    paper.value = await api('/alchemy/exam/start', { targetRank: props.targetRank })
     now.value = Date.now()
   } catch (e) { error.value = (e as Error).message }
   finally { busy.value = false }
@@ -39,10 +41,10 @@ async function submit() {
 </script>
 
 <template>
-  <PixelModal title="初级炼丹师考核" :dismissible="!busy" @close="emit('close')">
+  <PixelModal :title="alchemist(targetRank)?.title + '考核'" :dismissible="!busy" @close="emit('close')">
     <template v-if="grade">
-      <h3>{{ grade.passed ? '考核通过 · 初级炼丹师' : '尚未通过 · 五分钟后可重考' }}</h3>
-      <p>总分 {{ grade.totalScore }}/10　基础 {{ grade.generalScore }}/5　方程式 {{ grade.equationScore }}/5</p>
+      <h3>{{ grade.passed ? '考核通过 · ' + alchemist(grade.alchemyRank)?.title : '尚未通过 · 五分钟后可重考' }}</h3>
+      <p>总分 {{ (grade.totalScore ?? 0) * 10 }}/100　基础 {{ grade.generalScore }}/5　方程式 {{ grade.equationScore }}/5</p>
       <ol v-if="!grade.passed" class="review">
         <li v-for="(result, i) in grade.results" :key="i" :class="{ missed: !result.correct }">
           <strong>{{ result.correct ? '✓' : '✗' }} {{ paper?.questions[i]?.question }}</strong>
@@ -56,7 +58,7 @@ async function submit() {
       <nav aria-label="考题进度"><button v-for="(choice, i) in answers" :key="i" :aria-current="active === i ? 'step' : undefined" :class="{ answered: choice >= 0 }" @click="active = i">{{ i + 1 }}</button></nav>
       <strong>{{ question.question }}</strong>
       <div class="choices"><button v-for="(option, i) in question.options" :key="i" :disabled="busy" :aria-pressed="answers[active] === i" @click="answers[active] = i">{{ 'ABCD'[i] }}. {{ option }}</button></div>
-      <small>两类各答对至少 3 题，总分达 8 分通过。关闭后计时继续。</small>
+      <small>两类各答对至少 3 题，每题 10 分，总分达 80 分通过。关闭后计时继续。</small>
       <div class="dialog-actions">
         <PixelButton :disabled="!active || busy" @click="active--">上一题</PixelButton>
         <PixelButton v-if="active < 9" @click="active++">下一题</PixelButton>

@@ -22,7 +22,7 @@ export type TributeResult = Required<ApiSchema<'TributeResult'>>
 interface RegionEvent { regionCode: string; monsterCode?: string; choices?: Choice[]; rewards?: Choice['rewards'] }
 interface Monster { code: string; drops: { itemCode: string }[] }
 export interface Bundle { bosses: import('./types/raid').BossData[]; versionHash: string; npcs: NpcProfile[]; storyLines: StoryLine[]; events: RegionEvent[]; monsters: Monster[]; realms: Realm[]; regions: Region[]; items: ItemData[]; skills: SkillData[] }
-export interface OwnedItem { id: number; itemCode: string; category: string; quantity: number; status: string; equipSlot: string | null; extraData?: { affixes?: ItemAffix[] } }
+export interface OwnedItem { id: number; itemCode: string; category: string; quantity: number; status: string; equipSlot: string | null; extraData?: { affixes?: ItemAffix[]; enhanceLevel?: number; enhanceBlessing?: number; pendingAffixes?: ItemAffix[] | null } }
 export interface OwnedSkill { id: number; skillCode: string; level: number; proficiency: number; isMainCultivation: boolean; combatSlot: number | null }
 type PlayerIdleFields = Pick<IdleResult, 'exp' | 'spiritStones' | 'stamina' | 'maxStamina' | 'staminaUpdatedAt' | 'idleRegionCode' | 'idleSettledAt'>
   & Partial<Pick<IdleResult, 'idleExpPerSec' | 'idleStonesPerSec' | 'maxOfflineSeconds'>>

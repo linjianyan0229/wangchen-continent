@@ -5,7 +5,9 @@ import { useGameDataStore, usePlayerStore } from '../stores/game'
 import PixelPanel from './pixel/PixelPanel.vue'
 import PixelModal from './pixel/PixelModal.vue'
 import PixelSceneMedia from './pixel/PixelSceneMedia.vue'
-import { amount, stamp, usePanel, type Row } from './social/panel'
+import { alchemist } from '../utils/sectIdentity'
+import Treasure from './social/Treasure.vue'
+import { amount, remaining, stamp, usePanel, type Row } from './social/panel'
 import './social/panels.css'
 
 type Sect = Omit<Row<'SectSummary'>, 'nextUpgradeCost'> & { nextUpgradeCost: number | null }
@@ -21,7 +23,12 @@ const player = usePlayerStore(), data = useGameDataStore()
 const me = ref<Me>(), directory = ref<Directory>(), page = ref(1)
 const dialog = shallowRef<Dialog>()
 const name = ref(''), joinMode = ref('APPROVAL'), announcement = ref(''), message = ref('')
-const sectTab = ref<'overview' | 'members' | 'applications'>('overview'), announcementOpen = ref(false)
+type Tab = 'overview' | 'members' | 'shop' | 'boss'
+type Goods = Row<'Goods'>
+type Shop = Omit<Row<'SectShop'>, 'goods'> & { goods: Goods[] }
+type Boss = Omit<Row<'WeeklyBoss'>, 'ranking' | 'battleLog'> & { ranking: Row<'DamageRank'>[]; battleLog: Row<'BossRound'>[] }
+const shop = ref<Shop>(), boss = ref<Boss>(), replay = ref(0)
+const sectTab = ref<Tab>('overview'), announcementOpen = ref(false)
 const { act, busy, loading, error, notice, now, refresh } = usePanel(load, ['SECT_UPDATE', 'MAIL_NOTIFY'])
 const pending = computed(() => busy.value || loading.value)
 const home = computed(() => me.value?.sect)
@@ -52,13 +59,44 @@ async function load() {
     dialog.value = undefined
     notice.value = ''
   }
+  if (next.sect?.id !== home.value?.id) {
+    shop.value = undefined
+    boss.value = undefined
+    sectTab.value = 'overview'
+  }
   me.value = next
-  if (!next.sect || (sectTab.value === 'applications' && next.role !== 'LEADER' && next.role !== 'ELDER')) sectTab.value = 'overview'
   if (!next.sect) await list()
+  else if (sectTab.value === 'shop') shop.value = await api<Shop>('/sects/me/shop')
+  else if (sectTab.value === 'boss') boss.value = await api<Boss>('/sects/me/weekly-boss')
 }
-function selectSectTab(tab: 'overview' | 'members' | 'applications') {
-  if (tab === 'applications' && !manager.value) return
+function selectSectTab(tab: Tab) {
+  if (sectTab.value === tab) return
+  notice.value = ''
   sectTab.value = tab
+  replay.value = 0
+  void refresh()
+}
+function available(g: Goods) {
+  return g.weeklyLimit - (shop.value?.purchased[g.code] ?? 0)
+}
+function buy(g: Goods) {
+  void act(async () => {
+    shop.value = await api<Shop>('/sects/me/shop/buy', { goodsCode: g.code })
+    if (me.value) me.value.contribution = shop.value.contribution
+    notice.value = '已兑换 ' + g.name + ' ×' + g.quantity + '，请在背包查看。'
+    await player.refresh()
+  })
+}
+function attack() {
+  void act(async () => {
+    boss.value = await api<Boss>('/sects/me/weekly-boss/attack', {})
+    const b = boss.value
+    replay.value++
+    notice.value = '本次伤害 ' + amount(b.lastDamage) + ' · 贡献 +30 · 灵石 +' + b.spiritStones + ' · 修为 +' + b.exp
+      + (b.currentHp ? '' : ' · 妖兽伏诛，分红已送达！')
+    const [next] = await Promise.all([api<Me>('/sects/me'), player.refresh()])
+    me.value = next
+  })
 }
 const header = ref<HTMLElement>()
 function go(n: number) {
@@ -164,11 +202,12 @@ function offer(paid: boolean) {
       </div>
     </template>
     <template v-if="me && home">
-      <button type="button" class="edict" :aria-expanded="announcementOpen" @click="announcementOpen = !announcementOpen"><b>宗门公告</b><span>{{ me.notice || '暂无公告' }}</span><small>{{ announcementOpen ? '收起' : '展开' }}</small></button>
+      <button v-if="sectTab === 'overview'" type="button" class="edict" :aria-expanded="announcementOpen" @click="announcementOpen = !announcementOpen"><b>宗门公告</b><span>{{ me.notice || '暂无公告' }}</span><small>{{ announcementOpen ? '收起' : '展开' }}</small></button>
       <nav class="sect-subtabs" role="tablist" aria-label="宗门信息">
-        <button type="button" role="tab" :aria-selected="sectTab === 'overview'" @click="selectSectTab('overview')">概览与供奉</button>
-        <button type="button" role="tab" :aria-selected="sectTab === 'members'" @click="selectSectTab('members')">成员名册 <small>{{ home.memberCount }}/{{ home.memberCap }}</small></button>
-        <button v-if="manager" type="button" role="tab" :aria-selected="sectTab === 'applications'" @click="selectSectTab('applications')">入宗审批 <b v-if="me.applications.length" class="application-count">{{ me.applications.length }}</b></button>
+        <button type="button" role="tab" :aria-selected="sectTab === 'overview'" @click="selectSectTab('overview')">宗门总览</button>
+        <button type="button" role="tab" :aria-selected="sectTab === 'shop'" @click="selectSectTab('shop')"><img src="/assets/icons/icon_sect_treasury.png" width="22" alt="" />藏宝阁</button>
+        <button type="button" role="tab" :aria-selected="sectTab === 'boss'" @click="selectSectTab('boss')"><img src="/assets/icons/icon_sect_boss_horn.png" width="22" alt="" />镇宗妖兽</button>
+        <button type="button" role="tab" :aria-selected="sectTab === 'members'" @click="selectSectTab('members')">同门名录 <b v-if="manager && me.applications.length" class="application-count">{{ me.applications.length }}</b></button>
       </nav>
       <div v-if="sectTab === 'overview'" class="sc-grid overview-grid">
         <section class="sc-card school">
@@ -192,7 +231,46 @@ function offer(paid: boolean) {
           </template>
         </section>
       </div>
-      <section v-if="sectTab === 'applications' && manager" class="ledger applications-ledger">
+      <section v-if="sectTab === 'shop' && shop">
+        <div class="sc-row sc-between"><b class="sc-gold">可用贡献 {{ amount(shop.contribution) }}</b><small>灵脉 {{ home.spiritVeinLevel }} 级 · {{ remaining(shop.resetsAt, now) }}后重置</small></div>
+        <div class="shelves">
+          <article v-for="g in shop.goods" :key="g.code" class="sc-card goods" :class="{ locked: home.spiritVeinLevel < g.requiredVein }">
+            <Treasure :code="g.itemCode" :quantity="g.quantity" />
+            <small>{{ g.contributionCost }} 贡献 · 余 {{ available(g) }}/{{ g.weeklyLimit }}</small>
+            <button class="sc-btn main" :disabled="pending || home.spiritVeinLevel < g.requiredVein || !available(g) || shop.contribution < g.contributionCost" @click="buy(g)">
+              {{ home.spiritVeinLevel < g.requiredVein ? '灵脉 ' + g.requiredVein + ' 级' : !available(g) ? '已兑完' : shop.contribution < g.contributionCost ? '贡献不足' : '兑换' }}
+            </button>
+          </article>
+        </div>
+      </section>
+      <section v-if="sectTab === 'boss' && boss">
+        <article class="sc-card beast">
+          <img :key="boss.bossCode" :src="'/assets/actors/' + boss.bossCode + '.png'" :alt="boss.name" />
+          <div>
+            <div class="sc-row sc-between"><h3>{{ boss.name }}</h3><small>本周余 {{ remaining(boss.resetsAt, now) }}</small></div>
+            <progress :max="boss.maxHp" :value="boss.currentHp" aria-label="镇宗妖兽气血" />
+            <div class="sc-row sc-between"><b>{{ amount(boss.currentHp) }} / {{ amount(boss.maxHp) }}</b><small>攻 {{ boss.atk }} · 防 {{ boss.def }}</small></div>
+            <button class="sc-btn gold" :disabled="pending || !boss.currentHp || !boss.attemptsLeft" @click="attack">{{ boss.currentHp ? '出剑共讨（今日余 ' + boss.attemptsLeft + '/2）' : '本周已伏诛' }}</button>
+          </div>
+        </article>
+        <p class="sc-muted">护阵保命 · 不耗精力 · 每剑获 30 贡献、{{ boss.spiritStones }} 灵石、{{ boss.exp }} 修为。击破后参战同门获 120 贡献与飞书分红，前三另有嘉奖。</p>
+        <div class="sc-grid">
+          <article class="sc-card">
+            <div class="sc-row sc-between"><h3>最近战报 · {{ amount(boss.lastDamage) }} 伤害</h3><button v-if="boss.battleLog.length" class="sc-btn" @click="replay++">回放</button></div>
+            <p v-if="!boss.battleLog.length" class="sc-muted">出剑后可回放五回合战报。</p>
+            <div :key="replay">
+              <div v-for="r in boss.battleLog" :key="r.round" class="sc-row sc-between strike" :class="{ playing: replay }" :style="{ animationDelay: (r.round - 1) * 0.55 + 's' }">
+                <span>{{ r.round }} · {{ r.action }}</span><b class="sc-gold">{{ r.critical ? '暴击 ' : '' }}{{ r.damage }}</b><small>护阵 {{ r.absorbed }}</small>
+              </div>
+            </div>
+          </article>
+          <article class="sc-card"><h3>本周同门伤害榜 · 前十</h3>
+            <p v-if="!boss.ranking.length" class="sc-muted">尚无同门出剑。</p>
+            <div v-for="(r, i) in boss.ranking" :key="r.playerId" class="sc-row sc-between strike" :class="{ 'sc-gold': i < 3 }"><span>{{ i + 1 }} · {{ r.daoName }}</span><b>{{ amount(r.damage) }}</b></div>
+          </article>
+        </div>
+      </section>
+      <section v-if="sectTab === 'members' && manager" class="ledger applications-ledger">
         <h3>入宗审批 · {{ me.applications.length }}</h3>
         <p v-if="!me.applications.length" class="sc-muted">暂无待审申请</p>
         <article v-for="a in me.applications" :key="a.id" class="sc-row sc-between person">
@@ -210,9 +288,9 @@ function offer(paid: boolean) {
           <div>
             <div class="sc-row"><b>{{ m.daoName }}{{ m.playerId === me.playerId ? '（我）' : '' }}</b>
               <span class="sc-gold">{{ roleName(m.role) }}</span>
-              <span v-if="m.alchemyRank === 'JUNIOR_ALCHEMIST'" class="badge" title="初级炼丹师"><img src="/assets/icons/icon_badge_alchemist_jr.png" width="22" alt="初级炼丹师" /><span>初级炼丹师</span></span>
+              <span v-if="alchemist(m.alchemyRank)" class="badge" :title="alchemist(m.alchemyRank)?.title"><img :src="'/assets/icons/' + alchemist(m.alchemyRank)?.icon" width="22" :alt="alchemist(m.alchemyRank)?.title" /><span>{{ alchemist(m.alchemyRank)?.title }}</span></span>
             </div>
-            <div class="sc-muted">{{ realm(m.realmCode) }} · 贡献 {{ amount(m.contribution) }}</div>
+            <div class="sc-muted">{{ realm(m.realmCode) }} · 贡献 {{ amount(m.contribution) }} · 累计功勋 {{ amount(m.lifetimeContribution) }}</div>
           </div>
           <div v-if="m.playerId !== me.playerId && (leader || (manager && m.role === 'DISCIPLE'))" class="sc-row">
             <template v-if="leader">
@@ -285,6 +363,32 @@ progress { width:100%; height:9px; accent-color:#80c69f }
 .members-ledger .person b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .members-ledger .person :is(.sc-gold,.badge) { flex:none; white-space:nowrap }
 textarea { resize:vertical }
+.sect-subtabs button { display:flex; justify-content:center; align-items:center; gap:3px; padding-inline:1px; white-space:nowrap }
+.shelves { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:6px }
+.shelves .goods { display:grid; grid-template-columns:1fr auto; align-items:center; padding:6px 9px; line-height:1.45; font-size:12px }
+.goods :deep(.treasure) { grid-row:span 2 }
+.goods :deep(.treasure-image img) { width:32px; height:32px }
+.goods .sc-btn { min-height:28px; padding:3px 6px; font-size:12px }
+.locked { filter:grayscale(.9); opacity:.73 }
+.beast { display:grid; grid-template-columns:clamp(80px,26%,154px) 1fr; align-items:center; gap:8px; background:radial-gradient(ellipse at 14% 100%,#5f5135,#122521 64%) }
+.beast img { width:100%; aspect-ratio:1; object-fit:contain; image-rendering:pixelated }
+.beast progress { accent-color:#dc644e; height:14px }
+.beast button { margin-top:5px; width:100% }
+.strike { font-size:12px; padding:4px 0; border-bottom:1px dashed #586759 }
+@media (prefers-reduced-motion:no-preference) {
+  .playing { animation:replay .45s backwards }
+  @keyframes replay { from { opacity:0; transform:translateX(-7px) } 65% { color:#fcd58b } }
+}
+@container social (max-width:580px) {
+  .sect-subtabs button { font-size:11px; gap:1px }
+  .sect-subtabs img { width:16px }
+  .shelves .goods { grid-template-columns:1fr; padding:6px; gap:4px }
+  .goods :deep(.treasure) { grid-row:auto; gap:3px }
+  .goods :deep(.treasure-image) { width:28px; height:28px; flex:0 0 28px }
+  .goods :deep(.treasure-image img) { width:28px; height:28px }
+  .beast { font-size:12px; padding:7px }
+}
+@container social (max-width:305px) { .sect-subtabs img { display:none } }
 @container social (max-width: 470px) {
   .person { align-items:center }
   .person > :first-child { flex:1 1 auto; flex-wrap:wrap; gap:3px 6px }

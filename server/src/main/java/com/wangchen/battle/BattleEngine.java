@@ -145,6 +145,18 @@ public final class BattleEngine {
                     buff(state, target, effect, rankPercent, code, name); event.put("buffCode", code);
                 }
             }
+            case "RAID_IMMORTAL_TEA" -> {
+                for (String stat : java.util.List.of("hp", "mp")) {
+                    String key = stat.equals("hp") ? "maxHp" : "maxMp";
+                    int max = target.path(key).asInt(), current = target.path(stat).asInt();
+                    int gain = Math.min(max - current, recovery(effect, max, key + "Ratio", 100, 100));
+                    target.put(stat, current + gain);
+                    event.put(stat.equals("hp") ? "healHp" : "restoreMp", gain);
+                }
+                buff(state, target, effect, rankPercent, code, name);
+                event.put("buffCode", code);
+                log(state, "服用【" + name + "】，恢复气血与灵力，攻势与护体增强。");
+            }
             case "RESTORE_MP" -> {
                 int previous = target.path("mp").asInt();
                 target.put("mp", (int) Math.min(target.path("maxMp").asLong(), (long) previous

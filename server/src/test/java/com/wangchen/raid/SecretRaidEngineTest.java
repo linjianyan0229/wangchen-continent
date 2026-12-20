@@ -71,6 +71,23 @@ class SecretRaidEngineTest {
                 : new Action("ITEM", null, code, target);
     }
 
+    @Test
+    void immortalTeaInRaidIsPersonalAndLimitedToOneDose() throws Exception {
+        var s = start(2);
+        var p = s.member(1);
+        p.hp = 100;
+        p.mp = 0;
+        var tea = equip(p, "elixir_raid_immortal_tea", null);
+        engine.submit(s, 1, tea, 110);
+        engine.submit(s, 2, HIT, 115);
+        assertThat(p.hp).isBetween(400, 600);
+        assertThat(p.mp).isEqualTo(50);
+        assertThat(p.buffs.getFirst().attack).isEqualTo(.25);
+        assertThat(p.buffs.getFirst().reduction).isEqualTo(.2);
+        assertThat(p.buffs.getFirst().until).isEqualTo(2);
+        assertThatThrownBy(() -> engine.submit(s, 1, tea, 120)).isInstanceOf(BusinessException.class);
+    }
+
     @ParameterizedTest
     @CsvSource({"2,2400", "3,3360", "4,4320"})
     void scalesHealthAndFillsOnlyMissingOrdersAtDeadline(int size, int hp) throws Exception {

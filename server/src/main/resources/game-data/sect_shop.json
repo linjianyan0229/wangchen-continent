@@ -1,0 +1,101 @@
+[
+  {
+    "code": "reforge_stone",
+    "name": "洗练灵石",
+    "itemCode": "mat_reforge_stone",
+    "quantity": 1,
+    "contributionCost": 35,
+    "requiredVein": 1,
+    "weeklyLimit": 5
+  },
+  {
+    "code": "secret_key",
+    "name": "秘境古钥",
+    "itemCode": "token_secret_key",
+    "quantity": 1,
+    "contributionCost": 80,
+    "requiredVein": 1,
+    "weeklyLimit": 2
+  },
+  {
+    "code": "perm_hp",
+    "name": "锻骨血参丹",
+    "itemCode": "elixir_perm_hp",
+    "quantity": 1,
+    "contributionCost": 90,
+    "requiredVein": 1,
+    "weeklyLimit": 1
+  },
+  {
+    "code": "lightning_talisman",
+    "name": "引雷避劫符",
+    "itemCode": "item_lightning_talisman",
+    "quantity": 1,
+    "contributionCost": 100,
+    "requiredVein": 2,
+    "weeklyLimit": 2
+  },
+  {
+    "code": "perm_mp",
+    "name": "拓脉聚元丹",
+    "itemCode": "elixir_perm_mp",
+    "quantity": 1,
+    "contributionCost": 90,
+    "requiredVein": 2,
+    "weeklyLimit": 1
+  },
+  {
+    "code": "thunder_key",
+    "name": "紫霄雷宫玉钥",
+    "itemCode": "token_key_thunder_palace",
+    "quantity": 1,
+    "contributionCost": 160,
+    "requiredVein": 3,
+    "weeklyLimit": 2
+  },
+  {
+    "code": "revive_dew",
+    "name": "九转还魂露",
+    "itemCode": "elixir_revive_dew",
+    "quantity": 1,
+    "contributionCost": 140,
+    "requiredVein": 3,
+    "weeklyLimit": 2
+  },
+  {
+    "code": "dragon_key",
+    "name": "赤炎龙墟赤钥",
+    "itemCode": "token_key_dragon_ruin",
+    "quantity": 1,
+    "contributionCost": 260,
+    "requiredVein": 4,
+    "weeklyLimit": 1
+  },
+  {
+    "code": "substitute_doll",
+    "name": "替劫灵偶",
+    "itemCode": "item_substitute_doll",
+    "quantity": 1,
+    "contributionCost": 420,
+    "requiredVein": 4,
+    "weeklyLimit": 1
+  },
+  {
+    "code": "chaos_key",
+    "name": "混沌仙门金钥",
+    "itemCode": "token_key_chaos_gate",
+    "quantity": 1,
+    "contributionCost": 400,
+    "requiredVein": 5,
+    "weeklyLimit": 1
+  },
+  {
+    "code": "chaos_crystal",
+    "name": "混沌仙晶",
+    "itemCode": "mat_chaos_crystal",
+    "quantity": 1,
+    "contributionCost": 320,
+    "requiredVein": 5,
+    "weeklyLimit": 2
+  }
+]

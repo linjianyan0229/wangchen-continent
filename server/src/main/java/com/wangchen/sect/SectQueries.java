@@ -29,10 +29,10 @@ public class SectQueries {
                           Integer nextUpgradeCost) {}
     public record SectPage(List<SectSummary> sects, int page, int pageSize, long total) {}
     public record SectMember(long playerId, String daoName, String avatarCode, String realmCode, int realmOrder,
-                         String role, String customTitle, String alchemyRank, long contribution, Instant joinedAt) {}
+                         String role, String customTitle, String alchemyRank, long contribution, long lifetimeContribution, Instant joinedAt) {}
     public record SectApplication(long id, long playerId, String daoName, String realmCode, int realmOrder,
                               String message, Instant createdAt) {}
-    public record SectMe(long playerId, long spiritStones, long exp, SectSummary sect, String role, long contribution,
+    public record SectMe(long playerId, long spiritStones, long exp, SectSummary sect, String role, long contribution, long lifetimeContribution,
                      LocalDate lastCheckinDate, boolean checkedInToday, long funds, String notice,
                      List<SectMember> members, List<SectApplication> applications, List<Long> pendingSectIds) {}
 
@@ -74,16 +74,16 @@ public class SectQueries {
     /** Also used inside the writer's existing transaction, after sync(). */
     SectMe mine(long playerId) {
         var self = jdbc.queryForObject("""
-                SELECT p.spirit_stones, p.exp, m.sect_id, m.role, m.contribution, m.last_checkin_date
+                SELECT p.spirit_stones, p.exp, m.sect_id, m.role, m.contribution, m.lifetime_contribution, m.last_checkin_date
                 FROM players p LEFT JOIN sect_members m ON m.player_id = p.id WHERE p.id = ?
                 """, (rs, row) -> new Self(rs.getLong("spirit_stones"), rs.getLong("exp"),
-                rs.getObject("sect_id", Long.class), rs.getString("role"), rs.getLong("contribution"),
+                rs.getObject("sect_id", Long.class), rs.getString("role"), rs.getLong("contribution"), rs.getLong("lifetime_contribution"),
                 rs.getObject("last_checkin_date", LocalDate.class)), playerId);
         if (self.sectId() == null) {
             var pending = jdbc.queryForList("""
                     SELECT sect_id FROM sect_applications WHERE player_id = ? AND status = 'PENDING' ORDER BY id
                     """, Long.class, playerId);
-            return new SectMe(playerId, self.stones(), self.exp(), null, null, 0, null, false, 0, null,
+            return new SectMe(playerId, self.stones(), self.exp(), null, null, 0, 0, null, false, 0, null,
                     List.of(), List.of(), pending);
         }
         long sectId = self.sectId();
@@ -91,13 +91,13 @@ public class SectQueries {
                 (rs, row) -> new Detail(summary(rs), rs.getLong("funds"), rs.getString("notice")), sectId);
         var members = jdbc.query("""
                 SELECT p.id, p.dao_name, p.avatar_code, p.realm_code, p.realm_order, p.alchemy_rank,
-                       m.role, m.custom_title, m.contribution, m.joined_at
+                       m.role, m.custom_title, m.contribution, m.lifetime_contribution, m.joined_at
                 FROM sect_members m JOIN players p ON p.id = m.player_id WHERE m.sect_id = ?
                 ORDER BY CASE m.role WHEN 'LEADER' THEN 0 WHEN 'ELDER' THEN 1 ELSE 2 END,
-                         m.contribution DESC, m.joined_at, m.id
+                         m.lifetime_contribution DESC, m.joined_at, m.id
                 """, (rs, row) -> new SectMember(rs.getLong("id"), rs.getString("dao_name"), rs.getString("avatar_code"),
                 rs.getString("realm_code"), rs.getInt("realm_order"), rs.getString("role"), rs.getString("custom_title"),
-                rs.getString("alchemy_rank"), rs.getLong("contribution"), rs.getTimestamp("joined_at").toInstant()), sectId);
+                rs.getString("alchemy_rank"), rs.getLong("contribution"), rs.getLong("lifetime_contribution"), rs.getTimestamp("joined_at").toInstant()), sectId);
         List<SectApplication> applications = "DISCIPLE".equals(self.role()) ? List.of() : jdbc.query("""
                 SELECT a.id, a.player_id, p.dao_name, p.realm_code, p.realm_order, a.message, a.created_at
                 FROM sect_applications a JOIN players p ON p.id = a.player_id
@@ -105,11 +105,11 @@ public class SectQueries {
                 """, (rs, row) -> new SectApplication(rs.getLong("id"), rs.getLong("player_id"), rs.getString("dao_name"),
                 rs.getString("realm_code"), rs.getInt("realm_order"), rs.getString("message"),
                 rs.getTimestamp("created_at").toInstant()), sectId);
-        return new SectMe(playerId, self.stones(), self.exp(), detail.sect(), self.role(), self.contribution(),
+        return new SectMe(playerId, self.stones(), self.exp(), detail.sect(), self.role(), self.contribution(), self.lifetimeContribution(),
                 self.lastDate(), time.now().atZone(SHANGHAI).toLocalDate().equals(self.lastDate()),
                 detail.funds(), detail.notice(), members, applications, List.of());
     }
 
-    private record Self(long stones, long exp, Long sectId, String role, long contribution, LocalDate lastDate) {}
+    private record Self(long stones, long exp, Long sectId, String role, long contribution, long lifetimeContribution, LocalDate lastDate) {}
     private record Detail(SectSummary sect, long funds, String notice) {}
 }

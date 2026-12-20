@@ -58,10 +58,13 @@ public class SectSupport {
     public void sync(long playerId) {
         jdbc.update("""
                 UPDATE players p SET sect_name=COALESCE(s.name,'散修'), sect_title=
-                    CASE WHEN m.role IS NULL THEN CASE WHEN p.alchemy_rank='JUNIOR_ALCHEMIST'
-                        THEN '散修 - 初级炼丹师' ELSE '无门无派' END
-                    ELSE (CASE m.role WHEN 'LEADER' THEN '宗主' WHEN 'ELDER' THEN '长老' ELSE '内门弟子' END)
-                        || CASE WHEN p.alchemy_rank='JUNIOR_ALCHEMIST' THEN '·初级炼丹师' ELSE '' END END,
+                    CASE WHEN m.role IS NULL AND p.alchemy_rank='NONE' THEN '无门无派'
+                         WHEN m.role IS NULL THEN '散修 - '
+                         ELSE (CASE m.role WHEN 'LEADER' THEN '宗主' WHEN 'ELDER' THEN '长老' ELSE '内门弟子' END)
+                             || CASE WHEN p.alchemy_rank='NONE' THEN '' ELSE '·' END END
+                    || CASE p.alchemy_rank WHEN 'JUNIOR_ALCHEMIST' THEN '初级炼丹师'
+                           WHEN 'INTERMEDIATE_ALCHEMIST' THEN '中级炼丹师'
+                           WHEN 'SENIOR_ALCHEMIST' THEN '高级炼丹师' ELSE '' END,
                     version=p.version+1
                 FROM (SELECT ?::bigint AS id) a LEFT JOIN sect_members m ON m.player_id=a.id
                     LEFT JOIN sects s ON s.id=m.sect_id WHERE p.id=a.id
@@ -113,7 +116,7 @@ public class SectSupport {
         if ((Long) sect.get("leader_id") == id) {
             List<Long> candidates = jdbc.queryForList("""
                     SELECT player_id FROM sect_members WHERE sect_id=?
-                    ORDER BY (role='ELDER') DESC, contribution DESC, joined_at, player_id LIMIT 1
+                    ORDER BY (role='ELDER') DESC, lifetime_contribution DESC, joined_at, player_id LIMIT 1
                     """, Long.class, sectId);
             if (candidates.isEmpty()) {
                 jdbc.update("DELETE FROM sects WHERE id=?", sectId);

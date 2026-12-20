@@ -18,11 +18,22 @@ import org.springframework.stereotype.Component;
 /** Server-only resources. Never put exam rows or the graded snapshot into the public game bundle. */
 @Component
 public final class AlchemyCatalog {
-    record Bank(List<Question> generalChemistry, List<Question> chemicalEquations) {}
+    record Bank(List<Question> generalChemistry, List<Question> chemicalEquations,
+                List<Question> intermediateGeneralChemistry, List<Question> intermediateChemicalEquations,
+                List<Question> seniorGeneralChemistry, List<Question> seniorChemicalEquations) {
+        List<List<Question>> sections(AlchemyRank target) {
+            return switch (target) {
+                case JUNIOR_ALCHEMIST -> List.of(generalChemistry, chemicalEquations);
+                case INTERMEDIATE_ALCHEMIST -> List.of(intermediateGeneralChemistry, intermediateChemicalEquations);
+                case SENIOR_ALCHEMIST -> List.of(seniorGeneralChemistry, seniorChemicalEquations);
+                default -> throw new IllegalArgumentException("无效考核阶位");
+            };
+        }
+    }
     record Question(String question, List<String> options, @JsonProperty(required = true) int answerIndex,
                     String explanation) {}
     record Recipe(String code, String name, String outputItemCode, int requiredRealmOrder, int spiritStones,
-                  int successPercent, int critPercent, List<AlchemyMaterial> materials) {}
+                  int successPercent, int critPercent, List<AlchemyMaterial> materials, AlchemyRank requiredAlchemyRank) {}
     public record AlchemyMaterial(String itemCode, int quantity) {}
     private final SecureRandom random = new SecureRandom();
     private final Bank bank;
@@ -39,22 +50,30 @@ public final class AlchemyCatalog {
             recipes = List.of(rows);
         }
         Set<String> prompts = new HashSet<>();
-        for (var section : List.of(bank.generalChemistry(), bank.chemicalEquations())) {
-            if (section.size() < 25) throw new IllegalStateException("每类炼丹考题至少需要 25 道");
+        for (var rank : java.util.EnumSet.complementOf(java.util.EnumSet.of(AlchemyRank.NONE))) {
+            for (var section : bank.sections(rank)) validate(section, prompts, rank == AlchemyRank.JUNIOR_ALCHEMIST ? 25 : 15);
+        }
+        validateRecipes(data);
+    }
+
+    private static void validate(List<Question> section, Set<String> prompts, int minimum) {
+            if (section.size() < minimum) throw new IllegalStateException("炼丹题库数量不足");
             for (var q : section) {
                 if (q.question().isBlank() || !prompts.add(q.question()) || q.explanation().isBlank()
                         || q.options().size() != 4 || new HashSet<>(q.options()).size() != 4
                         || q.options().stream().anyMatch(String::isBlank) || q.answerIndex() < 0 || q.answerIndex() > 3)
                     throw new IllegalStateException("炼丹考题格式错误或题目重复");
             }
-        }
+    }
+
+    private void validateRecipes(GameDataRegistry data) {
         var view = data.readView();
         Set<String> codes = new HashSet<>();
         Set<String> outputs = new HashSet<>();
         if (recipes.size() < 4 || recipes.size() > 64) throw new IllegalStateException("丹方数量须为 4 至 64 种");
         for (var recipe : recipes) {
             if (!codes.add(recipe.code()) || !outputs.add(recipe.outputItemCode()) || recipe.name().isBlank()
-                    || recipe.requiredRealmOrder() < 1 || recipe.spiritStones() <= 0 || recipe.materials().size() != 3
+                    || recipe.requiredAlchemyRank() == AlchemyRank.NONE || recipe.requiredRealmOrder() < 1 || recipe.spiritStones() <= 0 || recipe.materials().size() != 3
                     || recipe.successPercent() < 1 || recipe.successPercent() > 98
                     || recipe.critPercent() < 0 || recipe.critPercent() > 100
                     || !"ELIXIR".equals(view.require("items", recipe.outputItemCode()).path("category").asText()))
@@ -68,9 +87,9 @@ public final class AlchemyCatalog {
         }
     }
 
-    List<Question> draw() {
+    List<Question> draw(AlchemyRank target) {
         List<Question> paper = new ArrayList<>(10);
-        for (var section : List.of(bank.generalChemistry(), bank.chemicalEquations())) {
+        for (var section : bank.sections(target)) {
             var pool = new ArrayList<>(section);
             Collections.shuffle(pool, random);
             for (var q : pool.subList(0, 5)) {

@@ -124,9 +124,9 @@ public class SectService {
         Instant now = time.now();
         LocalDate today = now.atZone(SectQueries.SHANGHAI).toLocalDate();
         int changed = jdbc.update("""
-                UPDATE sect_members SET contribution = contribution + ?, last_checkin_date = ?
+                UPDATE sect_members SET contribution = contribution + ?, lifetime_contribution = lifetime_contribution + ?, last_checkin_date = ?
                 WHERE sect_id = ? AND player_id = ? AND (last_checkin_date IS NULL OR last_checkin_date < ?)
-                """, paid ? 45 : 10, today, sect.id(), actor.getId(), today);
+                """, paid ? 45 : 10, paid ? 45 : 10, today, sect.id(), actor.getId(), today);
         if (changed != 1) throw new BusinessException(409, "今日已供奉");
         if (paid) {
             if (actor.getSpiritStones() < 50) throw new BusinessException(409, "供奉需五十灵石");

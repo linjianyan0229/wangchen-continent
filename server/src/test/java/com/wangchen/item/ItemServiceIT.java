@@ -169,7 +169,20 @@ class ItemServiceIT {
         int expectedMaximum = data.require("realms", "LIANQI_2").path("baseStats").path("maxHp").asInt() + 18;
         assertThat(player()).containsEntry("max_hp", expectedMaximum).containsEntry("hp", 28);
         assertThat(result).containsEntry("elixirUsage", Map.of("elixir_perm_hp", 1, "elixir_perm_mp", 0,
-                "elixir_perm_atk", 0, "elixir_perm_def", 0, "elixir_perm_spd", 0));
+                "elixir_perm_atk", 0, "elixir_perm_def", 0, "elixir_perm_spd", 0, "elixir_chaos_all_stat", 0));
+    }
+
+    @Test
+    void chaosPillAddsAllFiveStatsAndRefusesTheSixthDose() {
+        jdbc.update("UPDATE players SET realm_code='HUASHEN_1', realm_order=13 WHERE id=?", playerId);
+        long pills = item("elixir_chaos_all_stat", 6);
+        for (int i = 0; i < 5; i++) {
+            assertThat(asUser(() -> service.use(pills))).containsEntry("statChanges",
+                    Map.of("maxHp", 80, "maxMp", 60, "atk", 12, "def", 10, "spd", 4));
+        }
+        assertThatThrownBy(() -> asUser(() -> service.use(pills))).isInstanceOf(BusinessException.class);
+        assertThat(row(pills).get("quantity")).isEqualTo(1);
+        assertThat(player()).containsEntry("hp", 410).containsEntry("mp", 305);
     }
 
     @Test
@@ -495,8 +508,8 @@ class ItemServiceIT {
             return new ItemGrantService(jdbc, data, mapper);
         }
         @Bean ItemService service(JdbcTemplate jdbc, GameDataRegistry data, ObjectMapper mapper,
-                                  PlayerAccess access, PlayerStatCalculator stats, TimeProvider time) {
-            return new ItemService(jdbc, data, mapper, access, stats, time);
+                                  PlayerAccess access, PlayerStatCalculator stats, TimeProvider time, ItemGrantService grants) {
+            return new ItemService(jdbc, data, mapper, access, stats, time, grants);
         }
     }
 }
