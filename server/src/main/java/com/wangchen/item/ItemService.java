@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.wangchen.common.BusinessException;
 import com.wangchen.common.TimeProvider;
 import com.wangchen.gamedata.GameDataRegistry;
+import com.wangchen.idle.IdleService;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerEntity;
 import com.wangchen.player.PlayerStatCalculator;
@@ -31,9 +32,10 @@ public class ItemService {
     private final TimeProvider time;
     private final EquipmentAffixGenerator affixes;
     private final ItemGrantService grants;
+    private final IdleService idle;
 
     public ItemService(JdbcTemplate jdbc, GameDataRegistry data, ObjectMapper mapper,
-                       PlayerAccess access, PlayerStatCalculator stats, TimeProvider time, ItemGrantService grants) {
+                       PlayerAccess access, PlayerStatCalculator stats, TimeProvider time, ItemGrantService grants, IdleService idle) {
         this.jdbc = jdbc;
         this.data = data;
         this.mapper = mapper;
@@ -42,6 +44,7 @@ public class ItemService {
         this.time = time;
         this.affixes = new EquipmentAffixGenerator(mapper);
         this.grants = grants;
+        this.idle = idle;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -73,6 +76,7 @@ public class ItemService {
             String type = effect.path("type").asText();
             if ("BREAKTHROUGH_RATE_BONUS".equals(type)) throw new BusinessException(400, "破境丹请在突破境界时使用");
             Map<String, Integer> statChanges = new java.util.LinkedHashMap<>();
+            Instant buffUntil = null;
             if ("PERMANENT_STAT".equals(type)) {
                 JsonNode statConfig = effect.path("stats");
                 if (!statConfig.isObject() || statConfig.isEmpty()) throw new IllegalStateException("永久属性丹配置无效");
@@ -101,9 +105,28 @@ public class ItemService {
                         player.getHp(), player.getMp(), player.getId());
                 if (player.getHp() != hp) statChanges.put("hp", player.getHp() - hp);
                 if (player.getMp() != mp) statChanges.put("mp", player.getMp() - mp);
+            } else if ("EXP_BUFF".equals(type)) {
+                Instant current = player.getExpBuffUntil();
+                if (current != null && !current.isAfter(now) && player.getIdleSettledAt().isBefore(current)) {
+                    idle.settle(); // Credit the previous incense window before starting another one.
+                }
+                boolean active = current != null && current.isAfter(now);
+                Instant start = active ? player.getExpBuffStartedAt() : now;
+                Instant cap = now.plusSeconds(effect.path("maxHours").asLong() * 3600);
+                buffUntil = (active ? current : now).plusSeconds(effect.path("durationHours").asLong() * 3600);
+                if (buffUntil.isAfter(cap)) throw new BusinessException(409, "续香将超过十二小时上限，请稍后再用");
+                jdbc.update("UPDATE players SET exp_buff_started_at=?,exp_buff_until=?,exp_buff_ratio=?,version=version+1 WHERE id=?",
+                        Timestamp.from(start),Timestamp.from(buffUntil),effect.path("ratio").decimalValue(),player.getId());
+                consume(item, now);
             } else throw new BusinessException(400, "该丹药只能在突破或战斗中使用");
             message = "服用了【" + config.path("name").asText(item.code()) + "】";
             Map<String, Object> result = new java.util.LinkedHashMap<>();
+            if (buffUntil != null) {
+                message = "燃起悟道灵香，挂机修为提升 50%，持续至 " + java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm")
+                        .withZone(java.time.ZoneId.of("Asia/Shanghai")).format(buffUntil) + "（北京时间）";
+                result.put("expBuffUntil", buffUntil);
+                result.put("expBuffRatio", effect.path("ratio").decimalValue());
+            }
             result.put("message", message); result.put("itemCode", item.code()); result.put("useEffect", effect);
             result.put("statChanges", statChanges); result.put("elixirUsage", elixirUsage(player.getId()));
             audit(player.getId(), "ITEM_USE", List.of(Map.of("itemId", item.id(), "itemCode", item.code(), "quantity", -1)), now);

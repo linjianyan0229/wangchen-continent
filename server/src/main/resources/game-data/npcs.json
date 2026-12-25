@@ -31,7 +31,8 @@
     "title": "竹海琴仙",
     "portrait": "npcs/npc_bamboo_maiden.png",
     "regionCodes": [
-      "mist_bamboo"
+      "mist_bamboo",
+      "void_star_sea"
     ],
     "clue": "幽雾竹林，深处有琴声。",
     "bio": "苏清音以风入曲，能从竹叶的颤动辨出迷途人的脚步。雾浓时，她便在溪边拨响焦尾琴。沿着琴声往回走，总能望见林口的灯火。"
@@ -55,7 +56,8 @@
     "title": "赤炎铸师",
     "portrait": "npcs/npc_fire_forger.png",
     "regionCodes": [
-      "crimson_ridge"
+      "crimson_ridge",
+      "nine_heavens_ruin"
     ],
     "clue": "赤炎古道，山腹传来锤声。",
     "bio": "炎无极借地火铸兵，每开一炉，必先敲一遍山门外的旧阵。过路人常请他鉴看残器。他最爱看剑刃的缺口，说那上面刻着持剑人的一生。"

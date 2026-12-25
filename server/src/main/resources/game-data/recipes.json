@@ -694,5 +694,20 @@
       }
     ],
     "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
+  },
+  {
+    "code": "recipe_incense_exp_boost",
+    "name": "悟道灵香",
+    "outputItemCode": "item_incense_exp_boost",
+    "requiredRealmOrder": 4,
+    "spiritStones": 65,
+    "successPercent": 82,
+    "critPercent": 12,
+    "materials": [
+      { "itemCode": "mat_spirit_herb", "quantity": 3 },
+      { "itemCode": "mat_jade_marrow", "quantity": 2 },
+      { "itemCode": "mat_thunder_wood", "quantity": 1 }
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
   }
 ]

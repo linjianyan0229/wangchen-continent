@@ -62,14 +62,46 @@ class GameDataRegistryTest {
     }
 
     @Test
+    void sixStoryLinesAndIncenseSources() throws IOException {
+        var lines = registry.readView().collection("story_lines");
+        assertThat(lines).hasSize(6);
+        assertThat(registry.readView().collection("events"))
+                .filteredOn(e -> e.has("storyLine") && !e.path("storyLine").equals(lines.get(0).path("code")))
+                .hasSize(12).allSatisfy(e -> {
+                    assertThat(e.path("onceOnly").asBoolean()).isTrue();
+                    assertThat(registry.require("npcs", e.path("npcCode").asText()).path("regionCodes"))
+                            .contains(e.path("regionCode"));
+                });
+        var incense = registry.require("items", "item_incense_exp_boost");
+        assertThat(incense.at("/useEffect/ratio").asDouble()).isEqualTo(.5);
+        for (String file : List.of("recipes", "sect_shop")) {
+            try (var stream = new ClassPathResource("game-data/" + file + ".json").getInputStream()) {
+                boolean recipe = file.equals("recipes");
+                assertThat(mapper.readTree(stream)).filteredOn(row -> row.path(recipe ? "outputItemCode" : "itemCode").equals(incense.path("code")))
+                        .singleElement().satisfies(row -> {
+                            if (recipe) {
+                                assertThat(row.path("materials")).hasSize(3);
+                                assertThat(row.path("spiritStones").asInt()).isEqualTo(65);
+                                assertThat(row.path("requiredRealmOrder").asInt()).isEqualTo(4);
+                            } else {
+                                assertThat(row.path("weeklyLimit").asInt()).isEqualTo(3);
+                                assertThat(row.path("contributionCost").asInt()).isEqualTo(85);
+                                assertThat(row.path("requiredVein").asInt()).isEqualTo(2);
+                            }
+                        });
+            }
+        }
+    }
+
+    @Test
     void realConfigurationIsCompleteAndVersionIsStable() {
         Map<String, Object> bundle = registry.bundle();
         assertThat((JsonNode) bundle.get("realms")).hasSize(15);
         assertThat((JsonNode) bundle.get("regions")).hasSize(10);
-        assertThat((JsonNode) bundle.get("events")).hasSize(77);
+        assertThat((JsonNode) bundle.get("events")).hasSize(94);
         assertThat((JsonNode) bundle.get("npcs")).hasSize(6);
         assertThat(((JsonNode) bundle.get("storyLines")).at("/0/chapters")).hasSize(3);
-        assertThat((JsonNode) bundle.get("items")).hasSize(108);
+        assertThat((JsonNode) bundle.get("items")).hasSize(109);
         assertThat((JsonNode) bundle.get("sets")).hasSize(4);
         for (String code : java.util.List.of("mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
                 "equip_azure_jade", "equip_ember_orb", "equip_sword_box")) {
@@ -116,7 +148,7 @@ class GameDataRegistryTest {
     }
 
     @Test
-    void endgameBundleHasFourScalableGuardiansAndNineRuinEvents() {
+    void endgameBundleHasFourScalableGuardiansAndFourteenRuinEvents() {
         JsonNode bosses = registry.readView().collection("bosses");
         assertThat(bosses).extracting(b -> b.at("/baseStats/maxHp").asInt()).containsExactly(2400, 7800, 24000, 62000);
         for (JsonNode boss : bosses) {
@@ -126,10 +158,10 @@ class GameDataRegistryTest {
             assertThat(boss.at("/skills/2/telegraph").asBoolean()).isTrue();
         }
         assertThat(registry.readView().collection("events"))
-                .filteredOn(e -> e.path("regionCode").asText().equals("nine_heavens_ruin"))
+                .filteredOn(e -> !e.has("storyLine") && e.path("regionCode").asText().equals("nine_heavens_ruin"))
                 .extracting(e -> e.path("type").asText())
                 .containsExactlyInAnyOrder("CHOICE", "CHOICE", "COMBAT", "COMBAT", "LORE", "LORE",
-                        "GATHER", "GATHER", "GATHER");
+                        "GATHER", "GATHER", "GATHER", "GATHER", "GATHER", "COMBAT", "LORE", "CHOICE");
     }
 
     @Test

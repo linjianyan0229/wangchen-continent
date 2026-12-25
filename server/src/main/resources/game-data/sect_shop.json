@@ -124,5 +124,14 @@
     "contributionCost": 240,
     "requiredVein": 4,
     "weeklyLimit": 1
+  },
+  {
+    "code": "incense_exp_boost",
+    "name": "悟道灵香",
+    "itemCode": "item_incense_exp_boost",
+    "quantity": 1,
+    "contributionCost": 85,
+    "requiredVein": 2,
+    "weeklyLimit": 3
   }
 ]

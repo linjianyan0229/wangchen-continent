@@ -229,6 +229,9 @@ public class PlayerService {
         result.put("spd", player.getSpd());
         result.put("idleRegionCode", player.getIdleRegionCode());
         result.put("idleSettledAt", player.getIdleSettledAt());
+        result.put("expBuffStartedAt", player.getExpBuffStartedAt());
+        result.put("expBuffUntil", player.getExpBuffUntil());
+        result.put("expBuffRatio", player.getExpBuffRatio());
         JsonNode idleRegion = gameData.require("regions", player.getIdleRegionCode());
         result.put("idleExpPerSec", idleRegion.path("idleExpPerSec").decimalValue()
                 .multiply(cultivation.idleExpMultiplier(player.getId())));

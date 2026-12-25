@@ -88,6 +88,7 @@ class RankingServiceIT {
     void resetOnlyOwnedSchema() {
         when(time.now()).thenReturn(NOW);
         jdbc.update("DELETE FROM fallen_cultivators");
+        jdbc.update("DELETE FROM sects");
         jdbc.update("DELETE FROM players");
         jdbc.update("DELETE FROM users");
     }
@@ -140,6 +141,26 @@ class RankingServiceIT {
         assertThat(changed.myRank().sectTitle()).isEqualTo("长老");
         jdbc.update("DELETE FROM players WHERE id <> ?", mine);
         assertThat(asPlayer(mine, () -> service.ranking(50)).totalPlayers()).isEqualTo(1);
+    }
+
+    @Test
+    void fourBoardsKeepExactRankOutsideLimit() {
+        long mine = player("LIANQI_1",1,50), rival = player("LIANQI_2",2,0);
+        jdbc.update("UPDATE players SET atk=30 WHERE id=?",rival);
+        jdbc.update("INSERT INTO tower_progress(player_id,best_floor,best_reached_at) VALUES (?,30,now()),(?,30,now()-interval '1 hour')",mine,rival);
+        long sect = jdbc.queryForObject("INSERT INTO sects(name,leader_id) VALUES('问道',?) RETURNING id",Long.class,rival);
+        jdbc.update("INSERT INTO sect_members(sect_id,player_id,contribution,lifetime_contribution) VALUES(?,?,0,123),(?,?,40,40)",sect,rival,sect,mine);
+        for (String type : List.of("REALM","POWER","TOWER","CONTRIBUTION")) {
+            var board = asPlayer(mine, () -> service.ranking(type,1));
+            assertThat(board.myRank().rank()).as(type).isEqualTo(2);
+            assertThat(board.entries()).extracting(RankingEntry::playerId).containsExactly(rival);
+            assertThat(board.entries().getFirst().metricValue()).isEqualTo(switch(type) {
+                case "POWER" -> 196L;
+                case "TOWER" -> 30L;
+                case "CONTRIBUTION" -> 123L;
+                default -> 0L;
+            });
+        }
     }
 
     private long memorial(String name, int order, long exp, int secondsAgo) {

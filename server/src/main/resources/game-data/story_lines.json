@@ -32,5 +32,52 @@
         "summary": "绝渊雷起，两人并肩稳住剑势，散失多年的剑篇终于重合。"
       }
     ]
+  },
+  {
+    "code": "story_herbal_oath",
+    "name": "青囊济世录",
+    "npcCode": "npc_herbalist_lin",
+    "chapters": [
+      { "eventCode": "story_herbal_oath_1", "flag": "story_herb_1", "chapter": 1, "name": "荒野采青囊", "regionCode": "wild_bluestone", "requiredRealmOrder": 1, "summary": "林悬壶邀你辨认石缝灵草，传下济世青囊的第一味药方。" },
+      { "eventCode": "story_herbal_oath_2", "flag": "story_herb_2", "chapter": 2, "name": "竹林续药誓", "regionCode": "mist_bamboo", "requiredRealmOrder": 3, "summary": "竹林药圃再逢故人，你们为迷途修士留下续命的丹药。" }
+    ]
+  },
+  {
+    "code": "story_bamboo_zither",
+    "name": "幽竹琴心曲",
+    "npcCode": "npc_bamboo_maiden",
+    "chapters": [
+      { "eventCode": "story_bamboo_zither_1", "flag": "story_zither_1", "chapter": 1, "name": "雾竹听心", "regionCode": "mist_bamboo", "requiredRealmOrder": 3, "summary": "苏清音以竹叶为谱，邀你听见风声里沉静的琴心。" },
+      { "eventCode": "story_bamboo_zither_2", "flag": "story_zither_2", "chapter": 2, "name": "星海续琴", "regionCode": "void_star_sea", "requiredRealmOrder": 10, "summary": "星海回响着当年的曲调，你们将最后一段琴音送向归途。" }
+    ]
+  },
+  {
+    "code": "story_golden_caravan",
+    "name": "万宝商道行",
+    "npcCode": "npc_market_merchant",
+    "chapters": [
+      { "eventCode": "story_golden_caravan_1", "flag": "story_trade_1", "chapter": 1, "name": "荒野开市", "regionCode": "wild_bluestone", "requiredRealmOrder": 1, "summary": "钱多宝请你替商队寻回失落账册，也分你一份路资。" },
+      { "eventCode": "story_golden_caravan_2", "flag": "story_trade_2", "chapter": 2, "name": "赤岭护货", "regionCode": "crimson_ridge", "requiredRealmOrder": 5, "summary": "赤炎古道险象环生，你协助商队护住珍贵的洗练材料。" },
+      { "eventCode": "story_golden_caravan_3", "flag": "story_trade_3", "chapter": 3, "name": "星海归航", "regionCode": "void_star_sea", "requiredRealmOrder": 10, "summary": "万宝行的星海商路终于贯通，钱多宝送来压箱底的珍藏。" }
+    ]
+  },
+  {
+    "code": "story_ember_anvil",
+    "name": "地火百炼篇",
+    "npcCode": "npc_fire_forger",
+    "chapters": [
+      { "eventCode": "story_ember_anvil_1", "flag": "story_forge_1", "chapter": 1, "name": "赤岭试炉", "regionCode": "crimson_ridge", "requiredRealmOrder": 5, "summary": "炎无极邀你守住地火炉心，一同锻出经得起雷火的器胚。" },
+      { "eventCode": "story_ember_anvil_2", "flag": "story_forge_2", "chapter": 2, "name": "仙墟重铸", "regionCode": "nine_heavens_ruin", "requiredRealmOrder": 13, "summary": "九霄仙墟的炉火重燃，你们补全了失传多年的百炼阵纹。" }
+    ]
+  },
+  {
+    "code": "story_star_astrolabe",
+    "name": "星盘问劫录",
+    "npcCode": "npc_star_astrologer",
+    "chapters": [
+      { "eventCode": "story_star_astrolabe_1", "flag": "story_star_1", "chapter": 1, "name": "绝渊观雷", "regionCode": "thunder_abyss", "requiredRealmOrder": 7, "summary": "玄微子带你记录雷光轨迹，从劫云缝隙辨认星盘初象。" },
+      { "eventCode": "story_star_astrolabe_2", "flag": "story_star_2", "chapter": 2, "name": "星海校盘", "regionCode": "void_star_sea", "requiredRealmOrder": 10, "summary": "漂泊星海间，你们校准古盘方位，寻见劫数背后的生机。" },
+      { "eventCode": "story_star_astrolabe_3", "flag": "story_star_3", "chapter": 3, "name": "九霄问归", "regionCode": "nine_heavens_ruin", "requiredRealmOrder": 13, "summary": "最后一枚星子落定，玄微子将星盘托付给愿意照看后来人的你。" }
+    ]
   }
 ]

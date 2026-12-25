@@ -11,6 +11,7 @@ import com.wangchen.explore.ExploreService;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.item.ItemGrantService;
 import com.wangchen.item.ItemService;
+import com.wangchen.idle.IdleService;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerStatCalculator;
 import java.net.URI;
@@ -1324,6 +1325,7 @@ class BattleFlowIT {
             com.wangchen.chat.SystemMessageService.class, com.wangchen.battle.ws.OnlineSessionRegistry.class,
             com.wangchen.idle.StaminaSettings.class})
     static class Config {
+        @Bean IdleService idle() { return org.mockito.Mockito.mock(IdleService.class); }
         @Bean DataSource dataSource() throws Exception {
             String supplied = System.getenv("TEST_DATABASE_URL");
             String url = supplied == null || supplied.isBlank()

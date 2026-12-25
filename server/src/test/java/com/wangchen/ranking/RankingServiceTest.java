@@ -41,6 +41,15 @@ class RankingServiceTest {
         }
     }
 
+    @Test
+    void rejectsUnknownBoardBeforeQuery() {
+        try (var login = mockStatic(StpUtil.class)) {
+            login.when(StpUtil::getLoginIdAsLong).thenReturn(7L);
+            assertStatus(400, () -> service.ranking("UNKNOWN", 5));
+            verifyNoInteractions(jdbc);
+        }
+    }
+
     private static void assertStatus(int status, Runnable operation) {
         assertThatThrownBy(operation::run).isInstanceOfSatisfying(BusinessException.class,
                 error -> assertThat(error.getCode()).isEqualTo(status));

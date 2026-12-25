@@ -62,6 +62,12 @@ public class PlayerEntity {
     private String idleRegionCode;
     @TableField("idle_settled_at")
     private Instant idleSettledAt;
+    @TableField("exp_buff_until")
+    private Instant expBuffUntil;
+    @TableField("exp_buff_started_at")
+    private Instant expBuffStartedAt;
+    @TableField("exp_buff_ratio")
+    private java.math.BigDecimal expBuffRatio = java.math.BigDecimal.ZERO;
     @TableField(value = "flags", jdbcType = JdbcType.OTHER, typeHandler = PlayerJsonTypeHandler.class)
     private Map<String, Object> flags;
     @Version
@@ -117,6 +123,12 @@ public class PlayerEntity {
     public void setIdleRegionCode(String idleRegionCode) { this.idleRegionCode = idleRegionCode; }
     public Instant getIdleSettledAt() { return idleSettledAt; }
     public void setIdleSettledAt(Instant idleSettledAt) { this.idleSettledAt = idleSettledAt; }
+    public Instant getExpBuffUntil() { return expBuffUntil; }
+    public void setExpBuffUntil(Instant expBuffUntil) { this.expBuffUntil = expBuffUntil; }
+    public Instant getExpBuffStartedAt() { return expBuffStartedAt; }
+    public void setExpBuffStartedAt(Instant expBuffStartedAt) { this.expBuffStartedAt = expBuffStartedAt; }
+    public java.math.BigDecimal getExpBuffRatio() { return expBuffRatio; }
+    public void setExpBuffRatio(java.math.BigDecimal expBuffRatio) { this.expBuffRatio = expBuffRatio; }
     public Map<String, Object> getFlags() { return flags; }
     public void setFlags(Map<String, Object> flags) { this.flags = flags; }
     public Integer getVersion() { return version; }

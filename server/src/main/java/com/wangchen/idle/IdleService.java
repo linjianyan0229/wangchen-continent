@@ -103,7 +103,8 @@ public class IdleService {
         // used to resolve identity and must never supply settlement balances.
         List<PlayerEntity> locked = jdbc.query("""
                 SELECT id, user_id, realm_order, exp, spirit_stones, stamina,
-                       max_stamina, stamina_updated_at, idle_region_code, idle_settled_at, flags->>'activeTribulationId' AS tribulation
+                       max_stamina, stamina_updated_at, idle_region_code, idle_settled_at,
+                       exp_buff_started_at, exp_buff_until, exp_buff_ratio, flags->>'activeTribulationId' AS tribulation
                 FROM players WHERE id = ? AND user_id = ? FOR UPDATE
                 """, (rs, row) -> {
             PlayerEntity player = new PlayerEntity();
@@ -119,6 +120,11 @@ public class IdleService {
             player.setStaminaUpdatedAt(rs.getTimestamp("stamina_updated_at").toInstant());
             player.setIdleRegionCode(rs.getString("idle_region_code"));
             player.setIdleSettledAt(rs.getTimestamp("idle_settled_at").toInstant());
+            Timestamp buffUntil = rs.getTimestamp("exp_buff_until");
+            Timestamp buffStartedAt = rs.getTimestamp("exp_buff_started_at");
+            player.setExpBuffStartedAt(buffStartedAt == null ? null : buffStartedAt.toInstant());
+            player.setExpBuffUntil(buffUntil == null ? null : buffUntil.toInstant());
+            player.setExpBuffRatio(rs.getBigDecimal("exp_buff_ratio"));
             return player;
         }, identity.getId(), userId);
         if (locked.isEmpty()) {
@@ -141,7 +147,20 @@ public class IdleService {
         long exp;
         long stones;
         try {
-            expReward = reward(oldRegion.path("idleExpPerSec").decimalValue().multiply(expMultiplier), deltaSec);
+            long boostedSeconds = 0;
+            Instant buffStartedAt = player.getExpBuffStartedAt();
+            Instant buffUntil = player.getExpBuffUntil();
+            if (buffStartedAt != null && buffUntil != null && player.getExpBuffRatio() != null
+                    && player.getExpBuffRatio().signum() > 0 && buffUntil.isAfter(buffStartedAt)) {
+                Instant settlementStart = now.minusSeconds(deltaSec);
+                Instant overlapStart = settlementStart.isAfter(buffStartedAt) ? settlementStart : buffStartedAt;
+                Instant overlapEnd = now.isBefore(buffUntil) ? now : buffUntil;
+                if (overlapEnd.isAfter(overlapStart)) boostedSeconds = Math.min(deltaSec, Duration.between(overlapStart, overlapEnd).getSeconds());
+            }
+            BigDecimal baseRate = oldRegion.path("idleExpPerSec").decimalValue().multiply(expMultiplier);
+            BigDecimal weightedSeconds = BigDecimal.valueOf(deltaSec);
+            if (boostedSeconds > 0) weightedSeconds = weightedSeconds.add(player.getExpBuffRatio().multiply(BigDecimal.valueOf(boostedSeconds)));
+            expReward = baseRate.multiply(weightedSeconds).setScale(0, RoundingMode.FLOOR).longValueExact();
             stonesReward = reward(oldRegion.path("idleStonesPerSec").decimalValue(), deltaSec);
             exp = Math.addExact(player.getExp(), expReward);
             stones = Math.addExact(player.getSpiritStones(), stonesReward);

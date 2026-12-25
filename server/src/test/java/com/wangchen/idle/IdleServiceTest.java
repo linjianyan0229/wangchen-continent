@@ -90,6 +90,9 @@ class IdleServiceTest {
             when(row.getTimestamp("stamina_updated_at")).thenReturn(Timestamp.from(stored.getStaminaUpdatedAt()));
             when(row.getString("idle_region_code")).thenReturn(stored.getIdleRegionCode());
             when(row.getTimestamp("idle_settled_at")).thenReturn(Timestamp.from(stored.getIdleSettledAt()));
+            when(row.getTimestamp("exp_buff_started_at")).thenReturn(stored.getExpBuffStartedAt() == null ? null : Timestamp.from(stored.getExpBuffStartedAt()));
+            when(row.getTimestamp("exp_buff_until")).thenReturn(stored.getExpBuffUntil() == null ? null : Timestamp.from(stored.getExpBuffUntil()));
+            when(row.getBigDecimal("exp_buff_ratio")).thenReturn(stored.getExpBuffRatio());
             RowMapper<PlayerEntity> mapper = invocation.getArgument(1);
             return List.of(mapper.mapRow(row, 0));
         });
@@ -147,6 +150,16 @@ class IdleServiceTest {
         assertThat(repeated.exp()).isEqualTo(result.exp());
         assertThat(repeated.spiritStones()).isEqualTo(result.spiritStones());
         assertThat(loggedStones).containsExactly(648L);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"-1000,-500,150", "-500,3600,150", "-1,7199,120", "-500,-200,138", "-3000,-1500,120"})
+    void incenseOnlyAppliesDuringOverlap(int from, int to, long expected) {
+        stored.setExpBuffRatio(new java.math.BigDecimal("0.50"));
+        stored.setExpBuffStartedAt(NOW.plusSeconds(from));
+        stored.setExpBuffUntil(NOW.plusSeconds(to));
+        assertThat(service.settle().rewards()).isEqualTo(new IdleResult.Rewards(expected, 15));
+        assertThat(service.settle().rewards().exp()).isZero();
     }
 
     @Test

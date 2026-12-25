@@ -88,6 +88,11 @@ public class PlayerAccess {
         p.setStaminaUpdatedAt(rs.getTimestamp("stamina_updated_at").toInstant());
         p.setIdleRegionCode(rs.getString("idle_region_code"));
         p.setIdleSettledAt(rs.getTimestamp("idle_settled_at").toInstant());
+        var start = rs.getTimestamp("exp_buff_started_at");
+        var until = rs.getTimestamp("exp_buff_until");
+        p.setExpBuffStartedAt(start == null ? null : start.toInstant());
+        p.setExpBuffUntil(until == null ? null : until.toInstant());
+        p.setExpBuffRatio(rs.getBigDecimal("exp_buff_ratio"));
         p.setFlags(PlayerJsonTypeHandler.readObject(rs.getString("flags")));
         p.setVersion(rs.getInt("version"));
         p.setLastOnlineAt(rs.getTimestamp("last_online_at").toInstant());

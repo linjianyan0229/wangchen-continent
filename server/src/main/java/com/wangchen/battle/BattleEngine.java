@@ -87,21 +87,7 @@ public final class BattleEngine {
             }
             case "CAST_SKILL" -> {
                 ObjectNode skill = (ObjectNode) skill(state, action.path("skillCode").asText());
-                player.put("mp", player.path("mp").asInt() - skill.path("mpCost").asInt());
-                skill.put("remainingCooldown", skill.path("cooldown").asInt());
-                skill.put("casts", Math.incrementExact(skill.path("casts").asInt()));
-                JsonNode effect = skill.path("effect");
-                int rankPercent = 100 + 8 * (Math.clamp(skill.path("level").asInt(1), 1, 4) - 1);
-                String code = skill.path("code").asText(), name = skill.path("name").asText();
-                if ("DAMAGE".equals(effect.path("type").asText())) {
-                    double multiplier = skill.path("damageMultiplier").asDouble() * rankPercent / 100;
-                    if ("THUNDER".equals(player.path("spiritRoot").asText()) && "THUNDER".equals(effect.path("element").asText()))
-                        multiplier *= 1.10;
-                    if (effect.path("element").asText().equals(player.path("spiritRoot").asText()))
-                        multiplier *= effect.path("rootDamageMultiplier").asDouble(1.0);
-                    ObjectNode result = hit(state, player, enemy, multiplier, "CAST_SKILL", code, name, effect);
-                    applyDamageSkillEffects(state, player, effect, rankPercent, result);
-                } else apply(state, player, effect, rankPercent, "CAST_SKILL", code, name);
+                cast(state, player, enemy, skill);
             }
             case "USE_ITEM" -> {
                 ObjectNode item = (ObjectNode) item(state, action.path("itemId").asLong());
@@ -116,8 +102,42 @@ public final class BattleEngine {
         }
     }
 
+    static ObjectNode readySkill(JsonNode actor, ArrayNode skills) {
+        for (JsonNode skill : skills) {
+            if (skill.path("remainingCooldown").asInt() > 0 || actor.path("mp").asInt() < skill.path("mpCost").asInt()) continue;
+            if ("HEAL".equals(skill.at("/effect/type").asText()) && actor.path("hp").asLong() * 3 >= actor.path("maxHp").asLong() * 2) continue;
+            return (ObjectNode) skill;
+        }
+        return null;
+    }
+
+    private void cast(ObjectNode state, ObjectNode player, ObjectNode enemy, ObjectNode skill) {
+        player.put("mp", player.path("mp").asInt() - skill.path("mpCost").asInt());
+        skill.put("remainingCooldown", skill.path("cooldown").asInt());
+        skill.put("casts", Math.incrementExact(skill.path("casts").asInt()));
+        JsonNode effect = skill.path("effect");
+        int rankPercent = 100 + 8 * (Math.clamp(skill.path("level").asInt(1), 1, 4) - 1);
+        String code = skill.path("code").asText(), name = skill.path("name").asText();
+        if ("DAMAGE".equals(effect.path("type").asText())) {
+            double multiplier = skill.path("damageMultiplier").asDouble() * rankPercent / 100;
+            if ("THUNDER".equals(player.path("spiritRoot").asText()) && "THUNDER".equals(effect.path("element").asText()))
+                multiplier *= 1.10;
+            if (effect.path("element").asText().equals(player.path("spiritRoot").asText()))
+                multiplier *= effect.path("rootDamageMultiplier").asDouble(1.0);
+            ObjectNode result = hit(state, player, enemy, multiplier, "CAST_SKILL", code, name, effect);
+            applyDamageSkillEffects(state, player, effect, rankPercent, result);
+        } else apply(state, player, effect, rankPercent, "CAST_SKILL", code, name);
+    }
+
     private void enemyTurn(ObjectNode state, JsonNode monster) {
         ObjectNode enemy = unit(state, "enemy");
+        if (state.has("enemySkills")) {
+            ObjectNode selected = readySkill(enemy, state.withArray("enemySkills"));
+            tickCooldowns(state.withArray("enemySkills"));
+            if (selected == null) hit(state, enemy, unit(state, "player"), 1, "ATTACK", "ATTACK", "普攻");
+            else cast(state, enemy, unit(state, "player"), selected);
+            return;
+        }
         JsonNode skills = monster.path("skills");
         // Special move every third round, otherwise a normal attack.
         JsonNode special = skills.isEmpty() ? null : skills.get(Math.max(0, state.path("round").asInt() / 3 - 1) % skills.size());
@@ -199,7 +219,7 @@ public final class BattleEngine {
         if (!grantsBuff && !effect.has("healMaxHpRatio") && !effect.has("restoreMpRatio")) return;
 
         // Preserve a single replay event. A dodge avoids the hit, not the caster's own effects.
-        result.put("effectTarget", "player");
+        result.put("effectTarget", player == unit(state, "player") ? "player" : "enemy");
         String code = result.path("actionCode").asText(), name = result.path("actionName").asText();
         if (grantsBuff) {
             buff(state, player, effect, rankPercent, code, name);

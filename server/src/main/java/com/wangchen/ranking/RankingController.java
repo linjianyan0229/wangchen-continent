@@ -30,7 +30,8 @@ public class RankingController {
     }
 
     @GetMapping
-    public ApiResponse<RankingResponse> ranking(@RequestParam(defaultValue = "50") int limit) {
-        return ApiResponse.ok(service.ranking(limit));
+    public ApiResponse<RankingResponse> ranking(@Schema(allowableValues = {"REALM", "POWER", "TOWER", "CONTRIBUTION"}) @RequestParam(defaultValue = "REALM") String type,
+                                                @RequestParam(defaultValue = "50") int limit) {
+        return ApiResponse.ok(service.ranking(type, limit));
     }
 }

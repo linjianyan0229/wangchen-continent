@@ -2333,5 +2333,18 @@
       "battleStartShieldMaxHpRatio": 0.12,
       "tribulationDamageReduction": 0.12
     }
+  },
+  {
+    "code": "item_incense_exp_boost",
+    "name": "悟道灵香",
+    "category": "ELIXIR",
+    "rarity": "RARE",
+    "icon": "icon_scroll_double_exp.png",
+    "description": "燃香静坐，接下来两小时离线修为收益提升 50%，最多累积十二小时。",
+    "usableInBattle": false,
+    "combatUseLimit": 0,
+    "combatCooldown": 0,
+    "requiredRealmOrder": 4,
+    "useEffect": { "type": "EXP_BUFF", "ratio": 0.5, "durationHours": 2, "maxHours": 12 }
   }
 ]

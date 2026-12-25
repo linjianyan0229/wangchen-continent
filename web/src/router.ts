@@ -6,6 +6,7 @@ import CreateRoleView from './views/CreateRoleView.vue'
 import GameShell from './views/GameShell.vue'
 import JourneyView from './views/JourneyView.vue'
 import RankingPanel from './components/RankingPanel.vue'
+import TowerPanel from './components/TowerPanel.vue'
 import { hasPlayerDied, holdBattleForDeath } from './services/playerDeath'
 import { gameSocket, isAuthError } from './services/gameSocket'
 
@@ -16,6 +17,7 @@ export const router = createRouter({
     { path: '/create-role', component: CreateRoleView },
     { path: '/', component: GameShell, children: [
       { path: 'ranking', component: RankingPanel },
+      { path: 'tower', component: TowerPanel },
       { path: '', redirect: '/idle' },
       ...['idle', 'explore', 'bag', 'skills', 'secret', 'market', 'sect'].map(path => ({ path, component: JourneyView })),
     ] },

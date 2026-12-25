@@ -270,6 +270,16 @@ public class GameDataRegistry {
             if (item.has("breakthroughBonus")) ratio(item, "breakthroughBonus");
             JsonNode effect = item.path("useEffect");
             if (effect.has("shieldMaxHpRatio")) ratio(effect, "shieldMaxHpRatio");
+            if ("EXP_BUFF".equals(effect.path("type").asText())) {
+                check("ELIXIR".equals(item.path("category").asText())
+                        && !item.path("usableInBattle").asBoolean() && !item.path("usableInRaid").asBoolean(),
+                        "历练增益须为非战斗丹药");
+                ratio(effect, "ratio");
+                positiveInt(effect, "durationHours");
+                positiveInt(effect, "maxHours");
+                check(effect.path("durationHours").asInt() == 2 && effect.path("maxHours").asInt() == 12,
+                        "悟道灵香时长配置无效");
+            }
             if ("PERMANENT_STAT".equals(effect.path("type").asText())) {
                 positiveInt(effect, "maxUseCount");
                 JsonNode bonuses = effect.path("stats");
@@ -521,6 +531,11 @@ public class GameDataRegistry {
         for (JsonNode item : rewards.path("items")) {
             reference(indexes, "items", text(item, "itemCode"));
             positiveInt(item, "quantity");
+            if (item.has("maxQuantity")) {
+                positiveInt(item, "maxQuantity");
+                check(item.path("maxQuantity").asInt() >= item.path("quantity").asInt(), "奖励数量范围倒置");
+            }
+            if (item.has("chance")) ratio(item, "chance");
         }
     }
 

@@ -75,7 +75,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status"];
+        get: operations["status_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -172,6 +172,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["online"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/duel/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["challenge_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/duel/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["logs_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -859,7 +891,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["logs"];
+        get: operations["logs_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -910,6 +942,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["tribute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sect/sermon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post: operations["sermon"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1396,6 +1444,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tower/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["challenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tower/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["logs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tower/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/item/recycle": {
         parameters: {
             query?: never;
@@ -1617,6 +1713,12 @@ export interface components {
             data?: components["schemas"]["AlchemyStatus"];
             message?: string;
         };
+        ApiResponseDuelResult: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["DuelResult"];
+            message?: string;
+        };
         ApiResponseFallenRanking: {
             /** Format: int32 */
             code?: number;
@@ -1665,6 +1767,12 @@ export interface components {
             data?: components["schemas"]["ChatMessage"][];
             message?: string;
         };
+        ApiResponseListDuelLog: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["DuelLog"][];
+            message?: string;
+        };
         ApiResponseListing: {
             /** Format: int32 */
             code?: number;
@@ -1681,6 +1789,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["RaidLog"][];
+            message?: string;
+        };
+        ApiResponseListTowerLog: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["TowerLog"][];
             message?: string;
         };
         ApiResponseLobby: {
@@ -1745,6 +1859,18 @@ export interface components {
             data?: components["schemas"]["SectShop"];
             message?: string;
         };
+        ApiResponseSermonResult: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["SermonResult"];
+            message?: string;
+        };
+        ApiResponseSermonStatus: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["SermonStatus"];
+            message?: string;
+        };
         ApiResponseSnapshot: {
             /** Format: int32 */
             code?: number;
@@ -1755,6 +1881,18 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["TeamSnapshot"];
+            message?: string;
+        };
+        ApiResponseTowerResult: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["TowerResult"];
+            message?: string;
+        };
+        ApiResponseTowerStatus: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["TowerStatus"];
             message?: string;
         };
         ApiResponseTributeResult: {
@@ -1779,6 +1917,15 @@ export interface components {
             items?: components["schemas"]["StoredItem"][];
             /** Format: int64 */
             spiritStones?: number;
+        };
+        BattleRound: {
+            /** Format: int32 */
+            enemyHp?: number;
+            events?: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            playerHp?: number;
+            /** Format: int32 */
+            round?: number;
         };
         Bearer: {
             /** Format: int64 */
@@ -1895,6 +2042,38 @@ export interface components {
             itemCode?: string;
             /** Format: int32 */
             quantity?: number;
+        };
+        DuelLog: {
+            battleLog?: components["schemas"]["BattleRound"][];
+            /** Format: int64 */
+            challengerId?: number;
+            challengerName?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            defenderId?: number;
+            defenderName?: string;
+            /** Format: int64 */
+            duelId?: number;
+            /** Format: int32 */
+            rounds?: number;
+            /** Format: int64 */
+            winnerId?: number;
+        };
+        DuelRequest: {
+            /** Format: int64 */
+            targetPlayerId?: number;
+        };
+        DuelResult: {
+            battleLog?: components["schemas"]["BattleRound"][];
+            challengerName?: string;
+            defenderName?: string;
+            /** Format: int64 */
+            duelId?: number;
+            /** Format: int32 */
+            rounds?: number;
+            /** Format: int64 */
+            winnerId?: number;
         };
         EquipmentSet: {
             bonuses?: components["schemas"]["SetBonus"][];
@@ -2071,6 +2250,14 @@ export interface components {
             requiredVein?: number;
             /** Format: int32 */
             weeklyLimit?: number;
+        };
+        GuardPreview: {
+            boss?: boolean;
+            /** Format: int32 */
+            floor?: number;
+            greatBoss?: boolean;
+            name?: string;
+            portrait?: string;
         };
         IdleResult: {
             /** Format: int64 */
@@ -2300,6 +2487,9 @@ export interface components {
             daoName?: string;
             /** Format: int64 */
             exp?: number;
+            metricLabel?: string;
+            /** Format: int64 */
+            metricValue?: number;
             /** Format: int64 */
             playerId?: number;
             /** Format: int64 */
@@ -2316,6 +2506,7 @@ export interface components {
             myRank?: components["schemas"]["RankingEntry"];
             /** Format: int64 */
             totalPlayers?: number;
+            type?: string;
             /** Format: date-time */
             updatedAt?: string;
         };
@@ -2488,6 +2679,24 @@ export interface components {
             /** Format: int32 */
             spiritVeinLevel?: number;
         };
+        SermonResult: {
+            /** Format: int32 */
+            contributionGained?: number;
+            /** Format: int64 */
+            expGained?: number;
+            message?: string;
+            /** Format: int32 */
+            participantsToday?: number;
+            /** Format: int32 */
+            veinLevel?: number;
+        };
+        SermonStatus: {
+            claimedToday?: boolean;
+            /** Format: int32 */
+            participantsToday?: number;
+            /** Format: int32 */
+            veinLevel?: number;
+        };
         SetBonus: {
             /** Format: int32 */
             pieces?: number;
@@ -2589,6 +2798,49 @@ export interface components {
             teamId?: number;
             title?: string;
         };
+        TowerLog: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int32 */
+            floor?: number;
+            /** Format: int64 */
+            id?: number;
+            rewards?: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            rounds?: number;
+            victory?: boolean;
+            weekKey?: string;
+        };
+        TowerResult: {
+            battleLog?: components["schemas"]["BattleRound"][];
+            /** Format: int32 */
+            bestFloor?: number;
+            /** Format: int32 */
+            dailyAttempts?: number;
+            /** Format: int32 */
+            floor?: number;
+            rewards?: Record<string, never>;
+            /** Format: int32 */
+            rounds?: number;
+            victory?: boolean;
+            /** Format: int32 */
+            weeklyFloor?: number;
+        };
+        TowerStatus: {
+            /** Format: int32 */
+            bestFloor?: number;
+            /** Format: int32 */
+            dailyAttempts?: number;
+            /** Format: int32 */
+            maxDailyAttempts?: number;
+            /** Format: int32 */
+            nextFloor?: number;
+            nextGuardPreview?: components["schemas"]["GuardPreview"];
+            weekKey?: string;
+            /** Format: int32 */
+            weeklyFloor?: number;
+            weekRankingTop10?: components["schemas"]["WeekRank"][];
+        };
         TribulationActionRequest: {
             /** @enum {string} */
             actionType: "ENDURE" | "TALISMAN" | "HEAL" | "ABORT";
@@ -2641,6 +2893,11 @@ export interface components {
             /** Format: int32 */
             spiritStones?: number;
             weekKey?: string;
+        };
+        WeekRank: {
+            /** Format: int32 */
+            floor?: number;
+            name?: string;
         };
     };
     responses: never;
@@ -2743,7 +3000,7 @@ export interface operations {
             };
         };
     };
-    status: {
+    status_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2891,6 +3148,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseOnlineList"];
+                };
+            };
+        };
+    };
+    challenge_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDuelResult"];
+                };
+            };
+        };
+    };
+    logs_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDuelLog"];
                 };
             };
         };
@@ -3848,7 +4149,7 @@ export interface operations {
             };
         };
     };
-    logs: {
+    logs_1: {
         parameters: {
             query?: {
                 limit?: number;
@@ -3875,6 +4176,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                type?: "REALM" | "POWER" | "TOWER" | "CONTRIBUTION";
             };
             header?: never;
             path?: never;
@@ -3935,6 +4237,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseTributeResult"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSermonStatus"];
+                };
+            };
+        };
+    };
+    sermon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSermonResult"];
                 };
             };
         };
@@ -4661,6 +5003,66 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseSnapshot"];
+                };
+            };
+        };
+    };
+    challenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTowerResult"];
+                };
+            };
+        };
+    };
+    logs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTowerLog"];
+                };
+            };
+        };
+    };
+    status_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTowerStatus"];
                 };
             };
         };

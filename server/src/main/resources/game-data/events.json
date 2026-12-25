@@ -2067,5 +2067,163 @@
         }
       ]
     }
+  },
+  {
+    "code": "nine_heavens_furnace_ruin",
+    "name": "残炉拾遗",
+    "regionCode": "nine_heavens_ruin",
+    "type": "GATHER",
+    "weight": 8,
+    "minRealmOrder": 13,
+    "text": "断壁后露出一座残破丹炉，炉底还温着两缕不灭仙火。",
+    "choices": [],
+    "rewards": { "exp": 4200, "spiritStones": 90, "items": [ { "itemCode": "mat_phoenix_feather", "quantity": 1, "maxQuantity": 2 }, { "itemCode": "mat_immortal_jade", "quantity": 1 } ] }
+  },
+  {
+    "code": "nine_heavens_lightning_echo",
+    "name": "古雷余痕",
+    "regionCode": "nine_heavens_ruin",
+    "type": "CHOICE",
+    "weight": 8,
+    "minRealmOrder": 13,
+    "text": "焦黑石台仍回荡着古雷之声，余威化作两条不同的修行道路。",
+    "choices": [
+      { "code": "temper_body", "text": "借余雷淬体", "outcomeText": "你守住心神，雷意化作一缕精纯修为。", "rewards": { "exp": 6200, "spiritStones": 40, "items": [ { "itemCode": "mat_chaos_crystal", "quantity": 1, "chance": 0.1 } ] } },
+      { "code": "gather_sand", "text": "收取星砂", "outcomeText": "你以玉瓶收起散落的星砂。", "rewards": { "exp": 2600, "spiritStones": 70, "items": [ { "itemCode": "mat_star_sand", "quantity": 2, "maxQuantity": 3 } ] } }
+    ]
+  },
+  {
+    "code": "nine_heavens_immortal_tablet",
+    "name": "仙碑残铭",
+    "regionCode": "nine_heavens_ruin",
+    "type": "LORE",
+    "weight": 7,
+    "minRealmOrder": 13,
+    "text": "仙碑残铭映入识海，你在断续道音间悟到一缕古法。",
+    "choices": [],
+    "rewards": { "exp": 7200, "spiritStones": 100, "items": [ { "itemCode": "mat_dragon_marrow", "quantity": 1 } ] }
+  },
+  {
+    "code": "nine_heavens_reforge_vein",
+    "name": "百炼星髓矿",
+    "regionCode": "nine_heavens_ruin",
+    "type": "GATHER",
+    "weight": 7,
+    "minRealmOrder": 13,
+    "text": "石壁中透出星髓光华，你循着旧日炉脉找到洗练灵石。",
+    "choices": [],
+    "rewards": { "exp": 3500, "spiritStones": 120, "items": [ { "itemCode": "mat_reforge_stone", "quantity": 1 }, { "itemCode": "mat_star_sand", "quantity": 2 } ] }
+  },
+  {
+    "code": "nine_heavens_dao_trial",
+    "name": "九霄试锋",
+    "regionCode": "nine_heavens_ruin",
+    "type": "COMBAT",
+    "weight": 9,
+    "minRealmOrder": 13,
+    "text": "天门残阵重新亮起，镇天傀携九霄威压向你踏来。",
+    "monsterCode": "monster_celestial_puppet"
+  },
+  {
+    "code": "story_herbal_oath_1",
+    "name": "青囊济世·石缝寻药",
+    "regionCode": "wild_bluestone",
+    "type": "CHOICE", "weight": 3, "minRealmOrder": 1,
+    "text": "林悬壶请你帮忙辨认药性，并把一份旧药方交给你。",
+    "npcCode": "npc_herbalist_lin", "npcName": "林悬壶", "npcTitle": "青囊老药师", "npcPortrait": "npcs/npc_herbalist_lin.png",
+    "storyLine": "story_herbal_oath", "storyChapter": 1, "setsStoryFlag": "story_herb_1", "onceOnly": true,
+    "choices": [
+      { "code": "herb_help", "text": "协助采药", "rewards": { "exp": 90, "spiritStones": 15, "items": [ { "itemCode": "mat_spirit_herb", "quantity": 4 }, { "itemCode": "elixir_perm_hp", "quantity": 1 } ] } },
+      { "code": "herb_learn", "text": "以药理换取丹方", "rewards": { "exp": 110, "spiritStones": 8, "items": [ { "itemCode": "mat_spirit_herb", "quantity": 4 }, { "itemCode": "elixir_perm_hp", "quantity": 1 } ] } }
+    ]
+  },
+  {
+    "code": "story_herbal_oath_2",
+    "name": "青囊济世·竹林续誓",
+    "regionCode": "mist_bamboo", "type": "CHOICE", "weight": 3, "minRealmOrder": 3,
+    "text": "林悬壶在竹林药圃等你归来，想将一炉新丹交给山路上的病者。",
+    "npcCode": "npc_herbalist_lin", "npcName": "林悬壶", "npcTitle": "青囊老药师", "npcPortrait": "npcs/npc_herbalist_lin.png",
+    "storyLine": "story_herbal_oath", "storyChapter": 2, "requiredStoryFlag": "story_herb_1", "setsStoryFlag": "story_herb_2", "onceOnly": true,
+    "choices": [ { "code": "herb_share", "text": "分药济人", "rewards": { "exp": 260, "spiritStones": 35, "items": [ { "itemCode": "mat_jade_marrow", "quantity": 2 }, { "itemCode": "elixir_hp_large", "quantity": 1 } ] } }, { "code": "herb_guard", "text": "护送药队", "rewards": { "exp": 280, "spiritStones": 25, "items": [ { "itemCode": "mat_jade_marrow", "quantity": 2 }, { "itemCode": "elixir_hp_large", "quantity": 1 } ] } } ]
+  },
+  {
+    "code": "story_bamboo_zither_1",
+    "name": "幽竹琴心·雾竹听曲", "regionCode": "mist_bamboo", "type": "CHOICE", "weight": 3, "minRealmOrder": 3,
+    "text": "苏清音请你静听三阵竹风，辨出琴音中藏着的回响。",
+    "npcCode": "npc_bamboo_maiden", "npcName": "苏清音", "npcTitle": "竹海琴仙", "npcPortrait": "npcs/npc_bamboo_maiden.png",
+    "storyLine": "story_bamboo_zither", "storyChapter": 1, "setsStoryFlag": "story_zither_1", "onceOnly": true,
+    "choices": [ { "code": "zither_listen", "text": "静心听曲", "rewards": { "exp": 180, "spiritStones": 20, "items": [ { "itemCode": "elixir_perm_mp", "quantity": 1 }, { "itemCode": "mat_spirit_dew", "quantity": 4 } ] } }, { "code": "zither_follow", "text": "循声寻竹", "rewards": { "exp": 200, "spiritStones": 15, "items": [ { "itemCode": "elixir_perm_mp", "quantity": 1 }, { "itemCode": "mat_spirit_dew", "quantity": 4 } ] } } ]
+  },
+  {
+    "code": "story_bamboo_zither_2",
+    "name": "幽竹琴心·星海续弦", "regionCode": "void_star_sea", "type": "CHOICE", "weight": 3, "minRealmOrder": 10,
+    "text": "星海深处传来熟悉的琴声，苏清音托你将最后一段曲谱送回竹林。",
+    "npcCode": "npc_bamboo_maiden", "npcName": "苏清音", "npcTitle": "竹海琴仙", "npcPortrait": "npcs/npc_bamboo_maiden.png",
+    "storyLine": "story_bamboo_zither", "storyChapter": 2, "requiredStoryFlag": "story_zither_1", "setsStoryFlag": "story_zither_2", "onceOnly": true,
+    "choices": [ { "code": "zither_restore", "text": "补全曲谱", "rewards": { "exp": 1800, "spiritStones": 100, "items": [ { "itemCode": "mat_star_sand", "quantity": 2 }, { "itemCode": "elixir_mp_large", "quantity": 1 } ] } }, { "code": "zither_return", "text": "带琴归林", "rewards": { "exp": 1700, "spiritStones": 120, "items": [ { "itemCode": "mat_star_sand", "quantity": 2 }, { "itemCode": "elixir_mp_large", "quantity": 1 } ] } } ]
+  },
+  {
+    "code": "story_golden_caravan_1",
+    "name": "万宝商道·荒野开市", "regionCode": "wild_bluestone", "type": "CHOICE", "weight": 3, "minRealmOrder": 1,
+    "text": "钱多宝的账册被风卷上山坡，你帮他找回后获赠一袋路费。",
+    "npcCode": "npc_market_merchant", "npcName": "钱多宝", "npcTitle": "万宝行商", "npcPortrait": "npcs/npc_market_merchant.png",
+    "storyLine": "story_golden_caravan", "storyChapter": 1, "setsStoryFlag": "story_trade_1", "onceOnly": true,
+    "choices": [ { "code": "trade_find", "text": "找回账册", "rewards": { "exp": 100, "spiritStones": 120, "items": [] } }, { "code": "trade_guard", "text": "护住货箱", "rewards": { "exp": 120, "spiritStones": 120, "items": [] } } ]
+  },
+  {
+    "code": "story_golden_caravan_2",
+    "name": "万宝商道·赤岭护货", "regionCode": "crimson_ridge", "type": "CHOICE", "weight": 3, "minRealmOrder": 5,
+    "text": "赤岭地火掀翻货车，你协助钱多宝收拢散落的炼器材料。",
+    "npcCode": "npc_market_merchant", "npcName": "钱多宝", "npcTitle": "万宝行商", "npcPortrait": "npcs/npc_market_merchant.png",
+    "storyLine": "story_golden_caravan", "storyChapter": 2, "requiredStoryFlag": "story_trade_1", "setsStoryFlag": "story_trade_2", "onceOnly": true,
+    "choices": [ { "code": "trade_recover", "text": "收拢货物", "rewards": { "exp": 560, "spiritStones": 60, "items": [ { "itemCode": "mat_reforge_stone", "quantity": 1 }, { "itemCode": "item_incense_exp_boost", "quantity": 1 } ] } }, { "code": "trade_repair", "text": "修好车架", "rewards": { "exp": 620, "spiritStones": 45, "items": [ { "itemCode": "mat_reforge_stone", "quantity": 1 }, { "itemCode": "item_incense_exp_boost", "quantity": 1 } ] } } ]
+  },
+  {
+    "code": "story_golden_caravan_3",
+    "name": "万宝商道·星海归航", "regionCode": "void_star_sea", "type": "CHOICE", "weight": 3, "minRealmOrder": 10,
+    "text": "星海商路终于接通，钱多宝请你为万宝行的第一支远航商队护航。",
+    "npcCode": "npc_market_merchant", "npcName": "钱多宝", "npcTitle": "万宝行商", "npcPortrait": "npcs/npc_market_merchant.png",
+    "storyLine": "story_golden_caravan", "storyChapter": 3, "requiredStoryFlag": "story_trade_2", "setsStoryFlag": "story_trade_3", "onceOnly": true,
+    "choices": [ { "code": "trade_sail", "text": "随队远航", "rewards": { "exp": 2400, "spiritStones": 160, "items": [ { "itemCode": "mat_phoenix_feather", "quantity": 2 }, { "itemCode": "token_secret_key", "quantity": 1 } ] } }, { "code": "trade_chart", "text": "绘制航图", "rewards": { "exp": 2200, "spiritStones": 180, "items": [ { "itemCode": "mat_phoenix_feather", "quantity": 2 }, { "itemCode": "token_secret_key", "quantity": 1 } ] } } ]
+  },
+  {
+    "code": "story_ember_anvil_1",
+    "name": "地火百炼·赤岭试炉", "regionCode": "crimson_ridge", "type": "CHOICE", "weight": 3, "minRealmOrder": 5,
+    "text": "炎无极请你稳住炉阵，地火中浮起几枚赤晶与洗练灵石。",
+    "npcCode": "npc_fire_forger", "npcName": "炎无极", "npcTitle": "赤炎铸师", "npcPortrait": "npcs/npc_fire_forger.png",
+    "storyLine": "story_ember_anvil", "storyChapter": 1, "setsStoryFlag": "story_forge_1", "onceOnly": true,
+    "choices": [ { "code": "forge_guard", "text": "守住炉阵", "rewards": { "exp": 550, "spiritStones": 45, "items": [ { "itemCode": "mat_reforge_stone", "quantity": 2 }, { "itemCode": "mat_earth_ember", "quantity": 4 } ] } }, { "code": "forge_bellows", "text": "引动风箱", "rewards": { "exp": 600, "spiritStones": 35, "items": [ { "itemCode": "mat_reforge_stone", "quantity": 2 }, { "itemCode": "mat_earth_ember", "quantity": 4 } ] } } ]
+  },
+  {
+    "code": "story_ember_anvil_2",
+    "name": "地火百炼·仙墟重铸", "regionCode": "nine_heavens_ruin", "type": "CHOICE", "weight": 3, "minRealmOrder": 13,
+    "text": "九霄仙墟的古炉映出炎无极的身影，你们重铸最后一段阵纹。",
+    "npcCode": "npc_fire_forger", "npcName": "炎无极", "npcTitle": "赤炎铸师", "npcPortrait": "npcs/npc_fire_forger.png",
+    "storyLine": "story_ember_anvil", "storyChapter": 2, "requiredStoryFlag": "story_forge_1", "setsStoryFlag": "story_forge_2", "onceOnly": true,
+    "choices": [ { "code": "forge_recast", "text": "重铸仙炉", "rewards": { "exp": 4800, "spiritStones": 220, "items": [ { "itemCode": "mat_immortal_jade", "quantity": 1 }, { "itemCode": "mat_reforge_stone", "quantity": 3 } ] } }, { "code": "forge_complete", "text": "补全阵纹", "rewards": { "exp": 5200, "spiritStones": 180, "items": [ { "itemCode": "mat_immortal_jade", "quantity": 1 }, { "itemCode": "mat_reforge_stone", "quantity": 3 } ] } } ]
+  },
+  {
+    "code": "story_star_astrolabe_1",
+    "name": "星盘问劫·绝渊观雷", "regionCode": "thunder_abyss", "type": "CHOICE", "weight": 3, "minRealmOrder": 7,
+    "text": "玄微子邀你在绝渊雷幕下校正星盘，推演下一次雷潮的方向。",
+    "npcCode": "npc_star_astrologer", "npcName": "玄微子", "npcTitle": "星海道姑", "npcPortrait": "npcs/npc_star_astrologer.png",
+    "storyLine": "story_star_astrolabe", "storyChapter": 1, "setsStoryFlag": "story_star_1", "onceOnly": true,
+    "choices": [ { "code": "star_record", "text": "记录雷纹", "rewards": { "exp": 900, "spiritStones": 70, "items": [ { "itemCode": "elixir_thunder_ward", "quantity": 1 }, { "itemCode": "mat_frost_lotus", "quantity": 2 } ] } }, { "code": "star_shelter", "text": "布下避雷阵", "rewards": { "exp": 980, "spiritStones": 55, "items": [ { "itemCode": "elixir_thunder_ward", "quantity": 1 }, { "itemCode": "mat_frost_lotus", "quantity": 2 } ] } } ]
+  },
+  {
+    "code": "story_star_astrolabe_2",
+    "name": "星盘问劫·星海校盘", "regionCode": "void_star_sea", "type": "CHOICE", "weight": 3, "minRealmOrder": 10,
+    "text": "玄微子在星海边缘寻得第二枚盘钉，请你辨认其中封存的雷意。",
+    "npcCode": "npc_star_astrologer", "npcName": "玄微子", "npcTitle": "星海道姑", "npcPortrait": "npcs/npc_star_astrologer.png",
+    "storyLine": "story_star_astrolabe", "storyChapter": 2, "requiredStoryFlag": "story_star_1", "setsStoryFlag": "story_star_2", "onceOnly": true,
+    "choices": [ { "code": "star_align", "text": "校正星位", "rewards": { "exp": 2100, "spiritStones": 120, "items": [ { "itemCode": "elixir_thunder_ward_plus", "quantity": 1 }, { "itemCode": "item_lightning_talisman", "quantity": 1 } ] } }, { "code": "star_decode", "text": "解读盘纹", "rewards": { "exp": 2300, "spiritStones": 100, "items": [ { "itemCode": "elixir_thunder_ward_plus", "quantity": 1 }, { "itemCode": "item_lightning_talisman", "quantity": 1 } ] } } ]
+  },
+  {
+    "code": "story_star_astrolabe_3",
+    "name": "星盘问劫·九霄问归", "regionCode": "nine_heavens_ruin", "type": "CHOICE", "weight": 3, "minRealmOrder": 13,
+    "text": "九霄尽头，星盘映出众生归途。玄微子请你为星图留下最后一笔。",
+    "npcCode": "npc_star_astrologer", "npcName": "玄微子", "npcTitle": "星海道姑", "npcPortrait": "npcs/npc_star_astrologer.png",
+    "storyLine": "story_star_astrolabe", "storyChapter": 3, "requiredStoryFlag": "story_star_2", "setsStoryFlag": "story_star_3", "onceOnly": true,
+    "choices": [ { "code": "star_return", "text": "照亮归途", "rewards": { "exp": 6200, "spiritStones": 260, "items": [ { "itemCode": "mat_immortal_jade", "quantity": 2 }, { "itemCode": "mat_chaos_crystal", "quantity": 1 } ] } }, { "code": "star_watch", "text": "守望星图", "rewards": { "exp": 6500, "spiritStones": 220, "items": [ { "itemCode": "mat_immortal_jade", "quantity": 2 }, { "itemCode": "mat_chaos_crystal", "quantity": 1 } ] } } ]
   }
 ]

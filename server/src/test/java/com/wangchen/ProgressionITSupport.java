@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wangchen.battle.BattleRoll;
 import com.wangchen.chat.SystemMessageService;
 import com.wangchen.common.TimeProvider;
+import com.wangchen.idle.IdleService;
 import com.wangchen.forge.ForgeService;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.item.ItemGrantService;
@@ -35,6 +36,7 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mock;
 
 @SpringJUnitConfig(ProgressionITSupport.Config.class)
 @Transactional
@@ -64,10 +66,15 @@ public abstract class ProgressionITSupport {
     @EnableTransactionManagement
     @Import({PlayerAccess.class, PlayerStatCalculator.class, GameDataRegistry.class, ItemGrantService.class,
             MailService.class, SystemMessageService.class, SectSupport.class, BattleRoll.class,
-            SectBossBattle.class, SectWeeklyService.class, ForgeService.class})
+            SectBossBattle.class, SectWeeklyService.class, ForgeService.class,
+            com.wangchen.battle.BattleSnapshotSimulator.class, com.wangchen.tower.TowerService.class,
+            com.wangchen.duel.DuelService.class, com.wangchen.sect.SectSermonService.class,
+            com.wangchen.item.ItemService.class})
     static class Config implements DisposableBean {
         private final String schema = "progress_it_" + UUID.randomUUID().toString().replace("-", "");
         private JdbcTemplate base;
+
+        @Bean IdleService idleService() { return mock(IdleService.class); }
 
         @Bean DataSource source() {
             String url = System.getenv().getOrDefault("TEST_DATABASE_URL", "jdbc:postgresql://127.0.0.1:55432/wangchen_test");

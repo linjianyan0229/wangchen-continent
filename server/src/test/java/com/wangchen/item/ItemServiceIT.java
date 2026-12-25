@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wangchen.common.BusinessException;
 import com.wangchen.common.TimeProvider;
+import com.wangchen.idle.IdleService;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerStatCalculator;
@@ -546,7 +547,7 @@ class ItemServiceIT {
         }
         @Bean ItemService service(JdbcTemplate jdbc, GameDataRegistry data, ObjectMapper mapper,
                                   PlayerAccess access, PlayerStatCalculator stats, TimeProvider time, ItemGrantService grants) {
-            return new ItemService(jdbc, data, mapper, access, stats, time, grants);
+            return new ItemService(jdbc, data, mapper, access, stats, time, grants, mock(IdleService.class));
         }
     }
 }

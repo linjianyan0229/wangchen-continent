@@ -24,7 +24,7 @@ class AlchemyRankTest {
         registry.initialize();
         var view = registry.readView();
         var catalog = new AlchemyCatalog(json, registry);
-        assertThat(catalog.recipes()).hasSize(29);
+        assertThat(catalog.recipes()).hasSize(30);
         var earliest = new HashMap<String, Integer>();
         var gathered = new HashMap<String, Set<String>>();
         for (var event : view.collection("events")) {
@@ -49,7 +49,7 @@ class AlchemyRankTest {
         }
         assertThat(gathered).containsEntry("mat_jade_marrow", Set.of("mist_bamboo", "crimson_ridge"))
                 .containsEntry("mat_frost_lotus", Set.of("crimson_ridge", "thunder_abyss"))
-                .containsEntry("mat_phoenix_feather", Set.of("void_star_sea"))
+                .containsEntry("mat_phoenix_feather", Set.of("void_star_sea", "nine_heavens_ruin"))
                 .containsEntry("mat_immortal_jade", Set.of("nine_heavens_ruin"));
         for (String suffix : List.of("hp_large", "mp_large", "hp_supreme", "mp_supreme", "battle_shield",
                 "thunder_ward_plus", "battle_fury", "perm_yuanying")) {
@@ -72,9 +72,9 @@ class AlchemyRankTest {
         var registry = new GameDataRegistry(json, new DefaultResourceLoader());
         registry.initialize();
         var recipes = new AlchemyCatalog(json, registry).recipes();
-        assertThat(recipes).hasSize(29).allSatisfy(r ->
+        assertThat(recipes).hasSize(30).allSatisfy(r ->
                 assertThat(r.requiredRealmOrder()).as(r.code()).isGreaterThanOrEqualTo(r.requiredAlchemyRank().realm));
-        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == JUNIOR_ALCHEMIST).hasSize(14);
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == JUNIOR_ALCHEMIST).hasSize(15);
         assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == INTERMEDIATE_ALCHEMIST).hasSize(10)
                 .extracting(AlchemyCatalog.Recipe::code)
                 .contains("recipe_yuanying", "recipe_perm_spd", "recipe_revive_dew");

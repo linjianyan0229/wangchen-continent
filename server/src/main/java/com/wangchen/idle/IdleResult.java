@@ -7,7 +7,7 @@ import java.time.Instant;
  * Both idle endpoints return this value inside ApiResponse.data. Rates describe
  * the resulting idle region, including the active cultivation experience bonus;
  * rewards and deltaSec describe settledRegionCode.
- * Rewards are floor(deltaSec * rate), independently for each resource and call.
+ * Temporary incense weights only overlapping seconds; rewards are floored once per settlement.
  */
 public record IdleResult(
         long playerId,

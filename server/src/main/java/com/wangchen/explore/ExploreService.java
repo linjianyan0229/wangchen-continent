@@ -364,7 +364,9 @@ public class ExploreService {
             String code = row.path("itemCode").asText();
             String category = gameData.require("items", code).path("category").asText();
             if (!ITEM_CATEGORIES.contains(category)) throw new IllegalStateException("无效的奖励物品分类");
+            if (row.has("chance") && ThreadLocalRandom.current().nextDouble() >= row.path("chance").asDouble()) continue;
             int quantity = Math.toIntExact(amount(row.path("quantity")));
+            if (row.has("maxQuantity")) quantity = (int) ThreadLocalRandom.current().nextLong(quantity, row.path("maxQuantity").asLong() + 1);
             if (quantity <= 0) throw new IllegalStateException("无效的奖励物品数量");
             RewardItem previous = items.get(code);
             items.put(code, new RewardItem(code, category, previous == null ? quantity

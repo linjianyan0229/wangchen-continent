@@ -57,7 +57,8 @@ class PhaseOneIT {
             "sects", "sect_members", "sect_applications", "alchemy_exams", "moderation_logs",
             "tribulation_logs", "player_elixir_usage", "fallen_cultivators", "fallen_tributes",
             "secret_teams", "secret_team_members", "secret_team_invites", "secret_raid_logs",
-            "sect_shop_purchases", "sect_weekly_bosses", "sect_boss_attempts", "item_forge_logs");
+            "sect_shop_purchases", "sect_weekly_bosses", "sect_boss_attempts", "item_forge_logs",
+            "tower_progress", "tower_challenge_logs", "duel_logs", "sect_daily_sermons");
     private static final Map<String, Integer> STARTING_ITEMS = Map.of(
             "elixir_hp_small", 5, "elixir_mp_small", 3, "elixir_breakthrough", 1);
 
@@ -121,8 +122,8 @@ class PhaseOneIT {
         assertThat(tables).containsExactlyInAnyOrderElementsOf(expected);
         assertThat(jdbc.queryForList("""
                 SELECT version FROM public.flyway_schema_history
-                WHERE version IN ('1', '10') AND success = TRUE
-                """, String.class)).containsExactlyInAnyOrder("1", "10");
+                WHERE version IN ('1', '10', '11') AND success = TRUE
+                """, String.class)).containsExactlyInAnyOrder("1", "10", "11");
 
         // /swagger-ui.html redirects to this actual HTML resource.
         ResponseEntity<String> alias = http.getForEntity("/swagger-ui.html", String.class);
@@ -136,7 +137,8 @@ class PhaseOneIT {
         assertThat(openApi.path("openapi").asText()).startsWith("3.");
         JsonNode paths = openApi.path("paths");
         for (String path : List.of("/api/auth/register", "/api/auth/login", "/api/auth/logout",
-                "/api/player/create", "/api/player/me", "/api/game-data/bundle")) {
+                "/api/player/create", "/api/player/me", "/api/game-data/bundle", "/api/tower/status",
+                "/api/tower/challenge", "/api/tower/logs", "/api/duel/challenge", "/api/duel/logs", "/api/sect/sermon")) {
             assertThat(paths.has(path)).as("OpenAPI documents %s", path).isTrue();
         }
 

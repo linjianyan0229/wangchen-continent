@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
+import type { SermonStatus, SermonResult } from '../types'
 import { api } from '../api'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
 import PixelPanel from './pixel/PixelPanel.vue'
@@ -27,6 +28,8 @@ type Tab = 'overview' | 'members' | 'shop' | 'boss'
 type Goods = Row<'Goods'>
 type Shop = Omit<Row<'SectShop'>, 'goods'> & { goods: Goods[] }
 type Boss = Omit<Row<'WeeklyBoss'>, 'ranking' | 'battleLog'> & { ranking: Row<'DamageRank'>[]; battleLog: Row<'BossRound'>[] }
+const sermon = ref<SermonStatus>()
+const sermonExp = computed(() => Math.max(120, Math.round((player.realm?.expRequired ?? 0) * (0.04 + 0.008 * (sermon.value?.veinLevel ?? 0)))))
 const shop = ref<Shop>(), boss = ref<Boss>(), replay = ref(0)
 const sectTab = ref<Tab>('overview'), announcementOpen = ref(false)
 const { act, busy, loading, error, notice, now, refresh } = usePanel(load, ['SECT_UPDATE', 'MAIL_NOTIFY'])
@@ -60,12 +63,14 @@ async function load() {
     notice.value = ''
   }
   if (next.sect?.id !== home.value?.id) {
+    sermon.value = undefined
     shop.value = undefined
     boss.value = undefined
     sectTab.value = 'overview'
   }
   me.value = next
-  if (!next.sect) await list()
+  if (!next.sect) { sermon.value = undefined; await list() }
+  else if (sectTab.value === 'overview') sermon.value = await api<SermonStatus>('/sect/sermon')
   else if (sectTab.value === 'shop') shop.value = await api<Shop>('/sects/me/shop')
   else if (sectTab.value === 'boss') boss.value = await api<Boss>('/sects/me/weekly-boss')
 }
@@ -85,6 +90,14 @@ function buy(g: Goods) {
     if (me.value) me.value.contribution = shop.value.contribution
     notice.value = '已兑换 ' + g.name + ' ×' + g.quantity + '，请在背包查看。'
     await player.refresh()
+  })
+}
+function listen() {
+  void act(async () => {
+    const r = await api<SermonResult>('/sect/sermon', {})
+    sermon.value = { ...r, claimedToday: true }
+    notice.value = '聆听讲道 · 修为 +' + amount(r.expGained) + ' · 贡献 +' + r.contributionGained + '。' + r.message
+    await Promise.all([load(), player.refresh()])
   })
 }
 function attack() {
@@ -116,7 +129,7 @@ function execute(action: Action, label: string) {
     close()
     notice.value = label + '成功。'
     if (!result.sect && !result.pendingSectIds.length) page.value = 1
-    await Promise.all([player.refresh(), !result.sect && list()])
+    await Promise.all([player.refresh(), result.sect ? load() : list()])
   })
 }
 function settings() {
@@ -230,6 +243,13 @@ function offer(paid: boolean) {
             <button class="sc-btn offering" :disabled="pending || balance < 50" @click="offer(true)"><b>灵石供奉 · 50 灵石</b>贡献 +45　资金 +60　修为 +50</button>
           </template>
         </section>
+        <section v-if="sermon" class="sc-card school sermon">
+          <div class="sc-row sc-between"><h3>讲道悟法</h3><span class="sc-muted">今日已有 {{ sermon.participantsToday }} 位同门共参大道</span></div>
+          <button class="sc-btn offering" :disabled="pending || sermon.claimedToday" @click="listen">
+            <b>{{ sermon.claimedToday ? '今日已听讲 · 明日再来' : '每日讲道' }}</b>
+            修为 +{{ amount(sermonExp) }}　贡献 +{{ 20 + sermon.veinLevel * 5 }}
+          </button>
+        </section>
       </div>
       <section v-if="sectTab === 'shop' && shop">
         <div class="sc-row sc-between"><b class="sc-gold">可用贡献 {{ amount(shop.contribution) }}</b><small>灵脉 {{ home.spiritVeinLevel }} 级 · {{ remaining(shop.resetsAt, now) }}后重置</small></div>
@@ -342,6 +362,7 @@ function offer(paid: boolean) {
 .sect-subtabs button { flex:1; min-width:0; min-height:34px; padding:5px 7px; color:#e9dfc9; background:#203e36; border:1px solid #797b5e; font:inherit; font-size:12px }
 .sect-subtabs button[aria-selected="true"] { color:#291e0c; background:linear-gradient(#e9ce8c,#bd9756); border-color:#f1d69a }
 .sect-subtabs small,.application-count { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#983e30; color:#fff0d7; font-size:10px }
+.sermon { grid-column:1 / -1 }
 .overview-grid { margin-top:6px!important }
 .boon { padding:3px 7px; font-size:12px; background:#23473b; border:1px solid #597c64; color:#b0e6c6 }
 progress { width:100%; height:9px; accent-color:#80c69f }
