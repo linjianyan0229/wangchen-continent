@@ -24,8 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -59,7 +59,8 @@ public abstract class ProgressionITSupport {
         return auth;
     }
 
-    @Configuration
+    // Only the progression tests should load this schema and its fixed clock.
+    @TestConfiguration
     @EnableTransactionManagement
     @Import({PlayerAccess.class, PlayerStatCalculator.class, GameDataRegistry.class, ItemGrantService.class,
             MailService.class, SystemMessageService.class, SectSupport.class, BattleRoll.class,
