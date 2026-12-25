@@ -5,10 +5,17 @@ const badges: Record<string, { title: string; icon: string }> = {
 }
 export const alchemist = (rank?: string) => rank ? badges[rank] : undefined
 export function sectIdentity({ sectName, sectTitle, alchemyRank }: { sectName: string; sectTitle: string; alchemyRank?: string }) {
-  const name = sectName || '散修'
+  const name = sectName?.trim() || '散修'
   const title = alchemist(alchemyRank)?.title
-  if (title && name === '散修') return name + ' - ' + title
-  const role = sectTitle || '无门无派'
-  if (title) return name + ' - ' + role.split('·')[0] + '·' + title
-  return name === '散修' && role.startsWith('散修 - ') ? role : name + ' - ' + role
+  const prefix = `${name} - `
+  if (title && name === '散修') return prefix + title
+  let role = sectTitle?.trim() || ''
+  while (role.startsWith(name)) {
+    const suffix = role.slice(name.length).trimStart()
+    if (!/^[-—–·]/.test(suffix)) break
+    role = suffix.slice(1).trimStart()
+  }
+  const identity = prefix + (role || '无门无派')
+  if (!title) return identity
+  return identity.replace(/\s*·\s*[初中高]级炼丹师$/, '') + ' · ' + title
 }

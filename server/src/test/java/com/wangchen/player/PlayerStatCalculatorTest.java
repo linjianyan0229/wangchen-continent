@@ -24,6 +24,12 @@ class PlayerStatCalculatorTest {
         assertThat(PlayerStatCalculator.rootStat("WATER", "maxMp", 80)).isEqualTo(86);
         assertThat(PlayerStatCalculator.rootStat("EARTH", "def", 25)).isEqualTo(27);
         assertThat(PlayerStatCalculator.rootStat("WIND", "spd", 12)).isEqualTo(14);
+        assertThat(PlayerStatCalculator.rootStat("WIND", "spd", 0)).isZero();
+        assertThat(PlayerStatCalculator.rootStat("WIND", "spd", 41)).isEqualTo(43);
+        assertThat(PlayerStatCalculator.rootStat("WIND", "spd", 42)).isEqualTo(45);
+        assertThat(PlayerStatCalculator.rootStat("WIND", "spd", 48)).isEqualTo(51);
+        assertThat(PlayerStatCalculator.rootStat("WIND", "spd", 86)).isEqualTo(91);
+        assertThat(PlayerStatCalculator.rootStat("WIND", "spd", 112)).isEqualTo(119);
         assertThat(PlayerStatCalculator.rootStat("WIND", "atk", 12)).isEqualTo(12);
     }
 

@@ -252,7 +252,12 @@ async function act(action: 'use' | 'equip' | 'unequip') {
         <div class="wc-equipment-grid">
           <div v-for="slot in equipmentSlots" :key="slot.code" class="wc-equipment-slot" :class="{ 'wc-slot-filled': slot.item }">
             <button v-if="slot.item" type="button" :disabled="recycleMode" :title="recycleMode ? '请先卸下装备' : undefined" :aria-label="`${slot.name}：${name(slot.item)}，查看属性或卸下`" @click="selectItem(slot.item)">
-              <span class="wc-slot-label">{{ slot.name }}</span><span class="wc-rarity-frame" :style="rarityStyle(config(slot.item))"><img :src="`/assets/icons/${config(slot.item)?.icon ?? 'icon_storage_bag.png'}`" alt="" width="36" height="36" /><EnhanceBadge :level="slot.item.extraData?.enhanceLevel" /></span><strong>{{ name(slot.item) }}</strong><small>{{ rarityLabel(config(slot.item)) }}</small>
+              <span class="wc-slot-label">{{ slot.name }}</span>
+              <span class="wc-rarity-frame" :style="rarityStyle(config(slot.item))">
+                <img :src="`/assets/icons/${config(slot.item)?.icon ?? 'icon_storage_bag.png'}`" alt="" width="36" height="36" />
+                <EnhanceBadge class="wc-slot-enhancement" :level="slot.item.extraData?.enhanceLevel" />
+              </span>
+              <strong>{{ name(slot.item) }}</strong><small>{{ rarityLabel(config(slot.item)) }}</small>
             </button>
             <div v-else class="wc-slot-empty"><span class="wc-slot-label">{{ slot.name }}</span><span class="wc-slot-mark" aria-hidden="true">{{ slot.mark }}</span><strong>未穿戴</strong><small>等待机缘</small></div>
           </div>

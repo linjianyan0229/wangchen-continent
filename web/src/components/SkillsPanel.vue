@@ -109,7 +109,8 @@ async function setSlot(skillCode: string, slot: number | null) {
         <span class="wc-rarity-frame wc-skill-icon" :style="rarityStyle(skill)"><img :src="`/assets/icons/${skill.icon}`" alt="" width="42" height="42" /></span>
         <div class="wc-skill-body">
           <div class="wc-skill-meta"><span class="wc-rarity-tag">{{ rarityLabel(skill) }}</span><span>{{ skill.type === 'CULTIVATION' ? '修炼功法' : '战斗神通' }}</span><span v-if="owned(skill.code)?.isMainCultivation" class="wc-active-badge">当前主修</span><span v-else-if="owned(skill.code)?.combatSlot" class="wc-active-badge">第 {{ owned(skill.code)?.combatSlot }} 槽</span><span v-else>已学会</span></div>
-          <h3>{{ skill.name }}<span v-if="owned(skill.code)">第 {{ owned(skill.code)?.level }} 重</span></h3><p class="wc-skill-description">{{ skill.description }}</p>
+          <h3>{{ skill.name }}<span v-if="owned(skill.code)">第 {{ owned(skill.code)?.level }} 重</span></h3>
+          <p class="wc-skill-description" :title="skill.description">{{ skill.description }}</p>
           <p v-if="skill.type === 'COMBAT'" class="wc-skill-effect">耗灵 {{ skill.mpCost }} · 冷却 {{ skill.cooldown }} 回合</p><p v-else-if="bonuses(skill)" class="wc-skill-effect" :title="bonuses(skill)">主修加成：{{ bonuses(skill) }}</p>
           <div v-if="owned(skill.code)" class="wc-proficiency"><div><span>熟练度</span><strong>累计 {{ owned(skill.code)?.proficiency }}</strong></div><template v-if="skill.type === 'COMBAT'">
             <div class="wc-proficiency-track" role="progressbar" :aria-label="skill.name + '熟练度'" :aria-valuenow="Math.floor(progress(skill.code).percentage)" :aria-valuetext="progress(skill.code).label"><span :style="{width: progress(skill.code).percentage + '%', backgroundColor:'#709d78'}"></span></div>

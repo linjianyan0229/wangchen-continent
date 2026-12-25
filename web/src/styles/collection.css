@@ -213,7 +213,8 @@
 .wc-collection .wc-equipment-slot small { margin:0; font-size:9px; line-height:1.2; }
 .wc-collection .wc-slot-label { font-size:9px; letter-spacing:0; line-height:1.2; }
 .wc-collection .wc-slot-mark { width:32px; height:32px; font-size:18px; }
-.wc-collection .wc-rarity-frame { display:inline-grid; place-items:center; flex:none; width:42px; height:42px; border:2px solid var(--rarity-color,#9ea89e); background:color-mix(in srgb,var(--rarity-color,#9ea89e) 12%,#10211e); box-shadow:inset 0 0 0 1px #080f0d; }
+.wc-collection .wc-rarity-frame { display:inline-grid; place-items:center; flex:none; width:42px; height:42px; border:2px solid var(--rarity-color,#9ea89e); background:color-mix(in srgb,var(--rarity-color,#9ea89e) 12%,#10211e); }
+:where(.wc-collection) .wc-rarity-frame { box-shadow:inset 0 0 0 1px #080f0d; }
 .wc-collection .wc-rarity-frame img { display:block; width:100%; height:100%; object-fit:contain; }
 .wc-collection .wc-player-stats { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:5px 10px; margin:7px 0 0; padding:6px 0 0; border-top:1px solid #65745d; }
 .wc-collection .wc-player-stats h3 { margin:0; font-size:10px; white-space:nowrap; }
@@ -309,6 +310,10 @@
 .wc-skills .wc-skill-actions .wc-inline-button { min-height:27px; padding:3px 5px; }
 .wc-skills .wc-library-footnote { margin-top:9px; padding-top:7px; font-size:9px; }
 
+@media (min-width: 1024px) {
+  .wc-skills .wc-skill-description { -webkit-line-clamp:3; font-size:10px; line-height:1.5; }
+  .wc-skills .wc-skill-card { height:auto; min-height:120px; }
+}
 @container collection (min-width: 740px) {
   .wc-collection .wc-inventory-layout { grid-template-columns:minmax(0,1fr); align-items:start; gap:8px; }
   .wc-collection .wc-item-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
@@ -317,6 +322,10 @@
   .wc-collection .wc-item-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
 }
 @container collection (max-width: 560px) {
+  /* Anchor the badge to the button while keeping the +9 glow on the icon frame. */
+  .wc-collection .wc-equipment-slot > button { position:relative; padding-top:12px; }
+  .wc-collection .wc-equipment-slot .wc-rarity-frame { position:static; }
+  .wc-collection .wc-equipment-slot .wc-slot-enhancement { top:2px; right:2px; padding:0 2px; font-size:9px; line-height:1.25; white-space:nowrap; }
   .wc-collection .wc-heading { align-items:center; }
   .wc-collection .wc-heading h2 { font-size:16px; letter-spacing:1px; }
   .wc-collection .wc-heading-actions { gap:4px; }

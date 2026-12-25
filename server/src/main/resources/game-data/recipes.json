@@ -189,7 +189,7 @@
         "quantity": 3
       }
     ],
-    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
   },
   {
     "code": "recipe_huashen",
@@ -213,7 +213,7 @@
         "quantity": 3
       }
     ],
-    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST"
   },
   {
     "code": "recipe_dujie",
@@ -237,7 +237,7 @@
         "quantity": 5
       }
     ],
-    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST"
   },
   {
     "code": "recipe_perm_hp",
@@ -357,7 +357,7 @@
         "quantity": 2
       }
     ],
-    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
   },
   {
     "code": "recipe_battle_def",
@@ -453,7 +453,7 @@
         "quantity": 3
       }
     ],
-    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
   },
   {
     "code": "recipe_raid_immortal_tea",
@@ -525,7 +525,7 @@
         "quantity": 2
       }
     ],
-    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
   },
   {
     "code": "recipe_mp_large",
@@ -549,7 +549,7 @@
         "quantity": 1
       }
     ],
-    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
   },
   {
     "code": "recipe_hp_supreme",
@@ -573,7 +573,7 @@
         "quantity": 5
       }
     ],
-    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST"
   },
   {
     "code": "recipe_mp_supreme",
@@ -597,7 +597,7 @@
         "quantity": 5
       }
     ],
-    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST"
   },
   {
     "code": "recipe_battle_shield",
@@ -621,7 +621,7 @@
         "quantity": 2
       }
     ],
-    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
   },
   {
     "code": "recipe_thunder_ward_plus",

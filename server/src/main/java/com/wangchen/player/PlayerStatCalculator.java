@@ -103,7 +103,8 @@ public class PlayerStatCalculator {
     }
 
     static long rootStat(String root, String field, long base) {
-        if ("WIND".equals(root) && field.equals("spd")) return base + 2;
+        if ("WIND".equals(root) && field.equals("spd"))
+            return base == 0 ? 0 : base + Math.max(2, Math.round(base * 0.06));
         int percent = switch (root + ":" + field) {
             case "METAL:atk" -> 3;
             case "EARTH:def" -> 6;

@@ -55,13 +55,32 @@ class AlchemyRankTest {
                 "thunder_ward_plus", "battle_fury", "perm_yuanying")) {
             var r = catalog.recipe("recipe_" + suffix);
             assertThat(r.outputItemCode()).isEqualTo("elixir_" + suffix);
-            assertThat(r.requiredAlchemyRank()).isEqualTo(r.requiredRealmOrder() <= 8
-                    ? JUNIOR_ALCHEMIST : INTERMEDIATE_ALCHEMIST);
+            assertThat(r.requiredAlchemyRank()).as(r.code()).isEqualTo(switch (suffix) {
+                case "hp_supreme", "mp_supreme" -> SENIOR_ALCHEMIST;
+                default -> INTERMEDIATE_ALCHEMIST;
+            });
             assertThat(r.materials()).hasSize(3).extracting(AlchemyCatalog.AlchemyMaterial::itemCode)
                     .doesNotHaveDuplicates();
             for (var material : r.materials()) assertThat(earliest.get(material.itemCode()))
                     .as(material.itemCode()).isLessThanOrEqualTo(r.requiredRealmOrder());
         }
+    }
+
+    @Test
+    void recipeRanksMatchDistributionAndCertificationRealms() throws Exception {
+        var json = new ObjectMapper();
+        var registry = new GameDataRegistry(json, new DefaultResourceLoader());
+        registry.initialize();
+        var recipes = new AlchemyCatalog(json, registry).recipes();
+        assertThat(recipes).hasSize(29).allSatisfy(r ->
+                assertThat(r.requiredRealmOrder()).as(r.code()).isGreaterThanOrEqualTo(r.requiredAlchemyRank().realm));
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == JUNIOR_ALCHEMIST).hasSize(14);
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == INTERMEDIATE_ALCHEMIST).hasSize(10)
+                .extracting(AlchemyCatalog.Recipe::code)
+                .contains("recipe_yuanying", "recipe_perm_spd", "recipe_revive_dew");
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == SENIOR_ALCHEMIST).hasSize(5)
+                .extracting(AlchemyCatalog.Recipe::code)
+                .contains("recipe_huashen", "recipe_dujie");
     }
 
     @Test
