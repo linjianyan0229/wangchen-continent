@@ -7,6 +7,7 @@ import com.wangchen.common.BusinessException;
 import com.wangchen.common.TimeProvider;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.item.ItemGrantService;
+import com.wangchen.item.EquipmentAffixGenerator;
 import com.wangchen.item.ItemGrantService.StoredItem;
 import com.wangchen.mail.MailService;
 import com.wangchen.player.PlayerAccess;
@@ -414,13 +415,21 @@ VALUES(?,?,?,?,?,CAST(? AS jsonb),?)
                         MailService.Type.SECT_NOTICE,
                         "镇宗战功 · 第" + rank + "名",
                         "本周累计造成 " + row.damage() + " 点伤害，请查收额外嘉奖。",
-                        new MailService.Attachments(
-                                0,
-                                rank == 1
-                                        ? List.of(item(b.prize, 3), item("mat_reforge_stone", 2))
-                                        : List.of(item("mat_reforge_stone", 1))));
+                        new MailService.Attachments(0, rankRewards(b, rank, java.util.concurrent.ThreadLocalRandom.current().nextDouble())));
         }
         support.announce(sect, "【镇宗捷报】同门齐心诛灭本周镇宗魔兽【" + b.title + "】，破魔分红已飞书送达！");
+    }
+
+    List<StoredItem> rankRewards(Beast beast, int rank, double roll) {
+        if (rank != 1) return List.of(item("mat_reforge_stone", 1));
+        var rewards = new ArrayList<>(List.of(item(beast.prize, 3), item("mat_reforge_stone", 2)));
+        // Only the weekly damage leader enters the star beast's equipment pool.
+        if (beast == Beast.STAR_BEAST && roll < .05) {
+            String code = "equip_immortal_aegis";
+            var extra = new EquipmentAffixGenerator(json).initialize(data.require("items", code), null);
+            rewards.add(new StoredItem(code, 1, extra));
+        }
+        return rewards;
     }
 
     private StoredItem item(String code, int count) {

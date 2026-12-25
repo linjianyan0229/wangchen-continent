@@ -1001,6 +1001,23 @@
         },
         "type": "object"
       },
+      "EquipmentSet": {
+        "properties": {
+          "bonuses": {
+            "items": {
+              "$ref": "#/components/schemas/SetBonus"
+            },
+            "type": "array"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ExamStartRequest": {
         "properties": {
           "targetRank": {
@@ -1324,9 +1341,21 @@
             },
             "type": "array"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDefinition"
+            },
+            "type": "array"
+          },
           "npcs": {
             "items": {
               "$ref": "#/components/schemas/NpcProfile"
+            },
+            "type": "array"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/EquipmentSet"
             },
             "type": "array"
           },
@@ -1543,6 +1572,27 @@
             "type": "string"
           },
           "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ItemDefinition": {
+        "additionalProperties": true,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "equipSlot": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "setCode": {
             "type": "string"
           }
         },
@@ -2446,6 +2496,29 @@
         },
         "type": "object"
       },
+      "SetBonus": {
+        "properties": {
+          "pieces": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "specialEffects": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": "object"
+          },
+          "statPercent": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
       "Settlement": {
         "properties": {
           "ranking": {
@@ -2834,7 +2907,7 @@
   "info": {
     "description": "修仙冒险、战斗、天骄榜、聊天与管理接口。先登录，复制 tokenValue 到 Authorize 的 satoken 字段。",
     "title": "望尘大陆 API",
-    "version": "0.5.1"
+    "version": "0.6.0"
   },
   "openapi": "3.1.0",
   "paths": {

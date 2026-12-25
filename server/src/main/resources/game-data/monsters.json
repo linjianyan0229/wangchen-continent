@@ -92,6 +92,14 @@
           1
         ],
         "broadcast": true
+      },
+      {
+        "itemCode": "book_talisman_heal",
+        "chance": 0.06,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -225,6 +233,22 @@
       {
         "itemCode": "book_blazing_yang",
         "chance": 0.05,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "book_azure_cultivation",
+        "chance": 0.05,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_bamboo_robe",
+        "chance": 0.04,
         "quantityRange": [
           1,
           1
@@ -394,6 +418,22 @@
           1,
           1
         ]
+      },
+      {
+        "itemCode": "equip_sword_sovereign_blade",
+        "chance": 0.012,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "book_lotus_rain",
+        "chance": 0.05,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -512,6 +552,31 @@
       {
         "itemCode": "book_water_mirror",
         "chance": 0.08,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_thunder_crown",
+        "chance": 0.01,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_purple_star",
+        "chance": 0.05,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_thunder_plate",
+        "chance": 0.025,
         "quantityRange": [
           1,
           1
@@ -656,6 +721,14 @@
           1,
           1
         ]
+      },
+      {
+        "itemCode": "book_xuanwu_array",
+        "chance": 0.05,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -790,6 +863,31 @@
           1
         ],
         "broadcast": true
+      },
+      {
+        "itemCode": "equip_dragon_scale_robe",
+        "chance": 0.012,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_dragon_cuirass",
+        "chance": 0.015,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_star_jade_ring",
+        "chance": 0.018,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -891,6 +989,33 @@
       {
         "itemCode": "equip_xuanwu_armor",
         "chance": 0.018,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_chaos_bell",
+        "chance": 0.01,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_huashen_blade",
+        "chance": 0.016,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_dragon_soul_seal",
+        "chance": 0.012,
         "quantityRange": [
           1,
           1
@@ -1024,6 +1149,33 @@
       {
         "itemCode": "book_immortal_ascension",
         "chance": 0.03,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_dao_breaker_sword",
+        "chance": 0.005,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_dao_source_crown",
+        "chance": 0.01,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_phoenix_mirror",
+        "chance": 0.008,
         "quantityRange": [
           1,
           1

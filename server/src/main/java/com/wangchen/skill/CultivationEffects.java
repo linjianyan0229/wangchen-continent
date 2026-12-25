@@ -26,13 +26,22 @@ public class CultivationEffects {
         return multiplier.multiply(BigDecimal.valueOf(100L + SectSupport.level(vein).expPercent(), 2));
     }
 
-    private BigDecimal mainMultiplier(long playerId) {
-        List<String> main = jdbc.query("""
-                SELECT skill_code FROM player_skills
+    public record Main(String code, int level) {}
+
+    /** Read legacy proficiency even before the first post-upgrade victory persists its rank. */
+    public static java.util.Optional<Main> main(JdbcTemplate jdbc, long playerId) {
+        List<Main> rows = jdbc.query("""
+                SELECT skill_code, level, proficiency FROM player_skills
                 WHERE player_id = ? AND is_main_cultivation = TRUE
-                """, (rs, row) -> rs.getString("skill_code"), playerId);
+                """, (rs, row) -> new Main(rs.getString("skill_code"),
+                        Math.max(rs.getInt("level"), CultivationLevel.level(rs.getInt("proficiency")))), playerId);
+        return rows.stream().findFirst();
+    }
+
+    private BigDecimal mainMultiplier(long playerId) {
+        var main = main(jdbc, playerId);
         if (main.isEmpty()) return BigDecimal.ONE;
-        JsonNode skill = gameData.require("skills", main.getFirst());
+        JsonNode skill = gameData.require("skills", main.get().code());
         if (!"CULTIVATION".equals(skill.path("type").asText())) {
             throw new IllegalStateException("Main cultivation must be a CULTIVATION skill");
         }
@@ -42,6 +51,6 @@ public class CultivationEffects {
                 || bonus.decimalValue().signum() < 0) {
             throw new IllegalStateException("Invalid cultivation idle experience bonus");
         }
-        return BigDecimal.ONE.add(bonus.decimalValue());
+        return BigDecimal.ONE.add(CultivationLevel.scaleBonus(bonus.decimalValue(), main.get().level()));
     }
 }

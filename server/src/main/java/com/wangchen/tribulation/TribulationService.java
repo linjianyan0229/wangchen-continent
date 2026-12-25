@@ -1,5 +1,7 @@
 package com.wangchen.tribulation;
 
+import com.wangchen.item.EquipmentEffects;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -410,9 +412,7 @@ public class TribulationService {
     }
 
     private double equipmentResistance(long playerId) {
-        var view = data.readView();
-        return jdbc.queryForList("SELECT item_code FROM player_items WHERE player_id=? AND status='EQUIPPED'", String.class, playerId)
-                .stream().mapToDouble(code -> view.require("items", code).path("specialEffects").path("tribulationDamageReduction").asDouble()).sum();
+        return EquipmentEffects.worn(jdbc, playerId, data.readView()).tribulationDamageReduction();
     }
 
     private long failureLoss(JsonNode realm) {

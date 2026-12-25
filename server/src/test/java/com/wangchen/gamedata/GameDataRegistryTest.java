@@ -34,7 +34,7 @@ class GameDataRegistryTest {
     @BeforeEach
     void loadRealConfiguration() throws IOException {
         files = new LinkedHashMap<>();
-        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines", "bosses")) {
+        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines", "bosses", "sets")) {
             try (var input = new ClassPathResource("game-data/" + collection + ".json").getInputStream()) {
                 files.put("classpath:game-data/" + collection + ".json", input.readAllBytes());
             }
@@ -66,10 +66,11 @@ class GameDataRegistryTest {
         Map<String, Object> bundle = registry.bundle();
         assertThat((JsonNode) bundle.get("realms")).hasSize(15);
         assertThat((JsonNode) bundle.get("regions")).hasSize(10);
-        assertThat((JsonNode) bundle.get("events")).hasSize(75);
+        assertThat((JsonNode) bundle.get("events")).hasSize(77);
         assertThat((JsonNode) bundle.get("npcs")).hasSize(6);
         assertThat(((JsonNode) bundle.get("storyLines")).at("/0/chapters")).hasSize(3);
-        assertThat((JsonNode) bundle.get("items")).hasSize(98);
+        assertThat((JsonNode) bundle.get("items")).hasSize(108);
+        assertThat((JsonNode) bundle.get("sets")).hasSize(4);
         for (String code : java.util.List.of("mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
                 "equip_azure_jade", "equip_ember_orb", "equip_sword_box")) {
             assertThat(registry.require("items", code).path("icon").asText()).isEqualTo("icon_" + code + ".png");
@@ -77,6 +78,41 @@ class GameDataRegistryTest {
         }
         assertThat(bundle.get("versionHash").toString()).matches("[a-f0-9]{64}");
         assertThat(registry.reload()).isEqualTo(bundle.get("versionHash"));
+    }
+
+    @Test
+    void validatesSetMembershipTiersAndEffectsBeforeReload() throws IOException {
+        assertFieldRejected("items", "equip_thunder_plate", "", "setCode", "\"missing\"");
+        assertFieldRejected("items", "mat_star_sand", "", "setCode", "\"set_thunder_sovereign\"");
+        assertFieldRejected("sets", "set_thunder_sovereign", "/bonuses/1", "pieces", "2");
+        assertFieldRejected("sets", "set_xuanwu_aegis", "/bonuses/0/statPercent", "atkFlat", "0.2");
+        assertFieldRejected("sets", "set_dragon_flame", "/bonuses/1/specialEffects", "speed", "0.1");
+        assertFieldRejected("sets", "set_primordial_dao", "/bonuses/1/specialEffects", "raidDamageBonus", "1.1");
+    }
+
+    @Test
+    void allPreviouslySingleSourceDropsAndNewEquipmentHaveAlternatives() {
+        var view = registry.readView();
+        Map<String, Set<String>> sources = new java.util.HashMap<>();
+        for (var table : List.of("monsters", "bosses", "events")) {
+            for (var source : view.collection(table)) {
+                var code = source.path("code").asText();
+                for (var item : source.findValues("itemCode"))
+                    sources.computeIfAbsent(item.asText(), k -> new java.util.HashSet<>()).add(code);
+            }
+        }
+        for (String suffix : List.of("talisman_heal", "azure_cultivation", "lotus_rain", "purple_star", "xuanwu_array"))
+            assertThat(sources.get("book_" + suffix)).as(suffix).hasSizeGreaterThanOrEqualTo(2);
+        var slots = new java.util.HashMap<String, Integer>();
+        for (var item : view.collection("items")) {
+            if (!"EQUIP".equals(item.path("category").asText())) continue;
+            slots.merge(item.path("equipSlot").asText(), 1, Integer::sum);
+            String code = item.path("code").asText();
+            if (code.equals("equip_immortal_aegis")) continue; // The other source is the weekly sect reward.
+            if (item.path("requiredRealmOrder").asInt() >= 3)
+                assertThat(sources.get(code)).as(code).hasSizeGreaterThanOrEqualTo(2);
+        }
+        assertThat(slots).isEqualTo(Map.of("WEAPON", 10, "ARMOR", 10, "ACCESSORY", 9, "ARTIFACT", 9));
     }
 
     @Test
@@ -177,12 +213,12 @@ class GameDataRegistryTest {
     void onlyStarredHighRealmDropsAreBroadcast() {
         Map<String, Set<String>> expected = Map.of(
                 "monster_thunder_leopard", Set.of("equip_thunder_spear", "equip_frost_armor",
-                        "token_key_thunder_palace", "book_frost_prison", "equip_thunder_silk_armor"),
+                        "token_key_thunder_palace", "book_frost_prison", "equip_thunder_silk_armor", "equip_thunder_crown"),
                 "monster_flame_wyrm", Set.of("equip_tribulation_jade", "equip_nine_nether_seal",
                         "item_substitute_doll", "token_key_dragon_ruin", "book_fire_lotus", "equip_mountain_halberd"),
                 "monster_void_sword_spirit", Set.of("equip_chaos_lotus_lamp", "equip_nine_heavens_sword",
                         "token_key_chaos_gate", "book_chaos_sutra", "book_star_aegis",
-                        "equip_lotus_whisk", "book_azure_lotus_heart"));
+                        "equip_lotus_whisk", "book_azure_lotus_heart", "equip_dragon_scale_robe"));
         expected.forEach((monster, codes) -> {
             var announced = new java.util.ArrayList<String>();
             for (JsonNode drop : registry.require("monsters", monster).path("drops")) {

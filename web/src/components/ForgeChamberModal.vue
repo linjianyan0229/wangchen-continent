@@ -22,6 +22,10 @@ const info = ref<Info>(), selected = ref(props.itemId), washing = ref(false), lo
 const busy = ref(false), error = ref(''), message = ref('地火正旺，选一件法器入炉吧。'), fx = ref(''), frame = ref(0)
 const config = (code: string) => data.bundle?.items.find(i => i.code === code)
 const item = computed(() => info.value?.items.find(i => i.itemId === selected.value))
+const infusion = computed(() => {
+  const target = item.value?.next?.targetLevel
+  return target === 10 ? '器灵初醒' : target === 11 ? '器灵通玄' : target === 12 ? '仙兵证道' : ''
+})
 const cost = computed(() => washing.value ? lock.value == null ? item.value?.reforge : item.value?.lockedReforge : item.value?.next?.cost)
 const short = computed(() => !info.value || !cost.value || (cost.value.spiritStones ?? 0) > info.value.spiritStones ||
   Object.entries(cost.value.materials ?? {}).some(([k, n]) => (info.value?.materials[k] ?? 0) < n))
@@ -71,6 +75,12 @@ async function forge(accept?: boolean) {
         <img v-if="fx" :key="fx + frame" class="spark" :src="'/assets/vfx/' + fx + '.png'" alt="" @animationend="fx = ''" />
       </header>
       <p v-if="error" class="error-text" role="alert">{{ error }} <button :disabled="busy" @click="refresh">重新同步</button></p>
+      <ul v-if="info" class="forge-stock" aria-label="锻造材料库存">
+        <li v-for="(quantity, code) in info.materials" :key="code" :class="{ needed: cost?.materials?.[code] }">
+          <img :src="'/assets/icons/' + config(String(code))?.icon" alt="" width="20" height="20" />
+          <span>{{ config(String(code))?.name }}</span><b>{{ quantity }}</b>
+        </li>
+      </ul>
       <p v-if="!info && busy">正在开炉…</p><p v-else-if="info && !item">暂无可淬炼法器，历练或坊市可得。</p>
       <div v-if="info && item" class="workbench">
         <aside aria-label="可淬炼法器">
@@ -83,13 +93,14 @@ async function forge(accept?: boolean) {
           <h3>{{ rarityLabel(config(item.itemCode)) }} · {{ item.name }} +{{ item.enhanceLevel }}</h3>
           <nav><button :aria-pressed="!washing" :disabled="busy || !!item.pendingAffixes.length" @click="washing = false">淬炼强化</button><button :aria-pressed="washing" :disabled="busy" @click="washing = true">词条洗练</button></nav>
           <template v-if="!washing">
+            <p v-if="infusion" class="infusion">器灵注灵 · +{{ item.next?.targetLevel }} {{ infusion }}</p>
             <div v-for="(v, k) in item.stats" :key="k" class="stat"><span>{{ statName(String(k)) }}</span><strong>{{ v }} <template v-if="item.next">→ {{ item.next.stats[k] }}</template></strong></div>
             <p v-for="a in item.affixes" :key="a.code">{{ a.name }} · {{ statName(a.stat) }} +{{ a.value }}</p>
             <template v-if="item.next">
               <p>成功率 <b>{{ item.next.successRate }}%</b>　含炉火祝福 +{{ item.enhanceBlessing }}%</p>
               <small>失败不碎装、不掉级。{{ item.next.blessingGain ? '失败祝福 +' + item.next.blessingGain + '%' : '本次必成' }}</small>
               <p v-if="item.next.unlockSlot">升至 +6 自动解锁第二词条</p>
-            </template><p v-else>神兵已成，淬炼满级！</p>
+            </template><p v-else class="infusion">器灵注灵 · +12 仙兵证道，已达满级</p>
           </template>
           <template v-else>
             <div class="affixes">
@@ -106,7 +117,7 @@ async function forge(accept?: boolean) {
           <footer v-if="cost && !item.pendingAffixes.length">
             <div class="stat"><span>灵石</span><b :class="{low: info.spiritStones < (cost.spiritStones ?? 0)}">{{ info.spiritStones }} / {{ cost.spiritStones }}</b></div>
             <div v-for="(n, key) in cost.materials" :key="key" class="stat"><span><img :src="'/assets/icons/' + config(String(key))?.icon" alt="" />{{ config(String(key))?.name }}</span><b :class="{low: info.materials[key] < n}">{{ info.materials[key] }} / {{ n }}</b></div>
-            <PixelButton tone="gold" :disabled="blocked || short" @click="forge()">{{ busy ? '炉火流转…' : short ? '灵石或材料不足' : washing ? '洗练并预览' : '淬炼至 +' + item.next?.targetLevel }}</PixelButton>
+            <PixelButton tone="gold" :disabled="blocked || short" @click="forge()">{{ busy ? '炉火流转…' : short ? '灵石或材料不足' : washing ? '洗练并预览' : (infusion ? '注灵至 +' : '淬炼至 +') + item.next?.targetLevel }}</PixelButton>
           </footer>
         </section>
       </div>
@@ -116,6 +127,17 @@ async function forge(accept?: boolean) {
 <style scoped>
 :global(.modal-wrap:has(.foundry)) { max-width:760px }
 .foundry { color:#4a341a; font-size:13px; line-height:1.6; overflow-wrap:anywhere }
+.forge-stock { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; padding:0; margin:8px 0; list-style:none }
+.forge-stock li { display:flex; align-items:center; gap:4px; background:#86531a12; padding:3px 6px; font-size:12px }
+.forge-stock img { flex:none; width:20px; height:20px }
+.forge-stock b { margin-left:auto; font-variant-numeric:tabular-nums }
+.forge-stock .needed { background:#245b3c20; box-shadow:inset 0 0 0 1px #517552; color:#184330 }
+.infusion { color:#ffecad; background:#1b493f; padding:4px 8px; border-left:3px solid #c38d35 }
+@media(max-width:520px) {
+  .forge-stock li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 4px; font-size:10px; padding:2px 4px }
+  .forge-stock img { grid-row:span 2; width:16px; height:16px }
+  .forge-stock b { margin:0 }
+}
 header { position:relative; display:flex; align-items:center; gap:6px; background:linear-gradient(90deg,#201510e8,#441901b0 55%,transparent),url('/assets/scenes/scene-forge-chamber.webp') center 58% / cover; color:#ffedba; border:2px solid #a67135; text-shadow:1px 2px #271204; overflow:hidden }
 header img { width:100px; align-self:end } header b { font-size:16px; color:#ffc569 } header div { position:relative; z-index:1; padding:7px }
 p,h3 { margin:6px 0 } img { image-rendering:pixelated }

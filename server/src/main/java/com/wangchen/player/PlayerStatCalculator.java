@@ -4,6 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wangchen.common.BusinessException;
 import com.wangchen.gamedata.GameDataRegistry;
+import com.wangchen.item.EquipmentEffects;
+import com.wangchen.skill.CultivationEffects;
+import com.wangchen.skill.CultivationLevel;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,10 +36,12 @@ public class PlayerStatCalculator {
         for (String field : FIELDS) values.put(field, base.path(field).longValue());
         var equipment = jdbc.query("SELECT item_code, extra_data FROM player_items WHERE player_id = ? AND status = 'EQUIPPED'",
                 (rs, row) -> Map.of("code", rs.getString("item_code"), "extra", rs.getString("extra_data")), playerId);
+        var equipped = new ArrayList<JsonNode>();
         for (var item : equipment) {
             JsonNode config = configuration.require("items", item.get("code"));
             if (!"EQUIP".equals(config.path("category").asText()))
                 throw new IllegalStateException("Invalid equipped item category");
+            equipped.add(config);
             JsonNode extra;
             try { extra = json.readTree(item.get("extra")); }
             catch (java.io.IOException e) { throw new IllegalStateException("Invalid equipment metadata", e); }
@@ -59,12 +65,15 @@ public class PlayerStatCalculator {
             stats.fields().forEachRemaining(field -> add(values, field.getKey(),
                     Math.multiplyExact(field.getValue().longValue(), usage.getValue())));
         }
-        List<String> main = jdbc.query("SELECT skill_code FROM player_skills WHERE player_id = ? AND is_main_cultivation",
-                (rs, row) -> rs.getString("skill_code"), playerId);
-        if (!main.isEmpty()) {
-            JsonNode bonus = configuration.require("skills", main.getFirst()).path("passiveBonus");
-            for (String field : FIELDS) add(values, field, bonus.path(field + "Flat").asLong(0));
-        }
+        CultivationEffects.main(jdbc, playerId).ifPresent(main -> {
+            JsonNode bonus = configuration.require("skills", main.code()).path("passiveBonus");
+            for (String field : FIELDS)
+                add(values, field, CultivationLevel.scaleFlat(bonus.path(field + "Flat").asLong(), main.level()));
+        });
+        // Apply set percentages once to all flat sources, before spirit root adjustments.
+        var effects = EquipmentEffects.of(equipped, code -> configuration.require("sets", code));
+        for (String field : FIELDS)
+            add(values, field, Math.round(values.get(field) * effects.statPercent(field)));
         String root = jdbc.queryForObject("SELECT spirit_root FROM players WHERE id=?", String.class, playerId);
         for (String field : FIELDS) values.put(field, rootStat(root, field, values.get(field)));
         try {
@@ -80,7 +89,7 @@ public class PlayerStatCalculator {
 
     private static int extraLevel(JsonNode node) {
         int level = node.path("enhanceLevel").asInt(0);
-        if (level < 0 || level > 9) throw new IllegalStateException("Invalid equipment enhance level");
+        if (level < 0 || level > EquipmentEffects.MAX_ENHANCEMENT) throw new IllegalStateException("Invalid equipment enhance level");
         return level;
     }
 

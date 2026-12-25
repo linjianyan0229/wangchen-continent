@@ -2029,5 +2029,43 @@
         }
       ]
     }
+  },
+  {
+    "code": "find_bamboo_robe",
+    "name": "竹间云袍",
+    "regionCode": "mist_bamboo",
+    "type": "GATHER",
+    "weight": 1,
+    "minRealmOrder": 3,
+    "text": "竹叶拂开薄雾，露出一件挂在枝头的青竹云纹袍。",
+    "choices": [],
+    "rewards": {
+      "items": [
+        {
+          "itemCode": "equip_bamboo_robe",
+          "quantity": 1,
+          "broadcast": true
+        }
+      ]
+    }
+  },
+  {
+    "code": "find_star_jade_ring",
+    "name": "星渊遗戒",
+    "regionCode": "void_star_sea",
+    "type": "GATHER",
+    "weight": 1,
+    "minRealmOrder": 11,
+    "text": "一线星光从漩涡深处升起，化作一枚星渊玉心戒。",
+    "choices": [],
+    "rewards": {
+      "items": [
+        {
+          "itemCode": "equip_star_jade_ring",
+          "quantity": 1,
+          "broadcast": true
+        }
+      ]
+    }
   }
 ]

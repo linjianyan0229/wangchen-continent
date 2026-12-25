@@ -641,7 +641,8 @@
         "max": 7,
         "weight": 40
       }
-    ]
+    ],
+    "setCode": "set_thunder_sovereign"
   },
   {
     "code": "equip_tribulation_jade",
@@ -1008,7 +1009,8 @@
     "specialEffects": {
       "tribulationDamageReduction": 0.1,
       "thunderReduction": 0.1
-    }
+    },
+    "setCode": "set_thunder_sovereign"
   },
   {
     "code": "equip_dragon_scale_robe",
@@ -1045,7 +1047,8 @@
     ],
     "requiredRealmOrder": 10,
     "recycleStones": 600,
-    "specialEffects": {}
+    "specialEffects": {},
+    "setCode": "set_dragon_flame"
   },
   {
     "code": "equip_chaos_bell",
@@ -1085,7 +1088,8 @@
     "specialEffects": {
       "teamStartShield": 0.08,
       "battleStartShieldMaxHpRatio": 0.08
-    }
+    },
+    "setCode": "set_xuanwu_aegis"
   },
   {
     "code": "equip_celestial_ring",
@@ -1159,7 +1163,8 @@
     ],
     "requiredRealmOrder": 14,
     "recycleStones": 840,
-    "specialEffects": {}
+    "specialEffects": {},
+    "setCode": "set_dragon_flame"
   },
   {
     "code": "book_lotus_rain",
@@ -1415,7 +1420,8 @@
     "specialEffects": {
       "thunderReduction": 0.08,
       "tribulationDamageReduction": 0.08
-    }
+    },
+    "setCode": "set_thunder_sovereign"
   },
   {
     "code": "equip_mountain_halberd",
@@ -1450,7 +1456,8 @@
         "weight": 40
       }
     ],
-    "recycleStones": 360
+    "recycleStones": 360,
+    "setCode": "set_dragon_flame"
   },
   {
     "code": "equip_star_river_pendant",
@@ -1563,7 +1570,8 @@
     "recycleStones": 820,
     "specialEffects": {
       "battleStartShieldMaxHpRatio": 0.12
-    }
+    },
+    "setCode": "set_xuanwu_aegis"
   },
   {
     "code": "equip_primordial_sword",
@@ -1601,7 +1609,8 @@
     "recycleStones": 880,
     "specialEffects": {
       "raidDamageBonus": 0.12
-    }
+    },
+    "setCode": "set_primordial_dao"
   },
   {
     "code": "equip_creation_jade_disc",
@@ -1643,7 +1652,8 @@
     "specialEffects": {
       "tribulationDamageReduction": 0.18,
       "teamStartShield": 0.1
-    }
+    },
+    "setCode": "set_primordial_dao"
   },
   {
     "code": "mat_jade_marrow",
@@ -1934,5 +1944,394 @@
     "description": "达到化神圆满后研读，习得心法【渡劫证道经】。",
     "usableInBattle": false,
     "learnsSkillCode": "cult_immortal_ascension"
+  },
+  {
+    "code": "equip_bamboo_robe",
+    "name": "青竹云纹袍",
+    "category": "EQUIP",
+    "rarity": "UNCOMMON",
+    "icon": "icon_equip_bamboo_robe.png",
+    "description": "竹丝织就，云纹随吐纳舒卷。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 3,
+    "equipSlot": "ARMOR",
+    "baseStats": {
+      "maxHp": 52,
+      "def": 9
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "bamboo_robe_def",
+        "name": "竹节",
+        "stat": "def",
+        "min": 3,
+        "max": 6,
+        "weight": 55
+      },
+      {
+        "code": "bamboo_robe_maxHp",
+        "name": "云絮",
+        "stat": "maxHp",
+        "min": 18,
+        "max": 35,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 55
+  },
+  {
+    "code": "equip_thunder_plate",
+    "name": "惊雷铁壁甲",
+    "category": "EQUIP",
+    "rarity": "RARE",
+    "icon": "icon_equip_thunder_plate.png",
+    "description": "玄铁引雷入地，所受雷伤降低 6%。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 7,
+    "equipSlot": "ARMOR",
+    "baseStats": {
+      "maxHp": 145,
+      "def": 26
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "thunder_plate_def",
+        "name": "铁壁",
+        "stat": "def",
+        "min": 7,
+        "max": 13,
+        "weight": 55
+      },
+      {
+        "code": "thunder_plate_maxHp",
+        "name": "雷铸",
+        "stat": "maxHp",
+        "min": 50,
+        "max": 95,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 180,
+    "specialEffects": {
+      "thunderReduction": 0.06
+    },
+    "setCode": "set_thunder_sovereign"
+  },
+  {
+    "code": "equip_dragon_cuirass",
+    "name": "赤龙鳞心甲",
+    "category": "EQUIP",
+    "rarity": "EPIC",
+    "icon": "icon_equip_dragon_cuirass.png",
+    "description": "赤龙逆鳞护住心脉，余焰随招而出。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 12,
+    "equipSlot": "ARMOR",
+    "baseStats": {
+      "maxHp": 460,
+      "def": 74,
+      "atk": 18
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "dragon_cuirass_def",
+        "name": "龙鳞",
+        "stat": "def",
+        "min": 18,
+        "max": 34,
+        "weight": 55
+      },
+      {
+        "code": "dragon_cuirass_maxHp",
+        "name": "赤心",
+        "stat": "maxHp",
+        "min": 120,
+        "max": 230,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 620,
+    "setCode": "set_dragon_flame"
+  },
+  {
+    "code": "equip_immortal_aegis",
+    "name": "九霄玄仙甲",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "icon": "icon_equip_immortal_aegis.png",
+    "description": "开战获得气血上限 14% 的护盾，渡劫伤害降低 10%。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 15,
+    "equipSlot": "ARMOR",
+    "baseStats": {
+      "maxHp": 820,
+      "def": 132,
+      "spd": 12
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "immortal_aegis_def",
+        "name": "九重",
+        "stat": "def",
+        "min": 26,
+        "max": 44,
+        "weight": 55
+      },
+      {
+        "code": "immortal_aegis_maxHp",
+        "name": "玄罡",
+        "stat": "maxHp",
+        "min": 170,
+        "max": 310,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 980,
+    "specialEffects": {
+      "battleStartShieldMaxHpRatio": 0.14,
+      "tribulationDamageReduction": 0.1
+    },
+    "setCode": "set_primordial_dao"
+  },
+  {
+    "code": "equip_huashen_blade",
+    "name": "紫微断星刃",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "icon": "icon_equip_huashen_blade.png",
+    "description": "星芒凝于刃尖，秘境伤害提高 9%。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 13,
+    "equipSlot": "WEAPON",
+    "baseStats": {
+      "atk": 78,
+      "spd": 14,
+      "maxHp": 160
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "huashen_blade_atk",
+        "name": "断星",
+        "stat": "atk",
+        "min": 24,
+        "max": 42,
+        "weight": 55
+      },
+      {
+        "code": "huashen_blade_spd",
+        "name": "紫电",
+        "stat": "spd",
+        "min": 6,
+        "max": 12,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 820,
+    "specialEffects": {
+      "raidDamageBonus": 0.09
+    }
+  },
+  {
+    "code": "equip_dao_breaker_sword",
+    "name": "渡劫破道剑",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "icon": "icon_equip_dao_breaker_sword.png",
+    "description": "剑锋破开劫云，秘境伤害提高 15%。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 15,
+    "equipSlot": "WEAPON",
+    "baseStats": {
+      "atk": 124,
+      "spd": 22
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "dao_breaker_sword_atk",
+        "name": "破道",
+        "stat": "atk",
+        "min": 30,
+        "max": 50,
+        "weight": 55
+      },
+      {
+        "code": "dao_breaker_sword_spd",
+        "name": "破空",
+        "stat": "spd",
+        "min": 8,
+        "max": 14,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 1000,
+    "specialEffects": {
+      "raidDamageBonus": 0.15
+    },
+    "setCode": "set_primordial_dao"
+  },
+  {
+    "code": "equip_star_jade_ring",
+    "name": "星渊玉心戒",
+    "category": "EQUIP",
+    "rarity": "EPIC",
+    "icon": "icon_equip_star_jade_ring.png",
+    "description": "玉心映照星渊，灵力循戒环往复。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 11,
+    "equipSlot": "ACCESSORY",
+    "baseStats": {
+      "maxHp": 210,
+      "maxMp": 180,
+      "def": 28
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "star_jade_ring_maxHp",
+        "name": "星辉",
+        "stat": "maxHp",
+        "min": 95,
+        "max": 175,
+        "weight": 55
+      },
+      {
+        "code": "star_jade_ring_maxMp",
+        "name": "深渊",
+        "stat": "maxMp",
+        "min": 80,
+        "max": 155,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 480,
+    "setCode": "set_xuanwu_aegis"
+  },
+  {
+    "code": "equip_dao_source_crown",
+    "name": "太初道源冠",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "icon": "icon_equip_dao_source_crown.png",
+    "description": "冠上道纹分流劫雷，渡劫伤害降低 8%。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 14,
+    "equipSlot": "ACCESSORY",
+    "baseStats": {
+      "maxHp": 380,
+      "maxMp": 320,
+      "atk": 44,
+      "spd": 18
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "dao_source_crown_atk",
+        "name": "道源",
+        "stat": "atk",
+        "min": 24,
+        "max": 40,
+        "weight": 55
+      },
+      {
+        "code": "dao_source_crown_maxMp",
+        "name": "太初",
+        "stat": "maxMp",
+        "min": 140,
+        "max": 260,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 880,
+    "specialEffects": {
+      "tribulationDamageReduction": 0.08
+    },
+    "setCode": "set_primordial_dao"
+  },
+  {
+    "code": "equip_dragon_soul_seal",
+    "name": "古龙镇魂印",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "icon": "icon_equip_dragon_soul_seal.png",
+    "description": "古龙之魂盘踞印中，秘境伤害提高 8%。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 12,
+    "equipSlot": "ARTIFACT",
+    "baseStats": {
+      "maxHp": 340,
+      "atk": 58,
+      "def": 46
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "dragon_soul_seal_atk",
+        "name": "龙威",
+        "stat": "atk",
+        "min": 21,
+        "max": 38,
+        "weight": 55
+      },
+      {
+        "code": "dragon_soul_seal_def",
+        "name": "镇魂",
+        "stat": "def",
+        "min": 17,
+        "max": 32,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 820,
+    "specialEffects": {
+      "raidDamageBonus": 0.08
+    },
+    "setCode": "set_dragon_flame"
+  },
+  {
+    "code": "equip_phoenix_mirror",
+    "name": "涅槃玄凰镜",
+    "category": "EQUIP",
+    "rarity": "LEGENDARY",
+    "icon": "icon_equip_phoenix_mirror.png",
+    "description": "开战获得气血上限 12% 的护盾，渡劫伤害降低 12%。",
+    "usableInBattle": false,
+    "requiredRealmOrder": 14,
+    "equipSlot": "ARTIFACT",
+    "baseStats": {
+      "maxHp": 420,
+      "maxMp": 280,
+      "def": 52,
+      "spd": 14
+    },
+    "affixRollCount": 1,
+    "affixPool": [
+      {
+        "code": "phoenix_mirror_maxHp",
+        "name": "涅槃",
+        "stat": "maxHp",
+        "min": 150,
+        "max": 280,
+        "weight": 55
+      },
+      {
+        "code": "phoenix_mirror_spd",
+        "name": "凰翼",
+        "stat": "spd",
+        "min": 7,
+        "max": 13,
+        "weight": 45
+      }
+    ],
+    "recycleStones": 900,
+    "specialEffects": {
+      "battleStartShieldMaxHpRatio": 0.12,
+      "tribulationDamageReduction": 0.12
+    }
   }
 ]

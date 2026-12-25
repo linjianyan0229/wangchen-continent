@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.wangchen.gamedata.GameDataRegistry;
+import com.wangchen.skill.CultivationEffects;
+import org.springframework.core.io.DefaultResourceLoader;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,10 +36,27 @@ class PlayerStatCalculatorTest {
     }
 
     @Test
+    void mainLevelScalesAllFiveFlatStatsBeforeRoot() {
+        var json = new ObjectMapper();
+        var registry = new GameDataRegistry(json, new DefaultResourceLoader());
+        registry.initialize();
+        var jdbc = mock(JdbcTemplate.class);
+        var calculator = new PlayerStatCalculator(jdbc, registry, json);
+        int[][] expected = {{640,440,69,53,26}, {682,469,73,57,27},
+                            {723,498,78,60,28}, {765,526,82,64,29}};
+        for (int level = 1; level <= 4; level++) {
+            when(jdbc.query(contains("FROM player_skills"), org.mockito.ArgumentMatchers.<RowMapper<CultivationEffects.Main>>any(), eq(1L)))
+                    .thenReturn(List.of(new CultivationEffects.Main("cult_immortal_ascension", level)));
+            var s = calculator.calculate(1L, "LIANQI_1");
+            assertThat(new int[]{s.maxHp(), s.maxMp(), s.atk(), s.def(), s.spd()}).containsExactly(expected[level - 1]);
+        }
+    }
+
+    @Test
     void reloadingBetweenRealmAndEquipmentReadsCannotMixTwoConfigurationVersions() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         Map<String, byte[]> files = new LinkedHashMap<>();
-        for (String collection : List.of("realms","regions","skills","items","monsters","events","npcs","story_lines", "bosses"))
+        for (String collection : List.of("realms","regions","skills","items","monsters","events","npcs","story_lines", "bosses", "sets"))
             try (var input = new ClassPathResource("game-data/" + collection + ".json").getInputStream()) {
                 files.put("classpath:game-data/" + collection + ".json", input.readAllBytes());
             }

@@ -37,7 +37,7 @@ final class EquipmentRecycleValue {
             long affixPrice = BigInteger.valueOf(base).multiply(BigInteger.valueOf(10L + affixes.size()))
                     .divide(BigInteger.TEN).longValueExact();
             int level = extra.path("enhanceLevel").asInt(0);
-            if (level < 0 || level > 9) throw new BusinessException(409, "装备淬炼等级无效");
+            if (level < 0 || level > EquipmentEffects.MAX_ENHANCEMENT) throw new BusinessException(409, "装备淬炼等级无效");
             return Math.addExact(affixPrice, Math.multiplyExact((long) level, 30L));
         } catch (ArithmeticException error) {
             throw new BusinessException(409, "装备回收灵石超出上限");

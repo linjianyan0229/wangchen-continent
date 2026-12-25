@@ -26,10 +26,10 @@ class ForgeServiceTest {
     @Test
     void failuresKeepLevelAndReachGuaranteeAtEveryTier() {
         var extra = new EquipmentAffixGenerator(json).initialize(gear, null);
-        int[] rates = {100, 90, 80, 70, 60, 50, 42, 34, 26};
-        int[] stones = {40, 70, 110, 180, 260, 380, 550, 780, 1100};
-        for (int n = 1; n <= 9; n++) {
-            int gain = n > 6 ? 12 : 10;
+        int[] rates = {100, 90, 80, 70, 60, 50, 42, 34, 26, 20, 16, 12};
+        int[] stones = {40, 70, 110, 180, 260, 380, 550, 780, 1100, 1550, 2100, 2800};
+        for (int n = 1; n <= 12; n++) {
+            int gain = n >= 10 ? 14 + 2 * (n - 10) : n > 6 ? 12 : 10;
             assertThat(ForgeService.enhanceCost(gear, n).spiritStones())
                     .isEqualTo(Math.round(stones[n - 1] * 2.2));
             for (int bonus = 0; rates[n - 1] + bonus < 100; bonus += gain) {
@@ -47,6 +47,19 @@ class ForgeServiceTest {
         assertThat(ForgeService.enhanceCost(gear, 9).materials())
                 .containsEntry("mat_chaos_crystal", 2)
                 .containsEntry("mat_star_sand", 4);
+    }
+
+    @Test
+    void midTierMaterialsFollowTheTargetLevel() {
+        for (int i = 0; i < 2; i++) {
+            assertThat(ForgeService.enhanceCost(gear, 4 + i).materials()).hasSize(2)
+                    .containsEntry("mat_thunder_wood", 2 + i).containsEntry("mat_jade_marrow", 1 + i);
+            assertThat(ForgeService.enhanceCost(gear, 6 + i).materials()).hasSize(2)
+                    .containsEntry("mat_star_sand", 2 + i).containsEntry("mat_frost_lotus", 1 + i);
+            assertThat(ForgeService.enhanceCost(gear, 8 + i).materials()).hasSize(3)
+                    .containsEntry("mat_star_sand", 3 + i).containsEntry("mat_chaos_crystal", 1 + i)
+                    .containsEntry("mat_phoenix_feather", 1 + i);
+        }
     }
 
     @Test
@@ -80,6 +93,7 @@ class ForgeServiceTest {
         assertThat(PlayerStatCalculator.enhancedBase(0, 9)).isZero();
         assertThat(PlayerStatCalculator.enhancedBase(2, 6)).isEqualTo(8);
         assertThat(PlayerStatCalculator.enhancedBase(100, 9)).isEqualTo(172);
+        assertThat(PlayerStatCalculator.enhancedBase(100, 12)).isEqualTo(196);
         assertThat(PlayerStatCalculator.enhancedBase(61, 3)).isEqualTo(76);
     }
 }

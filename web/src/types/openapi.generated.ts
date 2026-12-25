@@ -1896,6 +1896,11 @@ export interface components {
             /** Format: int32 */
             quantity?: number;
         };
+        EquipmentSet: {
+            bonuses?: components["schemas"]["SetBonus"][];
+            code?: string;
+            name?: string;
+        };
         ExamStartRequest: {
             targetRank?: string;
         };
@@ -2021,7 +2026,9 @@ export interface components {
             bosses?: {
                 [key: string]: unknown;
             }[];
+            items?: components["schemas"]["ItemDefinition"][];
             npcs?: components["schemas"]["NpcProfile"][];
+            sets?: components["schemas"]["EquipmentSet"][];
             storyLines?: components["schemas"]["StoryLine"][];
             versionHash?: string;
         } & {
@@ -2114,6 +2121,15 @@ export interface components {
             regionName?: string;
             teamCode?: string;
             title?: string;
+        };
+        ItemDefinition: {
+            category?: string;
+            code?: string;
+            equipSlot?: string;
+            name?: string;
+            setCode?: string;
+        } & {
+            [key: string]: unknown;
         };
         ItemRecycleRequest: {
             /** @description 1 至 50 个不同的背包装备 ID，均为正整数 */
@@ -2471,6 +2487,16 @@ export interface components {
             recoveryPercent?: number;
             /** Format: int32 */
             spiritVeinLevel?: number;
+        };
+        SetBonus: {
+            /** Format: int32 */
+            pieces?: number;
+            specialEffects?: {
+                [key: string]: number;
+            };
+            statPercent?: {
+                [key: string]: number;
+            };
         };
         Settlement: {
             ranking?: components["schemas"]["Score"][];

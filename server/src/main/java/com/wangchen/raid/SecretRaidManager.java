@@ -1,5 +1,7 @@
 package com.wangchen.raid;
 
+import com.wangchen.item.EquipmentEffects;
+
 import static com.wangchen.raid.SecretRaidSession.*;
 import static com.wangchen.team.TeamRoster.check;
 
@@ -125,23 +127,15 @@ UPDATE players SET stamina=?,stamina_updated_at=?,flags=jsonb_set(flags,'{active
         }
         roster.consume(team.keyBearerPlayerId(), TeamRoster.key(region));
         for (var owner : s.members) {
-            for (var code :
-                    db.queryForList(
-                            "SELECT item_code FROM player_items WHERE player_id=? AND"
-                                + " status='EQUIPPED'",
-                            String.class,
-                            owner.playerId)) {
-                var item = view.require("items", code);
-                var e = item.path("specialEffects");
-                owner.raidDamageBonus += e.path("raidDamageBonus").asDouble();
-                owner.thunderReduction += e.path("thunderReduction").asDouble();
-                double shield =
-                        e.path("teamStartShield")
-                                .asDouble(e.path("battleStartShieldMaxHpRatio").asDouble());
-                if (shield > 0)
-                    for (var ally : e.has("teamStartShield") ? s.members : List.of(owner))
-                        SecretRaidEngine.buff(
-                                owner, ally, item.path("name").asText(), 1, shield, 0);
+            var effects = EquipmentEffects.worn(db, owner.playerId, view);
+            owner.raidDamageBonus = effects.raidDamageBonus();
+            owner.thunderReduction = effects.thunderReduction();
+            for (var shield : effects.shields()) {
+                // A team ward includes its owner. The bell's identical solo ward must not count twice.
+                for (var ally : s.members) {
+                    double ratio = ally == owner ? Math.max(shield.personal(), shield.team()) : shield.team();
+                    if (ratio > 0) SecretRaidEngine.buff(owner, ally, shield.name(), 1, ratio, 0);
+                }
             }
         }
         for (var boss : view.collection("bosses"))

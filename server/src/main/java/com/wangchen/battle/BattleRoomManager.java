@@ -14,6 +14,9 @@ import com.wangchen.item.ItemGrantService;
 import com.wangchen.item.ItemService;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerEntity;
+import com.wangchen.player.PlayerStatCalculator;
+import com.wangchen.item.EquipmentEffects;
+import com.wangchen.skill.CultivationLevel;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -43,6 +46,7 @@ public class BattleRoomManager implements BattleActionHandler {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final PlayerAccess access;
+    private final PlayerStatCalculator stats;
     private final ItemService items;
     private final ItemGrantService grants;
     private final BattleRoll roll;
@@ -62,7 +66,9 @@ public class BattleRoomManager implements BattleActionHandler {
 
     public BattleRoomManager(JdbcTemplate jdbc, ObjectMapper mapper, PlayerAccess access,
                              ItemService items, ItemGrantService grants, BattleRoll roll,
-                             TimeProvider time, PlatformTransactionManager transactionManager) {
+                             TimeProvider time, PlatformTransactionManager transactionManager,
+                             PlayerStatCalculator stats) {
+        this.stats = stats;
         this.jdbc = jdbc; this.mapper = mapper; this.access = access; this.items = items;
         this.grants = grants; this.roll = roll; this.engine = new BattleEngine(roll); this.time = time;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -195,7 +201,14 @@ public class BattleRoomManager implements BattleActionHandler {
             for (JsonNode skill : state.withArray("skills")) if (skill.path("casts").asInt() > 0)
                 grantProficiency(session, skill.path("code").asText(), skill.path("casts").asInt(), proficiencyChanges, (ObjectNode) skill);
             for (String code : jdbc.queryForList("SELECT skill_code FROM player_skills WHERE player_id=? AND is_main_cultivation=true", String.class, player.getId()))
-                grantProficiency(session, code, 1, proficiencyChanges, null);
+                if (grantProficiency(session, code, 1, proficiencyChanges, null)) {
+                    player.setHp(p.path("hp").asInt());
+                    player.setMp(p.path("mp").asInt());
+                    var updated = stats.recalculate(player, false);
+                    p.put("hp", player.getHp()).put("mp", player.getMp())
+                            .put("maxHp", updated.maxHp()).put("maxMp", updated.maxMp())
+                            .put("atk", updated.atk()).put("def", updated.def()).put("spd", updated.spd());
+                }
             ObjectNode result = state.putObject("rewards").put("exp", expGain).put("spiritStones", stoneGain);
             result.set("items", mapper.valueToTree(loot));
             result.set("skillProficiency", proficiencyChanges);
@@ -215,22 +228,23 @@ public class BattleRoomManager implements BattleActionHandler {
         return proficiency >= 10 ? 2 : 1;
     }
 
-    private void grantProficiency(BattleSession session, String code, int amount, ArrayNode changes, ObjectNode combatSkill) {
+    private boolean grantProficiency(BattleSession session, String code, int amount, ArrayNode changes, ObjectNode combatSkill) {
         SkillProgress previous = jdbc.queryForObject("""
                 SELECT level, proficiency FROM player_skills WHERE player_id=? AND skill_code=? FOR UPDATE
                 """, (rs, row) -> new SkillProgress(rs.getInt("level"), rs.getInt("proficiency")), session.playerId, code);
         int gained = Math.min(amount, Integer.MAX_VALUE - previous.proficiency());
         int proficiency = previous.proficiency() + gained;
-        int level = previous.level();
-        if (combatSkill != null) {
-            level = Math.max(level, combatLevel(proficiency));
-            combatSkill.put("level", level).put("proficiency", proficiency);
-        }
-        if (gained == 0 && level == previous.level()) return;
+        int level = Math.max(previous.level(), combatSkill == null
+                ? CultivationLevel.level(proficiency) : combatLevel(proficiency));
+        if (combatSkill != null) combatSkill.put("level", level).put("proficiency", proficiency);
+        boolean leveledUp = level > previous.level();
+        if (gained == 0 && !leveledUp) return false;
         jdbc.update("UPDATE player_skills SET proficiency=?, level=? WHERE player_id=? AND skill_code=?",
                 proficiency, level, session.playerId, code);
-        if (gained > 0) changes.addObject().put("skillCode", code)
+        var change = changes.addObject().put("skillCode", code)
                 .put("name", require(session.bundle, "skills", code).path("name").asText(code)).put("gained", gained);
+        if (leveledUp) change.put("newLevel", level).put("leveledUp", true);
+        return leveledUp;
     }
 
     private void publish(BattleSession session, ObjectNode candidate) {
@@ -294,17 +308,14 @@ public class BattleRoomManager implements BattleActionHandler {
                 .put("portrait", "actors/" + p.getAvatarCode() + ".png").put("hp", p.getHp()).put("maxHp", p.getMaxHp())
                 .put("mp", p.getMp()).put("maxMp", p.getMaxMp()).put("atk", p.getAtk()).put("def", p.getDef()).put("spd", p.getSpd()).put("shield", 0);
         player.putArray("buffs");
-        List<String> equippedCodes = jdbc.query("SELECT item_code FROM player_items WHERE player_id=? AND status='EQUIPPED'",
-                (rs, row) -> rs.getString("item_code"), p.getId());
-        for (String code : equippedCodes) {
-            JsonNode equipment = require(bundle, "items", code);
-            double ratio = equipment.path("specialEffects").path("battleStartShieldMaxHpRatio").asDouble();
-            if (equipment.at("/specialEffects/thunderReduction").isNumber())
-                player.put("thunderReduction", equipment.at("/specialEffects/thunderReduction").asDouble());
-            if (ratio <= 0) continue;
-            int shield = (int) Math.round(p.getMaxHp() * ratio);
-            player.withArray("buffs").addObject().put("code", code)
-                    .put("name", equipment.path("name").asText()).put("remainingRounds", 1).put("appliedRound", 1)
+        var effects = EquipmentEffects.worn(jdbc, p.getId(),
+                code -> require(bundle, "items", code), code -> require(bundle, "sets", code));
+        player.put("thunderReduction", effects.thunderReduction());
+        for (var source : effects.shields()) {
+            if (source.personal() <= 0) continue;
+            int shield = (int) Math.round(p.getMaxHp() * source.personal());
+            player.withArray("buffs").addObject().put("code", source.code())
+                    .put("name", source.name()).put("remainingRounds", 1).put("appliedRound", 1)
                     .put("damageReduction", 0).put("attackBonus", 0).put("attackReduction", 0).put("shield", shield);
             player.put("shield", player.path("shield").asInt() + shield);
         }

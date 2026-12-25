@@ -20,7 +20,9 @@ import java.util.List;
 public class SectBossBattle {
     enum Beast {
         TIGER("sect_boss_vein_tiger", "噬脉玄虎", 12000, 55, 24, 35, 120, 200, "mat_thunder_wood"),
-        APE("sect_boss_nether_ape", "九幽镇岳魔猿", 45000, 190, 95, 110, 600, 600, "mat_star_sand");
+        APE("sect_boss_nether_ape", "九幽镇岳魔猿", 45000, 190, 95, 110, 600, 600, "mat_star_sand"),
+        WYRM("sect_boss_crimson_wyrm", "赤炎煌蛟", 120000, 380, 165, 260, 1800, 1200, "mat_phoenix_feather"),
+        STAR_BEAST("sect_boss_chaos_star_beast", "混沌星兽", 300000, 680, 280, 520, 4200, 2400, "mat_immortal_jade");
         final String code, title, prize;
         final int hp, atk, def, stones, exp, dividend;
 
@@ -46,7 +48,7 @@ public class SectBossBattle {
         }
 
         static Beast tier(int vein) {
-            return vein < 3 ? TIGER : APE;
+            return vein <= 2 ? TIGER : vein == 3 ? APE : vein == 4 ? WYRM : STAR_BEAST;
         }
 
         static Beast from(String code) {

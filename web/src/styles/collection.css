@@ -293,13 +293,14 @@
 .wc-skills .wc-skill-meta .wc-rarity-tag { font-size:8px; }
 .wc-skills .wc-skill-meta .wc-active-badge { padding:0 3px; }
 .wc-skills .wc-skill-description,.wc-skills .wc-skill-effect { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; margin:1px 0; font-size:9px; line-height:1.4; }
-.wc-skills .wc-proficiency { margin-top:2px; display:flex; gap:5px; align-items:center; }
+.wc-skills .wc-skill-effect { display:block; overflow:visible; }
+.wc-skills .wc-main-cultivation { max-height:none; }
+.wc-skills .wc-proficiency { margin-top:2px; display:flex; flex-wrap:wrap; gap:2px 5px; align-items:center; }
 .wc-skills .wc-proficiency > div:first-child { white-space:nowrap; }
-.wc-skills .wc-proficiency > small { display:none; }
-.wc-skills .wc-proficiency .wc-proficiency-track { flex:1; min-width:20px; }
+.wc-skills .wc-proficiency .wc-proficiency-track { flex:1; min-width:45px; }
 .wc-skills .wc-proficiency > div:first-child { gap:3px; font-size:8px; line-height:1.3; }
 .wc-skills .wc-proficiency-track { height:6px; margin:3px 0; }
-.wc-skills .wc-proficiency small { font-size:8px; line-height:1.3; }
+.wc-skills .wc-proficiency small { font-size:9px; line-height:1.4; color:#c7d9bc; }
 .wc-skills .wc-requirement { margin:3px 0 0; font-size:9px; line-height:1.35; }
 .wc-skills .wc-skill-actions { display:flex; align-items:center; gap:4px; margin-top:2px; }
 .wc-skills .wc-skill-actions .pixel-button { min-height:27px; padding:4px 6px; font-size:9px; line-height:1.2; }

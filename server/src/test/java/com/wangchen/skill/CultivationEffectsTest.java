@@ -33,11 +33,11 @@ class CultivationEffectsTest {
 
     @Test
     void readsOnlyTheRequestedPlayersMainAndAddsBonusToOne() {
-        when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<String>>any(), eq(42L)))
+        when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<CultivationEffects.Main>>any(), eq(42L)))
                 .thenAnswer(invocation -> {
                     assertThat((String) invocation.getArgument(0))
                             .contains("WHERE player_id = ? AND is_main_cultivation = TRUE");
-                    return List.of("cult_azure_cloud");
+                    return List.of(new CultivationEffects.Main("cult_azure_cloud", 1));
                 });
         assertThat(effects.idleExpMultiplier(42L)).isEqualByComparingTo("1.12");
         assertThat(effects.idleExpMultiplier(43L)).isEqualByComparingTo("1");
@@ -45,8 +45,8 @@ class CultivationEffectsTest {
 
     @Test
     void basicCultivationAlsoContributesItsConfiguredBonus() {
-        when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<String>>any(), eq(42L)))
-                .thenReturn(List.of("cult_basic_breath"));
+        when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<CultivationEffects.Main>>any(), eq(42L)))
+                .thenReturn(List.of(new CultivationEffects.Main("cult_basic_breath", 1)));
         assertThat(effects.idleExpMultiplier(42L)).isEqualByComparingTo("1.05");
     }
 }

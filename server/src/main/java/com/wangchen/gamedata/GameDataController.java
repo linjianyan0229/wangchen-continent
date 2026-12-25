@@ -25,8 +25,13 @@ public class GameDataController {
     public record StoryChapter(String eventCode, String flag, int chapter, String name, String regionCode,
                                int requiredRealmOrder, String summary) {}
     public record StoryLine(String code, String name, String npcCode, List<StoryChapter> chapters) {}
+    public record SetBonus(int pieces, Map<String, Double> statPercent, Map<String, Double> specialEffects) {}
+    public record EquipmentSet(String code, String name, List<SetBonus> bonuses) {}
     @Schema(additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
-    public record GameBundle(String versionHash, List<NpcProfile> npcs, List<StoryLine> storyLines, List<Map<String, Object>> bosses) {}
+    public record ItemDefinition(String code, String name, String category, String equipSlot, String setCode) {}
+    @Schema(additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
+    public record GameBundle(String versionHash, List<NpcProfile> npcs, List<StoryLine> storyLines, List<Map<String, Object>> bosses,
+                             List<ItemDefinition> items, List<EquipmentSet> sets) {}
     public record GameBundleResponse(int code, String message, GameBundle data) {}
 
     @GetMapping("/bundle")

@@ -150,6 +150,14 @@
             1,
             1
           ]
+        },
+        {
+          "itemCode": "equip_frost_armor",
+          "chance": 0.12,
+          "quantityRange": [
+            1,
+            1
+          ]
         }
       ]
     }
@@ -306,6 +314,30 @@
           "quantityRange": [
             1,
             2
+          ]
+        },
+        {
+          "itemCode": "equip_thunder_spear",
+          "chance": 0.12,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_tribulation_jade",
+          "chance": 0.1,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_thunder_plate",
+          "chance": 0.14,
+          "quantityRange": [
+            1,
+            1
           ]
         }
       ]
@@ -473,6 +505,49 @@
             1,
             1
           ]
+        },
+        {
+          "itemCode": "equip_nine_nether_seal",
+          "chance": 0.12,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_chaos_lotus_lamp",
+          "chance": 0.09,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_nine_heavens_sword",
+          "chance": 0.08,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_dragon_cuirass",
+          "chance": 0.12,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_dragon_soul_seal",
+          "chance": 0.1,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
         }
       ]
     }
@@ -649,6 +724,51 @@
             1,
             3
           ]
+        },
+        {
+          "itemCode": "equip_immortal_aegis",
+          "chance": 0.05,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_huashen_blade",
+          "chance": 0.1,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_dao_breaker_sword",
+          "chance": 0.04,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_dao_source_crown",
+          "chance": 0.08,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_phoenix_mirror",
+          "chance": 0.06,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
         }
       ]
     }

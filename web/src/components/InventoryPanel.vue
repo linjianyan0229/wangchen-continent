@@ -6,6 +6,7 @@ import { useActiveBattle } from '../composables/useActiveBattle'
 import { usePlayerAction } from '../composables/usePlayerAction'
 import { usePreferences } from '../composables/usePreferences'
 import EnhanceBadge from './EnhanceBadge.vue'
+import EquipmentSetProgress from './EquipmentSetProgress.vue'
 import { enhanceBonus, equipmentStat, signed, statLabels, statName } from '../utils/gameplay'
 import { RARITIES, rarityCode, rarityLabel, rarityStyle } from '../utils/rarity'
 import type { ItemData, MessageResult, OwnedItem, Rarity } from '../types'
@@ -49,6 +50,13 @@ const visibleItems = computed(() => items.value.filter(item => matches(item, fil
   && `${name(item)} ${config(item)?.description ?? ''} ${item.itemCode}`.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())))
 const selected = computed(() => items.value.find(item => item.id === selectedId.value))
 const selectedConfig = computed<(ItemData & { usableInBattle?: boolean }) | undefined>(() => selected.value ? config(selected.value) : undefined)
+const setProgress = computed(() => (data.bundle?.sets ?? []).map(set => ({
+  set,
+  count: new Set(equipped.value.filter(item => config(item)?.setCode === set.code).map(itemSlot)).size,
+})))
+const wornSets = computed(() => setProgress.value.filter(entry => entry.count > 0))
+const selectedSet = computed(() => setProgress.value.find(entry => entry.set.code === selectedConfig.value?.setCode))
+const setMembers = computed(() => data.bundle?.items.filter(item => item.setCode === selectedSet.value?.set.code).map(item => item.name))
 const currentEquipment = computed(() => {
   const item = selected.value
   return item?.category === 'EQUIP' ? equipped.value.find(entry => itemSlot(entry) === itemSlot(item)) : undefined
@@ -263,6 +271,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
           </div>
         </div>
         <section class="wc-player-stats" aria-labelledby="wc-stats-title"><h3 id="wc-stats-title">当前汇总属性</h3><dl><div v-for="stat in statLabels" :key="stat.key"><dt>{{ stat.key === 'spd' ? '身法' : stat.key === 'maxHp' ? '气血' : stat.key === 'maxMp' ? '灵力' : stat.label }}</dt><dd>{{ store.player?.[stat.key] ?? '—' }}</dd></div></dl></section>
+        <EquipmentSetProgress v-for="entry in wornSets" :key="entry.set.code" v-bind="entry" />
       </aside>
       <section class="wc-bag-shelf" aria-labelledby="wc-bag-title">
         <div class="wc-section-heading"><h3 id="wc-bag-title">行囊藏物</h3><span>{{ recycleMode ? '选中后确认炼化' : '点击查看详情' }}</span></div>
@@ -294,7 +303,8 @@ async function act(action: 'use' | 'equip' | 'unequip') {
           <p class="wc-detail-note">基础与淬炼　<span v-for="(base, key) in selectedConfig.baseStats" :key="key">{{ statName(key) }} {{ base }} + {{ enhanceBonus(base ?? 0, selected.extraData?.enhanceLevel) }}　</span></p>
           <table class="wc-compare"><caption>{{ selected.status === 'EQUIPPED' ? '当前装备属性（基础、淬炼与词条）' : '换装对比（基础、淬炼与词条）' }}</caption><thead><tr><th scope="col">属性</th><th scope="col">此件</th><th scope="col">在身</th><th scope="col">变化</th></tr></thead><tbody><tr v-for="stat in comparison" :key="stat.key"><th scope="row">{{ stat.key === 'spd' ? '速度' : stat.label }}</th><td>{{ stat.value }}</td><td>{{ stat.current ?? '未知' }}</td><td :class="{ 'wc-stat-gain': stat.delta !== null && stat.delta > 0, 'wc-stat-loss': stat.delta !== null && stat.delta < 0 }">{{ stat.delta === null ? '待确认' : signed(stat.delta) }}</td></tr></tbody></table>
           <p v-if="!comparisonComplete" class="wc-detail-note">词条或装备资料尚未完整记录，暂不推算换装变化；穿戴后以实际属性为准。</p>
-          <p v-else-if="selected.status === 'BAG'" class="wc-detail-note">变化为此件与当前槽位装备的差值；替换后原装备回到储物袋。</p>
+          <p v-else-if="selected.status === 'BAG'" class="wc-detail-note">仅比较单件属性，未计入套装共鸣和灵根加成。替换后原装备回到储物袋。</p>
+          <EquipmentSetProgress v-if="selectedSet" v-bind="selectedSet" :members="setMembers" />
         </template>
         <div class="wc-affix-grid"><section v-for="(item, index) in [selected, currentEquipment]" :key="index"><h3>{{ index === 0 ? '此件词条' : '在身词条' }}</h3><p v-for="(affix, affixIndex) in item?.extraData?.affixes ?? []" :key="affixIndex">{{ affix.name }} · {{ statName(affix.stat) }} {{ signed(affix.value) }}</p><p v-if="!item?.extraData?.affixes?.length" class="wc-detail-note">{{ !item ? '槽位空置' : item.extraData?.affixes ? '无随机词条' : '词条尚未记录' }}</p></section></div>
         <button v-if="selected.status !== 'LISTED'" type="button" class="wc-inline-button" :disabled="actionLocked" @click="emit('forge', selected.id); selectedId = null">{{ selected.extraData?.pendingAffixes ? '回器房确认洗练 →' : '前往器房淬炼 →' }}</button>

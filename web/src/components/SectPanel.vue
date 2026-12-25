@@ -254,6 +254,7 @@ function offer(paid: boolean) {
           </div>
         </article>
         <p class="sc-muted">护阵保命 · 不耗精力 · 每剑获 30 贡献、{{ boss.spiritStones }} 灵石、{{ boss.exp }} 修为。击破后参战同门获 120 贡献与飞书分红，前三另有嘉奖。</p>
+        <p class="sc-muted">灵脉 4 级解锁赤炎煌蛟，5 级解锁混沌星兽。每周首次开阵时确定妖兽档位。</p>
         <div class="sc-grid">
           <article class="sc-card">
             <div class="sc-row sc-between"><h3>最近战报 · {{ amount(boss.lastDamage) }} 伤害</h3><button v-if="boss.battleLog.length" class="sc-btn" @click="replay++">回放</button></div>

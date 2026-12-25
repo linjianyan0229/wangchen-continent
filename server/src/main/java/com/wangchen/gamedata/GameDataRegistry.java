@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameDataRegistry {
     private static final Logger log = LoggerFactory.getLogger(GameDataRegistry.class);
-    private static final List<String> COLLECTIONS = List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines", "bosses");
+    private static final List<String> COLLECTIONS = List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines", "bosses", "sets");
     private final ObjectMapper mapper;
     private final ResourceLoader resources;
     private volatile Snapshot snapshot;
@@ -119,7 +119,45 @@ public class GameDataRegistry {
         return current;
     }
 
+    private static final Set<String> SPECIAL_EFFECTS = Set.of("battleStartShieldMaxHpRatio",
+            "tribulationDamageReduction", "teamStartShield", "thunderReduction", "raidDamageBonus");
+    private static final Set<String> STATS = Set.of("maxHp", "maxMp", "atk", "def", "spd");
+
+    private static void validateRatios(JsonNode values, Set<String> allowed) {
+        check(values.isObject(), "装备或套装效果必须为对象");
+        values.fieldNames().forEachRemaining(key -> {
+            check(allowed.contains(key), "未知装备或套装效果 " + key);
+            ratio(values, key);
+        });
+    }
+
+    private static void validateSets(Map<String, JsonNode> tables, Map<String, Map<String, JsonNode>> indexes) {
+        Map<String, Set<String>> slots = new LinkedHashMap<>();
+        for (var item : tables.get("items")) {
+            if (!item.has("setCode")) continue;
+            check("EQUIP".equals(item.path("category").asText()), "只有装备可以归入套装");
+            String code = text(item, "setCode");
+            reference(indexes, "sets", code);
+            slots.computeIfAbsent(code, k -> new HashSet<>()).add(text(item, "equipSlot"));
+        }
+        for (var set : tables.get("sets")) {
+            String code = text(set, "code");
+            check(slots.getOrDefault(code, Set.of()).size() >= 3, code + " 须覆盖至少三个槽位");
+            var tiers = set.path("bonuses");
+            check(tiers.isArray() && tiers.size() == 2, code + " 须配置两件及三件共鸣");
+            int pieces = 2;
+            for (var tier : tiers) {
+                positiveInt(tier, "pieces");
+                check(tier.path("pieces").asInt() == pieces++ && tier.size() == 3, code + " 共鸣配置无效");
+                validateRatios(tier.path("statPercent"), STATS);
+                validateRatios(tier.path("specialEffects"), SPECIAL_EFFECTS);
+                check(!tier.path("statPercent").isEmpty() || !tier.path("specialEffects").isEmpty(), code + " 共鸣为空");
+            }
+        }
+    }
+
     private static void validate(Map<String, JsonNode> tables, Map<String, Map<String, JsonNode>> indexes) {
+        validateSets(tables, indexes);
         Set<Integer> orders = new HashSet<>();
         for (JsonNode realm : tables.get("realms")) {
             positiveInt(realm, "order");
@@ -205,15 +243,12 @@ public class GameDataRegistry {
             if (item.has("learnsSkillCode")) reference(indexes, "skills", item.path("learnsSkillCode").asText());
             if ("EQUIP".equals(item.path("category").asText())) {
                 if (item.has("recycleStones")) positiveLong(item, "recycleStones");
-                JsonNode effects = item.path("specialEffects");
-                for (String key : List.of("battleStartShieldMaxHpRatio", "tribulationDamageReduction",
-                        "teamStartShield", "thunderReduction", "raidDamageBonus"))
-                    if (effects.has(key)) ratio(effects, key);
+                if (item.has("specialEffects")) validateRatios(item.get("specialEffects"), SPECIAL_EFFECTS);
                 allowed(item, "equipSlot", Set.of("WEAPON", "ARMOR", "ACCESSORY", "ARTIFACT"));
                 JsonNode stats = item.path("baseStats");
                 check(stats.isObject(), "装备基础属性必须为对象");
                 stats.fieldNames().forEachRemaining(field -> {
-                    check(Set.of("maxHp", "maxMp", "atk", "def", "spd").contains(field), "无效装备属性 " + field);
+                    check(STATS.contains(field), "无效装备属性 " + field);
                     nonnegativeInt(stats, field);
                 });
                 nonnegativeInt(item, "affixRollCount");
@@ -240,7 +275,7 @@ public class GameDataRegistry {
                 JsonNode bonuses = effect.path("stats");
                 check(bonuses.isObject() && !bonuses.isEmpty(), "永久属性丹须至少提升一个属性");
                 bonuses.fieldNames().forEachRemaining(field -> {
-                    check(Set.of("maxHp", "maxMp", "atk", "def", "spd").contains(field), "无效永久丹药属性 " + field);
+                    check(STATS.contains(field), "无效永久丹药属性 " + field);
                     positiveInt(bonuses, field);
                 });
             }

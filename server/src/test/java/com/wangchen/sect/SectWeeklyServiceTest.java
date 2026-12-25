@@ -68,6 +68,21 @@ class SectWeeklyServiceTest {
     }
 
     @Test
+    void onlyStarBeastLeaderCanReceiveAegisWithRolledAffix() throws Exception {
+        var json = new ObjectMapper();
+        var data = new GameDataRegistry(json, new org.springframework.core.io.DefaultResourceLoader());
+        data.initialize();
+        var service = new SectWeeklyService(null, json, data, null, null, null, null, null, null);
+        var rewards = service.rankRewards(Beast.STAR_BEAST, 1, .049);
+        assertThat(rewards).extracting(r -> r.itemCode())
+                .containsExactly("mat_immortal_jade", "mat_reforge_stone", "equip_immortal_aegis");
+        assertThat(rewards.getLast().extraData().path("affixes")).hasSize(1);
+        assertThat(service.rankRewards(Beast.STAR_BEAST, 1, .05)).hasSize(2);
+        assertThat(service.rankRewards(Beast.STAR_BEAST, 2, 0)).hasSize(1);
+        assertThat(service.rankRewards(Beast.WYRM, 1, 0)).hasSize(2);
+    }
+
+    @Test
     void onlyOnePayoutForAllParticipantsAndExtraMailForTopThree() throws Exception {
         var db = mock(JdbcTemplate.class);
         var support = mock(SectSupport.class);

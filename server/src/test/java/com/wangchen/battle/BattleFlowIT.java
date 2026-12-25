@@ -283,6 +283,33 @@ class BattleFlowIT {
     }
 
     @Test
+    void cultivationRankPersistsAndRecalculatesAtVictoryWithoutHealing() {
+        jdbc.update("UPDATE player_skills SET skill_code='cult_immortal_ascension', proficiency=14 WHERE player_id=? AND is_main_cultivation", playerId);
+        jdbc.update("UPDATE players SET realm_code='LIANQI_1',hp=75,mp=30 WHERE id=?", playerId);
+        ((ObjectNode) config("monsters", MONSTER).required("baseStats")).put("maxHp", 1);
+        var victory = act(start(), "ATTACK", null, null);
+        assertThat(victory.at("/rewards/skillProficiency/0/newLevel").asInt()).isEqualTo(2);
+        assertThat(victory.at("/rewards/skillProficiency/0/leveledUp").asBoolean()).isTrue();
+        assertThat(victory.at("/player/maxHp").asInt()).isEqualTo(682);
+        assertThat(victory.at("/player/atk").asInt()).isEqualTo(73);
+        assertThat(jdbc.queryForMap("SELECT hp,max_hp,atk FROM players WHERE id=?", playerId))
+                .containsEntry("hp", 75).containsEntry("max_hp", 682).containsEntry("atk", 73);
+        assertThat(proficiency("cult_immortal_ascension")).isEqualTo(15);
+        assertThat(jdbc.queryForObject("SELECT level FROM player_skills WHERE player_id=? AND is_main_cultivation",
+                Integer.class, playerId)).isEqualTo(2);
+    }
+
+    @Test
+    void thunderResistanceStacksTwoPiecesAndResonance() {
+        jdbc.update("""
+                INSERT INTO player_items(player_id,item_code,category,equip_slot,status) VALUES
+                  (?,'equip_thunder_plate','EQUIP','ARMOR','EQUIPPED'),
+                  (?,'equip_thunder_crown','EQUIP','ACCESSORY','EQUIPPED')
+                """, playerId, playerId);
+        assertThat(start().at("/player/thunderReduction").asDouble()).isCloseTo(.24, org.assertj.core.data.Offset.offset(1e-9));
+    }
+
+    @Test
     void rankUpCommitsWithVictoryAndOnlyAffectsSubsequentBattles() {
         jdbc.update("UPDATE players SET spirit_root='THUNDER' WHERE id=?", playerId);
         jdbc.update("UPDATE player_skills SET proficiency=9 WHERE player_id=? AND (skill_code=? OR is_main_cultivation)",
@@ -1038,7 +1065,8 @@ class BattleFlowIT {
     }
 
     private BattleRoomManager newManager(PlayerAccess playerAccess) {
-        BattleRoomManager manager = new BattleRoomManager(jdbc, mapper, playerAccess, items, grants, roll, time, transactionManager);
+        BattleRoomManager manager = new BattleRoomManager(jdbc, mapper, playerAccess, items, grants, roll, time, transactionManager,
+                new PlayerStatCalculator(jdbc, data, mapper));
         manager.setDeaths(deaths);
         return manager;
     }

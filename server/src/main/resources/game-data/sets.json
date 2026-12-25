@@ -1,0 +1,93 @@
+[
+  {
+    "code": "set_thunder_sovereign",
+    "name": "紫霄雷御",
+    "bonuses": [
+      {
+        "pieces": 2,
+        "statPercent": {
+          "def": 0.1
+        },
+        "specialEffects": {
+          "thunderReduction": 0.08
+        }
+      },
+      {
+        "pieces": 3,
+        "statPercent": {
+          "spd": 0.08
+        },
+        "specialEffects": {
+          "tribulationDamageReduction": 0.08
+        }
+      }
+    ]
+  },
+  {
+    "code": "set_xuanwu_aegis",
+    "name": "玄武镇海",
+    "bonuses": [
+      {
+        "pieces": 2,
+        "statPercent": {
+          "maxHp": 0.08,
+          "def": 0.08
+        },
+        "specialEffects": {}
+      },
+      {
+        "pieces": 3,
+        "statPercent": {},
+        "specialEffects": {
+          "battleStartShieldMaxHpRatio": 0.08,
+          "teamStartShield": 0.05
+        }
+      }
+    ]
+  },
+  {
+    "code": "set_dragon_flame",
+    "name": "焚天龙裔",
+    "bonuses": [
+      {
+        "pieces": 2,
+        "statPercent": {
+          "atk": 0.08,
+          "maxHp": 0.06
+        },
+        "specialEffects": {}
+      },
+      {
+        "pieces": 3,
+        "statPercent": {},
+        "specialEffects": {
+          "raidDamageBonus": 0.1
+        }
+      }
+    ]
+  },
+  {
+    "code": "set_primordial_dao",
+    "name": "太初证道",
+    "bonuses": [
+      {
+        "pieces": 2,
+        "statPercent": {
+          "atk": 0.1,
+          "maxHp": 0.1
+        },
+        "specialEffects": {}
+      },
+      {
+        "pieces": 3,
+        "statPercent": {
+          "spd": 0.06
+        },
+        "specialEffects": {
+          "tribulationDamageReduction": 0.1,
+          "raidDamageBonus": 0.1
+        }
+      }
+    ]
+  }
+]

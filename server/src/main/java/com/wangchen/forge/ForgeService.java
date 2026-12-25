@@ -10,6 +10,7 @@ import com.wangchen.common.BusinessException;
 import com.wangchen.common.TimeProvider;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.item.EquipmentAffixGenerator;
+import static com.wangchen.item.EquipmentEffects.MAX_ENHANCEMENT;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerEntity;
 import com.wangchen.player.PlayerStatCalculator;
@@ -28,9 +29,9 @@ import java.util.concurrent.ThreadLocalRandom;
 @Service
 @Transactional
 public class ForgeService {
-    private static final int[] BASE_STONES = {0, 40, 70, 110, 180, 260, 380, 550, 780, 1100};
-    private static final int[] BASE_RATES = {0, 100, 90, 80, 70, 60, 50, 42, 34, 26};
-    private static final int[] BLESSING = {0, 0, 10, 10, 10, 10, 10, 12, 12, 12};
+    private static final int[] BASE_STONES = {0, 40, 70, 110, 180, 260, 380, 550, 780, 1100, 1550, 2100, 2800};
+    private static final int[] BASE_RATES = {0, 100, 90, 80, 70, 60, 50, 42, 34, 26, 20, 16, 12};
+    private static final int[] BLESSING = {0, 0, 10, 10, 10, 10, 10, 12, 12, 12, 14, 16, 18};
     private static final Map<String, Double> RARITY_MULTIPLIER =
             Map.of("COMMON", .5, "UNCOMMON", .8, "RARE", 1d, "EPIC", 1.5, "LEGENDARY", 2.2);
     private final JdbcTemplate jdbc;
@@ -125,7 +126,11 @@ SELECT id,item_code,status,extra_data FROM player_items WHERE player_id=? AND st
                         "mat_monster_core",
                         "mat_thunder_wood",
                         "mat_star_sand",
-                        "mat_chaos_crystal")) materials.put(code, 0L);
+                        "mat_chaos_crystal",
+                        "mat_jade_marrow",
+                        "mat_frost_lotus",
+                        "mat_phoenix_feather",
+                        "mat_immortal_jade")) materials.put(code, 0L);
         jdbc.query(
                 "SELECT item_code,sum(quantity) FROM player_items WHERE player_id=? AND"
                     + " status='BAG' AND category='MATERIAL' GROUP BY item_code",
@@ -157,7 +162,7 @@ SELECT id,item_code,status,extra_data FROM player_items WHERE player_id=? AND st
         JsonNode config = config(code);
         int level = level(extra), target = level + 1;
         var next =
-                level == 9
+                level == MAX_ENHANCEMENT
                         ? null
                         : new ForgePreview(
                                 target,
@@ -189,7 +194,7 @@ SELECT id,item_code,status,extra_data FROM player_items WHERE player_id=? AND st
     boolean attempt(JsonNode config, ObjectNode extra, int roll) {
         if (extra.hasNonNull("pendingAffixes")) throw new BusinessException(409, "请先确认洗练结果");
         int target = level(extra) + 1;
-        if (target > 9) throw new BusinessException(409, "法器已至满级");
+        if (target > MAX_ENHANCEMENT) throw new BusinessException(409, "法器已至满级");
         boolean success = roll < rate(target, extra);
         extra.put("enhanceLevel", success ? target : target - 1)
                 .put("enhanceBlessing", success ? 0 : blessing(extra) + BLESSING[target]);
@@ -226,6 +231,9 @@ SELECT id,item_code,status,extra_data FROM player_items WHERE player_id=? AND st
                             + "】将【"
                             + config.path("name").asText()
                             + "】淬炼至 +9！");
+        if (success && level + 1 == MAX_ENHANCEMENT)
+            system.announce("【仙兵证道】道友【" + player.getDaoName() + "】将【"
+                    + config.path("name").asText() + "】注灵至 +12！");
         return result(
                 player,
                 item,
@@ -375,11 +383,28 @@ VALUES (?,?,?,?,?,?,?,?,CAST(? AS jsonb),?)
 
     static ForgeCost enhanceCost(JsonNode config, int target) {
         Map<String, Integer> materials = new LinkedHashMap<>();
-        if (target <= 3) materials.put("mat_monster_core", target + 1);
-        else if (target <= 5) materials.put("mat_thunder_wood", target - 2);
-        else materials.put("mat_star_sand", target == 6 ? 2 : target == 9 ? 4 : 3);
-        if (target == 8) materials.put("mat_chaos_crystal", 1);
-        if (target == 9) materials.put("mat_chaos_crystal", 2);
+        switch (target) {
+            case 1, 2, 3 -> materials.put("mat_monster_core", target + 1);
+            case 4, 5 -> {
+                materials.put("mat_thunder_wood", target - 2);
+                materials.put("mat_jade_marrow", target - 3);
+            }
+            case 6, 7 -> {
+                materials.put("mat_star_sand", target - 4);
+                materials.put("mat_frost_lotus", target - 5);
+            }
+            case 8, 9 -> {
+                materials.put("mat_star_sand", target - 5);
+                materials.put("mat_chaos_crystal", target - 7);
+                materials.put("mat_phoenix_feather", target - 7);
+            }
+            case 10, 11, 12 -> {
+                materials.put("mat_chaos_crystal", target - 8);
+                materials.put("mat_phoenix_feather", target - 8);
+                materials.put("mat_immortal_jade", target - 9);
+            }
+            default -> throw new IllegalArgumentException("无效的淬炼目标等级");
+        }
         long stones =
                 Math.max(
                         1,
@@ -473,7 +498,7 @@ VALUES (?,?,?,?,?,?,?,?,CAST(? AS jsonb),?)
 
     private static int level(JsonNode extra) {
         int level = extra.path("enhanceLevel").asInt(0);
-        if (level < 0 || level > 9) throw new BusinessException(409, "装备淬炼等级无效");
+        if (level < 0 || level > MAX_ENHANCEMENT) throw new BusinessException(409, "装备淬炼等级无效");
         return level;
     }
 

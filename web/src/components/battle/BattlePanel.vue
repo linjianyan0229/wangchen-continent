@@ -89,7 +89,8 @@ const proficiency = computed(() => {
   const entries = rewards?.skillProficiency ?? rewards?.proficiencyChanges
   if (Array.isArray(entries)) return entries.map(value => {
     const row = record(value)
-    return text(row.name, text(row.skillCode, '神通')) + ' ' + signed(row.gained ?? row.amount ?? row.proficiency)
+    const rank = row.leveledUp && row.newLevel ? ' · 精进至第 ' + number(row.newLevel) + ' 重' : ''
+    return text(row.name, text(row.skillCode, '神通')) + ' ' + signed(row.gained ?? row.amount ?? row.proficiency) + rank
   })
   return Object.entries(record(entries)).map(([code, amount]) => code + ' ' + signed(amount))
 })
