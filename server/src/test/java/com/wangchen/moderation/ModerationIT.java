@@ -25,7 +25,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -47,7 +47,8 @@ class ModerationIT {
     @Autowired PlayerService players;
     @Autowired GmService gm;
     @Autowired ObjectMapper json;
-    @MockitoBean TimeProvider time;
+    // Scheduled jobs can call now() before setup and between test stubs.
+    @MockitoSpyBean TimeProvider time;
     private long user;
     private long player;
 
@@ -73,7 +74,7 @@ class ModerationIT {
     @BeforeEach
     void setup() {
         assertThat(jdbc.queryForObject("SELECT current_schema()", String.class)).isEqualTo(SCHEMA);
-        when(time.now()).thenReturn(NOW);
+        doReturn(NOW).when(time).now();
         user = account();
         player = character(user);
     }
@@ -103,13 +104,13 @@ class ModerationIT {
         assertThat(jdbc.queryForObject("SELECT exp FROM players WHERE id=?", Long.class, player)).isZero();
         assertThat(jdbc.queryForObject("SELECT content_excerpt FROM moderation_logs WHERE scene='SECT_CHAT' AND player_id=?",
                 String.class, player)).isEqualTo("😀".repeat(200));
-        when(time.now()).thenReturn(NOW.plusMillis(599999));
+        doReturn(NOW.plusMillis(599999)).when(time).now();
         for (String channel : new String[]{"WORLD", "SECT"}) {
             assertThat(reject(40320, () -> send(player, channel, "道友好")).getMessage()).contains("剩余 1 秒");
         }
         assertThat(audits(player)).isEqualTo(5);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM chat_messages WHERE sender_id=?", Integer.class, player)).isZero();
-        when(time.now()).thenReturn(NOW.plusSeconds(600));
+        doReturn(NOW.plusSeconds(600)).when(time).now();
         send(player, "WORLD", "击杀赤炎妖兽 ＨＰ+3");
         assertThat(jdbc.queryForObject("SELECT content FROM chat_messages WHERE sender_id=?", String.class, player))
                 .isEqualTo("击杀赤炎妖兽 ＨＰ+3");
@@ -118,7 +119,7 @@ class ModerationIT {
     @Test
     void windowExcludesHitsExactlyTenMinutesOld() {
         for (int i = 0; i < 4; i++) reject(40020, () -> send(player, "WORLD", "外挂"));
-        when(time.now()).thenReturn(NOW.plusSeconds(600));
+        doReturn(NOW.plusSeconds(600)).when(time).now();
         reject(40020, () -> send(player, "WORLD", "xxx点com"));
         assertThat(mutedUntil()).isNull();
     }
