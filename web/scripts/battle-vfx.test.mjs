@@ -128,6 +128,18 @@ const fixtures = [
   { code: 'void_sword_rain', move: 'projectile', enemy: true, frames: ['sword_spirit_rain', 'sword_spirit_rain', 'heavy_hit', 'sword_spirit_rain'] },
   { code: 'void_intent_aegis', move: 'self', enemy: true, frames: ['monster_star_shield', 'monster_star_shield', 'monster_star_shield', 'monster_star_shield'] },
   { code: 'azure_spirit_glow', move: 'self', enemy: true, frames: ['heal_aura', 'shield_aura', 'shield_aura', 'heal_aura'] },
+  { code: 'skill_metal_sword_array', move: 'projectile', frames: ['sword_qi_cast', 'metal_sword_array', 'heavy_hit', 'sword_qi_end'] },
+  { code: 'skill_wind_blade', move: 'projectile', frames: ['', 'wind_blade', 'hit_spark heavy_hit', 'wind_blade'] },
+  { code: 'skill_earth_bastion', move: 'melee', frames: ['shield_cast', 'earth_bastion', 'heavy_hit', 'shield_aura'] },
+  { code: 'skill_water_mirror', move: 'projectile', frames: ['', 'water_mirror', 'hit_spark heavy_hit', 'mana_aura'] },
+  { code: 'skill_wood_vine_bloom', move: 'projectile', frames: ['', 'wood_vine_bloom', 'heal_aura heavy_hit', 'wood_vine_bloom'] },
+  { code: 'skill_void_sword_fall', move: 'thunder', frames: ['sword_qi_cast', 'void_sword_fall', 'heavy_hit', 'void_sword_fall'] },
+  { code: 'elixir_battle_shield', move: 'self', frames: ['elixir_shield_ward', 'elixir_shield_ward', 'elixir_shield_ward', 'shield_aura'] },
+  { code: 'elixir_battle_fury', move: 'self', frames: ['elixir_fury_aura', 'elixir_fury_aura', 'elixir_fury_aura', 'elixir_fury_aura'] },
+  { code: 'elixir_hp_large', move: 'self', frames: ['elixir_great_heal', 'elixir_great_heal', 'elixir_great_heal', 'elixir_great_heal'] },
+  { code: 'elixir_hp_supreme', move: 'self', frames: ['elixir_great_heal', 'elixir_great_heal', 'elixir_great_heal', 'elixir_great_heal'] },
+  { code: 'elixir_mp_large', move: 'self', frames: ['elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana'] },
+  { code: 'elixir_mp_supreme', move: 'self', frames: ['elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana'] },
 ]
 let sequence = 0
 function playback(code, phase = 'RELEASE', overrides = {}, options = {}) {
@@ -172,8 +184,8 @@ async function checkAsset(frame) {
   await assetChecks.get(name)
 }
 
-test('fixture inventory covers exactly all 36 actual mappings', () => {
-  assert.equal(fixtures.length, 36)
+test('fixture inventory covers exactly all 48 actual mappings', () => {
+  assert.equal(fixtures.length, 48)
   assert.deepEqual(Object.keys(choreography.actionVfx).sort(), fixtures.map(entry => entry.code).sort())
 })
 
@@ -318,6 +330,28 @@ test('self effects and flee remain on the actor; attack cast starts on the actor
     for (const phase of phases) {
       await h.show(playback('skill_sword_qi', phase, { actor, target: opposite }))
       for (const frame of h.frames()) assert.ok(classes(frame).has(`vfx-${phase === 'CAST' ? actor : opposite}`))
+    }
+  }
+})
+
+test('hybrid skills keep caster auras separate from enemy hits, including on dodge and reduced motion', async t => {
+  const h = harness(t)
+  for (const [code, phase, aura] of [
+    ['skill_earth_bastion', 'FINISH', 'vfx_shield_aura'],
+    ['skill_water_mirror', 'FINISH', 'vfx_mana_aura'],
+    ['skill_wood_vine_bloom', 'IMPACT', 'vfx_heal_aura'],
+  ]) {
+    for (const reduced of [false, true]) for (const dodged of [false, true]) {
+      const event = { effectTarget: 'player', dodged, damage: dodged ? 0 : 30 }
+      await h.show(playback(code, reduced ? 'IMPACT' : phase, event, { reduced }))
+      const frames = h.frames()
+      assert.equal(frames.filter(frame => frameName(frame) === aura).length, 1)
+      if (dodged) assert.equal(frames.length, 1, 'a miss leaves only the caster aura')
+      for (const frame of frames) {
+        const caster = frameName(frame) === aura
+        assert.ok(classes(frame).has(caster ? 'vfx-player' : 'vfx-enemy'))
+        assert.equal(frame.props.style['--target-x'], caster ? '24%' : '76%')
+      }
     }
   }
 })

@@ -12,8 +12,58 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.DefaultResourceLoader;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 class AlchemyRankTest {
+    @Test
+    void newRecipesUseThreeDistinctIngredientsAvailableByTheirRealm() throws Exception {
+        var json = new ObjectMapper();
+        var registry = new GameDataRegistry(json, new DefaultResourceLoader());
+        registry.initialize();
+        var view = registry.readView();
+        var catalog = new AlchemyCatalog(json, registry);
+        assertThat(catalog.recipes()).hasSize(29);
+        var earliest = new HashMap<String, Integer>();
+        var gathered = new HashMap<String, Set<String>>();
+        for (var event : view.collection("events")) {
+            var region = event.path("regionCode").asText();
+            int order = Math.max(event.path("minRealmOrder").asInt(),
+                    view.require("regions", region).path("requiredRealmOrder").asInt());
+            if ("GATHER".equals(event.path("type").asText())) {
+                for (var row : event.at("/rewards/items")) {
+                    String code = row.path("itemCode").asText();
+                    gathered.computeIfAbsent(code, k -> new HashSet<>()).add(region);
+                    earliest.merge(code, order, Math::min);
+                }
+            }
+            if (event.has("monsterCode")) {
+                for (var row : view.require("monsters", event.path("monsterCode").asText()).path("drops"))
+                    earliest.merge(row.path("itemCode").asText(), order, Math::min);
+            }
+        }
+        for (var boss : view.collection("bosses")) {
+            int order = view.require("regions", boss.path("regionCode").asText()).path("requiredRealmOrder").asInt();
+            for (var row : boss.at("/rewards/drops")) earliest.merge(row.path("itemCode").asText(), order, Math::min);
+        }
+        assertThat(gathered).containsEntry("mat_jade_marrow", Set.of("mist_bamboo", "crimson_ridge"))
+                .containsEntry("mat_frost_lotus", Set.of("crimson_ridge", "thunder_abyss"))
+                .containsEntry("mat_phoenix_feather", Set.of("void_star_sea"))
+                .containsEntry("mat_immortal_jade", Set.of("nine_heavens_ruin"));
+        for (String suffix : List.of("hp_large", "mp_large", "hp_supreme", "mp_supreme", "battle_shield",
+                "thunder_ward_plus", "battle_fury", "perm_yuanying")) {
+            var r = catalog.recipe("recipe_" + suffix);
+            assertThat(r.outputItemCode()).isEqualTo("elixir_" + suffix);
+            assertThat(r.requiredAlchemyRank()).isEqualTo(r.requiredRealmOrder() <= 8
+                    ? JUNIOR_ALCHEMIST : INTERMEDIATE_ALCHEMIST);
+            assertThat(r.materials()).hasSize(3).extracting(AlchemyCatalog.AlchemyMaterial::itemCode)
+                    .doesNotHaveDuplicates();
+            for (var material : r.materials()) assertThat(earliest.get(material.itemCode()))
+                    .as(material.itemCode()).isLessThanOrEqualTo(r.requiredRealmOrder());
+        }
+    }
+
     @Test
     void examsRequirePreviousCertificateAndRealm() {
         assertThatThrownBy(() -> NONE.exam(SENIOR_ALCHEMIST.name(), 13))

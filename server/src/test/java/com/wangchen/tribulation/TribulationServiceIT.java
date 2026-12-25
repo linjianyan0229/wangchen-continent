@@ -221,6 +221,18 @@ class TribulationServiceIT {
         }
     }
 
+    @Test void greaterWardRequiresNinthRealmAndAppliesToTheWholeTribulation() throws Exception {
+        realm(6, 10000);
+        long ward = item("elixir_thunder_ward_plus", 1);
+        assertThatThrownBy(() -> logged(() -> service.start(new TribulationStartRequest(0, ward, null))))
+                .hasMessageContaining("境界不足");
+        assertThat(items("elixir_thunder_ward_plus")).isOne();
+        realm(9, 10000);
+        var state = logged(() -> service.start(new TribulationStartRequest(0, ward, null)));
+        assertThat(mapper.valueToTree(state.get("active")).path("wardResistance").asDouble()).isEqualTo(.35);
+        assertThat(items("elixir_thunder_ward_plus")).isZero();
+    }
+
     @Test void gateFailureConsumesSelectedPillWardAndStonesOnlyOnce() throws Exception {
         realm(4, 275); long ward = item("elixir_thunder_ward", 1); random.set(.999);
         var result = logged(() -> service.start(new TribulationStartRequest(1, ward, "elixir_breakthrough")));

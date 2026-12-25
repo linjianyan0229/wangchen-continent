@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
@@ -65,10 +66,10 @@ class GameDataRegistryTest {
         Map<String, Object> bundle = registry.bundle();
         assertThat((JsonNode) bundle.get("realms")).hasSize(15);
         assertThat((JsonNode) bundle.get("regions")).hasSize(10);
-        assertThat((JsonNode) bundle.get("events")).hasSize(64);
+        assertThat((JsonNode) bundle.get("events")).hasSize(75);
         assertThat((JsonNode) bundle.get("npcs")).hasSize(6);
         assertThat(((JsonNode) bundle.get("storyLines")).at("/0/chapters")).hasSize(3);
-        assertThat((JsonNode) bundle.get("items")).hasSize(65);
+        assertThat((JsonNode) bundle.get("items")).hasSize(98);
         for (String code : java.util.List.of("mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
                 "equip_azure_jade", "equip_ember_orb", "equip_sword_box")) {
             assertThat(registry.require("items", code).path("icon").asText()).isEqualTo("icon_" + code + ".png");
@@ -79,7 +80,7 @@ class GameDataRegistryTest {
     }
 
     @Test
-    void endgameBundleHasFourScalableGuardiansAndEightRuinEvents() {
+    void endgameBundleHasFourScalableGuardiansAndNineRuinEvents() {
         JsonNode bosses = registry.readView().collection("bosses");
         assertThat(bosses).extracting(b -> b.at("/baseStats/maxHp").asInt()).containsExactly(2400, 7800, 24000, 62000);
         for (JsonNode boss : bosses) {
@@ -91,7 +92,75 @@ class GameDataRegistryTest {
         assertThat(registry.readView().collection("events"))
                 .filteredOn(e -> e.path("regionCode").asText().equals("nine_heavens_ruin"))
                 .extracting(e -> e.path("type").asText())
-                .containsExactlyInAnyOrder("CHOICE", "CHOICE", "COMBAT", "COMBAT", "LORE", "LORE", "GATHER", "GATHER");
+                .containsExactlyInAnyOrder("CHOICE", "CHOICE", "COMBAT", "COMBAT", "LORE", "LORE",
+                        "GATHER", "GATHER", "GATHER");
+    }
+
+    @Test
+    void booksHaveIndependentIconsAndDistinctLearnableSkillsAndAllTopTierDropsAnnounce() {
+        var view = registry.readView();
+        var skills = view.collection("skills");
+        assertThat(skills).filteredOn(s -> s.path("type").asText().equals("COMBAT")).hasSize(15);
+        assertThat(skills).filteredOn(s -> s.path("type").asText().equals("CULTIVATION")).hasSize(10);
+        var loot = new java.util.HashSet<String>();
+        for (String table : List.of("monsters", "bosses")) {
+            for (JsonNode source : view.collection(table)) {
+                for (JsonNode drop : source.at(table.equals("monsters") ? "/drops" : "/rewards/drops")) {
+                    String code = drop.path("itemCode").asText();
+                    loot.add(code);
+                    if (Set.of("equip_lotus_whisk", "equip_xuanwu_armor", "equip_primordial_sword",
+                            "equip_creation_jade_disc", "book_void_sword_fall", "book_azure_lotus_heart",
+                            "book_immortal_ascension").contains(code))
+                        assertThat(drop.path("broadcast").asBoolean()).as(code).isTrue();
+                }
+            }
+        }
+        for (String suffix : List.of("metal_sword_array", "wind_blade", "earth_bastion", "water_mirror",
+                "wood_vine_bloom", "void_sword_fall", "blazing_yang", "xuanwu_breath", "wind_cloud",
+                "azure_lotus_heart", "immortal_ascension")) {
+            var book = view.require("items", "book_" + suffix);
+            assertThat(book.path("icon").asText()).isEqualTo("icon_book_" + suffix + ".png");
+            assertThat(book.path("learnsSkillCode").asText()).isIn("skill_" + suffix, "cult_" + suffix);
+            assertThat(loot).contains("book_" + suffix);
+        }
+        assertThat(loot).contains("equip_crimson_saber", "equip_earth_jade_pendant", "equip_iron_bagua_disc",
+                "equip_thunder_silk_armor", "equip_mountain_halberd", "equip_star_river_pendant",
+                "equip_lotus_whisk", "equip_xuanwu_armor", "equip_primordial_sword", "equip_creation_jade_disc");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "monster_stone_golem,mat_jade_marrow,.28,2",
+            "monster_spirit_deer,mat_jade_marrow,.40,2",
+            "monster_thunder_leopard,mat_frost_lotus,.36,2",
+            "monster_flame_wyrm,mat_phoenix_feather,.32,1",
+            "boss_ancient_flame_dragon,mat_phoenix_feather,.85,2",
+            "monster_celestial_puppet,mat_immortal_jade,.40,1",
+            "monster_void_phoenix,mat_immortal_jade,.65,2",
+            "boss_chaos_demon_lord,mat_immortal_jade,.90,3"
+    })
+    void newMaterialsDropAtTheDesignedRate(String source, String code, double chance, int maximum) {
+        boolean boss = source.startsWith("boss_");
+        var drops = registry.require(boss ? "bosses" : "monsters", source).at(boss ? "/rewards/drops" : "/drops");
+        assertThat(drops).filteredOn(drop -> code.equals(drop.path("itemCode").asText()))
+                .singleElement().satisfies(drop -> {
+                    assertThat(drop.path("chance").asDouble()).isEqualTo(chance);
+                    assertThat(drop.at("/quantityRange/0").asInt()).isOne();
+                    assertThat(drop.at("/quantityRange/1").asInt()).isEqualTo(maximum);
+                });
+    }
+
+    @Test
+    void permanentPillDefaultsAndLifetimeCapMatchTheProfile() {
+        var usage = registry.readView().initialElixirUsage();
+        assertThat(usage).hasSize(7).containsEntry("elixir_perm_yuanying", 0);
+        assertThat(usage.keySet().stream().mapToInt(code ->
+                registry.require("items", code).at("/useEffect/maxUseCount").asInt()).sum()).isEqualTo(63);
+        JsonNode effect = registry.require("items", "elixir_perm_yuanying").path("useEffect");
+        assertThat(effect.path("maxUseCount").asInt()).isEqualTo(8);
+        assertThat(effect.at("/stats/maxHp").asInt() * 8).isEqualTo(280);
+        assertThat(effect.at("/stats/atk").asInt() * 8).isEqualTo(48);
+        assertThat(effect.at("/stats/def").asInt() * 8).isEqualTo(40);
     }
 
     @Test
@@ -108,11 +177,12 @@ class GameDataRegistryTest {
     void onlyStarredHighRealmDropsAreBroadcast() {
         Map<String, Set<String>> expected = Map.of(
                 "monster_thunder_leopard", Set.of("equip_thunder_spear", "equip_frost_armor",
-                        "token_key_thunder_palace", "book_frost_prison"),
+                        "token_key_thunder_palace", "book_frost_prison", "equip_thunder_silk_armor"),
                 "monster_flame_wyrm", Set.of("equip_tribulation_jade", "equip_nine_nether_seal",
-                        "item_substitute_doll", "token_key_dragon_ruin", "book_fire_lotus"),
+                        "item_substitute_doll", "token_key_dragon_ruin", "book_fire_lotus", "equip_mountain_halberd"),
                 "monster_void_sword_spirit", Set.of("equip_chaos_lotus_lamp", "equip_nine_heavens_sword",
-                        "token_key_chaos_gate", "book_chaos_sutra", "book_star_aegis"));
+                        "token_key_chaos_gate", "book_chaos_sutra", "book_star_aegis",
+                        "equip_lotus_whisk", "book_azure_lotus_heart"));
         expected.forEach((monster, codes) -> {
             var announced = new java.util.ArrayList<String>();
             for (JsonNode drop : registry.require("monsters", monster).path("drops")) {

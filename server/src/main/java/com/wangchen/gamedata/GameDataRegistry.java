@@ -95,6 +95,14 @@ public class GameDataRegistry {
             return snapshot.tables().get(name).deepCopy();
         }
 
+        public Map<String, Integer> initialElixirUsage() {
+            Map<String, Integer> result = new LinkedHashMap<>();
+            for (JsonNode item : snapshot.tables().get("items"))
+                if ("PERMANENT_STAT".equals(item.at("/useEffect/type").asText()))
+                    result.put(item.path("code").asText(), 0);
+            return result;
+        }
+
         public Map<String, Object> bundle() {
             Map<String, Object> bundle = new LinkedHashMap<>();
             bundle.put("versionHash", snapshot.version());
@@ -245,12 +253,12 @@ public class GameDataRegistry {
             if ("THUNDER_WARD".equals(effect.path("type").asText())) ratio(effect, "value");
             if (item.path("usableInRaid").asBoolean()) {
                 check("ELIXIR".equals(item.path("category").asText()), "秘境丹药必须为丹药分类");
-                allowed(effect, "type", Set.of("RAID_REVIVE", "RAID_IMMORTAL_TEA"));
+                allowed(effect, "type", Set.of("RAID_REVIVE", "RAID_IMMORTAL_TEA", "HEAL", "RESTORE_MP", "SHIELD_BUFF", "BERSERK_BUFF"));
                 positiveInt(item, "combatUseLimit"); nonnegativeInt(item, "combatCooldown");
                 if ("RAID_REVIVE".equals(effect.path("type").asText())) {
                     check(!item.path("usableInBattle").asBoolean(), "还魂露限秘境使用");
                     ratio(effect, "reviveRatio"); ratio(effect, "maxHpRatio");
-                } else {
+                } else if ("RAID_IMMORTAL_TEA".equals(effect.path("type").asText())) {
                     ratio(effect, "maxHpRatio"); ratio(effect, "maxMpRatio"); ratio(effect, "attackBonus");
                     ratio(effect, "damageReduction"); positiveInt(effect, "durationRounds");
                 }
@@ -258,7 +266,7 @@ public class GameDataRegistry {
             if (item.path("usableInBattle").booleanValue()) {
                 positiveInt(item, "combatUseLimit");
                 nonnegativeInt(item, "combatCooldown");
-                battleEffect(effect, Set.of("HEAL", "RESTORE_MP", "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF", "RAID_IMMORTAL_TEA"));
+                battleEffect(effect, Set.of("HEAL", "RESTORE_MP", "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF", "RAID_IMMORTAL_TEA", "SHIELD_BUFF"));
             }
             if (effect.isObject() && Set.of("HEAL", "RESTORE_MP").contains(effect.path("type").asText())) {
                 nonnegativeInt(effect, "flatAmount");
@@ -406,7 +414,7 @@ public class GameDataRegistry {
         switch (type) {
             case "HEAL" -> ratio(effect, "maxHpRatio");
             case "RESTORE_MP" -> ratio(effect, "maxMpRatio");
-            case "SHIELD_AND_DAMAGE_REDUCTION" -> {
+            case "SHIELD_AND_DAMAGE_REDUCTION", "SHIELD_BUFF" -> {
                 ratio(effect, "shieldMaxHpRatio");
                 ratio(effect, "damageReduction");
                 positiveInt(effect, "durationRounds");
@@ -429,6 +437,20 @@ public class GameDataRegistry {
             default -> { /* DAMAGE uses the enclosing skill damageMultiplier. */ }
         }
         if (effect.has("flatAmount")) nonnegativeInt(effect, "flatAmount");
+        for (String field : List.of("defIgnoreRatio", "bonusCritChance", "spdBonusRatio",
+                "healMaxHpRatio", "restoreMpRatio", "rootRecoveryBonusRatio", "rootShieldBonusRatio")) {
+            if (effect.has(field)) ratio(effect, field);
+        }
+        if ("DAMAGE".equals(type)) {
+            if (effect.has("shieldMaxHpRatio")) ratio(effect, "shieldMaxHpRatio");
+            if (effect.has("damageReduction")) ratio(effect, "damageReduction");
+            if (effect.has("shieldMaxHpRatio") || effect.has("damageReduction") || effect.has("spdBonusRatio"))
+                positiveInt(effect, "durationRounds");
+            if (effect.has("healTarget")) {
+                allowed(effect, "healTarget", Set.of("LOWEST_HP_ALLY", "SELF"));
+                ratio(effect, "healMaxHpRatio");
+            }
+        }
         // HEAL_AND_SHIELD may omit durationRounds and use the engine default.
         if (effect.has("durationRounds")) positiveInt(effect, "durationRounds");
     }

@@ -88,6 +88,100 @@ class SecretRaidEngineTest {
         assertThatThrownBy(() -> engine.submit(s, 1, tea, 120)).isInstanceOf(BusinessException.class);
     }
 
+    @Test
+    void battleFuryElixirAppliesAttackAndCriticalBuffInRaid() throws Exception {
+        var s = start(2);
+        var p = s.member(1);
+        var fury = equip(p, "elixir_battle_fury", null);
+
+        engine.submit(s, 1, fury, 110);
+        engine.submit(s, 2, HIT, 115);
+
+        assertThat(p.buffs).singleElement().satisfies(buff -> {
+            assertThat(buff.attack).isEqualTo(.40);
+            assertThat(buff.crit).isEqualTo(.18);
+            assertThat(buff.until).isEqualTo(2);
+        });
+    }
+
+    @Test
+    void shieldProtectsOnlyTheUserAndExpiresAfterTwoRounds() throws Exception {
+        var s = start(2);
+        var p = s.member(1);
+        s.round = 3;
+        var shield = equip(p, "elixir_battle_shield", null);
+        engine.submit(s, 1, shield, 110);
+        engine.submit(s, 2, HIT, 115);
+        assertThat(p.buffs).singleElement().satisfies(b -> {
+            assertThat(b.shield).isEqualTo(220);
+            assertThat(b.reduction).isEqualTo(.15);
+            assertThat(b.until).isEqualTo(4);
+        });
+        assertThat(s.member(2).buffs).isEmpty();
+        assertThatThrownBy(() -> engine.submit(s, 1, shield, 120)).hasMessageContaining("冷却");
+        engine.timeout(s, s.roundDeadlineAt);
+        assertThat(p.buffs).isEmpty();
+        assertThat(p.hp).isEqualTo(p.maxHp);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"elixir_hp_large,2380,0", "elixir_hp_supreme,3900,0",
+            "elixir_mp_large,0,2120", "elixir_mp_supreme,0,3200"})
+    void highTierPotionsRestoreOnlyTheirConfiguredVital(String code, int hp, int mp) throws Exception {
+        var s = start(2);
+        s.round = 3;
+        var p = s.member(1);
+        p.maxMp = p.maxHp = 5000;
+        p.mp = p.hp = 100;
+        p.spiritRoot = "EARTH";
+        var potion = equip(p, code, null);
+        engine.submit(s, 1, potion, 110);
+        engine.submit(s, 2, HIT, 115);
+        assertThat(p.hp).isEqualTo(100 + hp);
+        assertThat(p.mp).isEqualTo(100 + mp);
+        assertThat(p.items.getFirst().quantity).isOne();
+        assertThat(p.items.getFirst().availableRound).isEqualTo(5);
+    }
+
+    @Test
+    void raidAttackAppliesDefensePenetrationAndWaterRestoresBothVitals() throws Exception {
+        var s = start(2);
+        s.round = 3;
+        var p = s.member(1);
+        p.spiritRoot = "METAL";
+        var ally = s.member(2);
+        ally.spiritRoot = "WATER";
+        ally.hp = 500;
+        engine.submit(s, 1, equip(p, "skill_metal_sword_array", null), 110);
+        engine.submit(s, 2, equip(ally, "skill_water_mirror", null), 115);
+        assertThat(p.damage).isEqualTo((int) Math.round(60 * 2.15 * 1.12 - s.boss.config.at("/baseStats/def").asDouble() * .4));
+        assertThat(ally.hp).isEqualTo(615);
+        assertThat(ally.mp).isEqualTo(85);
+    }
+
+    @Test
+    void woodVineBloomHealsLowestHealthLivingRaidMember() throws Exception {
+        var s = start(4);
+        s.round = 3;
+        s.member(4).hp = 0;
+        var p = s.member(1);
+        p.hp = 150;
+        p.spiritRoot = "WOOD";
+        s.member(2).hp = 700;
+        s.member(3).hp = 300;
+        var skill = equip(p, "skill_wood_vine_bloom", null);
+
+        engine.submit(s, 1, skill, 110);
+        engine.submit(s, 2, HIT, 115);
+        engine.submit(s, 3, HIT, 120);
+
+        assertThat(p.hp).isEqualTo(150);
+        assertThat(p.healing).isEqualTo(207);
+        assertThat(s.member(4).hp).isZero();
+        assertThat(s.member(2).hp).isEqualTo(700);
+        assertThat(s.member(3).hp).isEqualTo(507);
+    }
+
     @ParameterizedTest
     @CsvSource({"2,2400", "3,3360", "4,4320"})
     void scalesHealthAndFillsOnlyMissingOrdersAtDeadline(int size, int hp) throws Exception {
@@ -225,9 +319,9 @@ class SecretRaidEngineTest {
         assertThat(ally.spiritStones()).isEqualTo(120);
         assertThat(mvp.drops())
                 .extracting(Drop::itemCode)
-                .containsExactly("book_lotus_rain", "mat_thunder_wood");
+                .containsExactly("book_lotus_rain", "mat_thunder_wood", "book_metal_sword_array");
         assertThat(ally.drops())
                 .extracting(Drop::itemCode)
-                .containsExactly("equip_sword_sovereign_blade", "mat_thunder_wood");
+                .containsExactly("mat_thunder_wood");
     }
 }

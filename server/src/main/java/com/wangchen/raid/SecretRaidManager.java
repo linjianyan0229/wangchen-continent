@@ -5,6 +5,7 @@ import static com.wangchen.team.TeamRoster.check;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.*;
+import com.wangchen.chat.SystemMessageService;
 import com.wangchen.common.*;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.idle.StaminaSettings;
@@ -30,6 +31,7 @@ public class SecretRaidManager {
     private final StaminaSettings stamina;
     private final ObjectMapper mapper;
     private final SecretRaidEngine engine;
+    private final SystemMessageService messages;
 
     public SecretRaidManager(
             JdbcTemplate db,
@@ -40,7 +42,9 @@ public class SecretRaidManager {
             ItemGrantService grants,
             StaminaSettings stamina,
             ObjectMapper mapper,
-            SecretRaidEngine engine) {
+            SecretRaidEngine engine,
+            SystemMessageService messages) {
+        this.messages = messages;
         this.db = db;
         this.access = access;
         this.data = data;
@@ -298,6 +302,9 @@ VALUES (?,?,?,?,?,?,?,?,?::jsonb,?)
                 won ? s.scores.getFirst().daoName() : null,
                 json(Map.of("teamTitle", s.teamTitle, "ranking", s.scores, "rewards", s.rewards)),
                 Timestamp.from(now));
+        Set<String> announced = new HashSet<>();
+        for (var row : cfg.at("/rewards/drops"))
+            if (row.path("broadcast").asBoolean()) announced.add(row.path("itemCode").asText());
         for (var f : s.members) {
             access.lockPlayer(f.playerId);
             var reward = s.rewards.getOrDefault(f.playerId, new Reward(0, 0, List.of()));
@@ -317,13 +324,14 @@ UPDATE players SET flags=flags-'activeRaidId',hp=?,mp=?,exp=exp+?,spirit_stones=
                             == 1,
                     "战局状态不符");
             if (!won) continue;
-            for (var drop : reward.drops())
-                grants.grant(
-                        f.playerId,
-                        drop.itemCode(),
-                        drop.quantity(),
-                        now,
-                        s.loot.get(drop.itemCode()));
+            for (var drop : reward.drops()) {
+                var item = s.loot.get(drop.itemCode());
+                grants.grant(f.playerId, drop.itemCode(), drop.quantity(), now, item);
+                if (announced.contains(drop.itemCode())) {
+                    messages.announce(f.daoName + "击败【" + cfg.path("name").asText()
+                            + "】，获得稀有掉落【" + item.path("name").asText() + "】×" + drop.quantity() + "！");
+                }
+            }
             db.update(
                     """
 INSERT INTO player_region_progress(player_id,region_code,secret_unlocked,unlocked_at) VALUES (?,?,true,?)

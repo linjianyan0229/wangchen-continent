@@ -19,7 +19,11 @@ const ready = computed(() => !highest.value && (store.player?.spiritStones ?? 0)
   && (store.player?.exp ?? 0) >= (store.realm?.expRequired ?? Infinity))
 const pillCode = ref('elixir_breakthrough'), useWard = ref(false)
 const selectedPill = computed(() => preview.value?.pillOptions.find(p => p.code === pillCode.value))
-const ward = computed(() => store.player?.items.find(i => i.itemCode === 'elixir_thunder_ward' && i.status === 'BAG'))
+const wardCode = ref('')
+const wards = computed(() => (data.bundle?.items ?? [])
+  .filter(i => i.usableInTribulation && i.useEffect?.type === 'THUNDER_WARD' && (i.requiredRealmOrder ?? 1) <= (store.player?.realmOrder ?? 0))
+  .map(config => ({ config, item: store.player?.items.find(i => i.itemCode === config.code && i.status === 'BAG' && i.quantity > 0) })))
+const ward = computed(() => wards.value.find(w => w.config.code === wardCode.value) ?? wards.value.find(w => w.item) ?? wards.value[0])
 type Pill = BreakthroughPreview['pillOptions'][number]
 function eligible(pill: Pill) { return pill.bonus > 0 && pill.requiredRealmOrder <= (preview.value?.currentRealm.order ?? 0) }
 const pillIcon = computed(() => data.bundle?.items.find(i => i.code === pillCode.value)?.icon ?? 'icon_elixir_breakthrough.png')
@@ -50,14 +54,14 @@ async function loadPreview() {
   pillCount.value = Math.min(pillCount.value, maxPills.value)
 }
 async function show() {
-  open.value = true; outcome.value = null; preview.value = null; pillCount.value = 0; pillCode.value = 'elixir_breakthrough'; useWard.value = false
+  open.value = true; outcome.value = null; preview.value = null; pillCount.value = 0; pillCode.value = 'elixir_breakthrough'; useWard.value = false; wardCode.value = ''
   await run(async () => { await loadPreview(); await store.refresh() })
 }
 async function submit() {
   if (store.player?.activeTribulation || !preview.value?.ready || !preview.value.nextRealm || !Number.isInteger(pillCount.value) || pillCount.value < 0 || pillCount.value > maxPills.value || outcome.value?.success) return
   await run(async () => {
     if (preview.value?.requiresTribulation) {
-      const result = await api<TribulationResult>('/v1/player/tribulation/start', { pillCount: pillCount.value, pillCode: pillCode.value, ...(useWard.value && ward.value ? { wardPillItemId: ward.value.id } : {}) })
+      const result = await api<TribulationResult>('/v1/player/tribulation/start', { pillCount: pillCount.value, pillCode: pillCode.value, ...(useWard.value && ward.value?.item ? { wardPillItemId: ward.value.item.id } : {}) })
       if (result.message) journal.log(result.message)
       await store.refresh()
       if (result.active) open.value = false
@@ -140,10 +144,14 @@ onBeforeUnmount(() => { clearTimeout(flashTimer); clearTimeout(ascendTimer) })
         <p v-if="preview.requiresTribulation && pillCode === 'elixir_dujie'" class="detail-muted">服用九转渡劫金丹后，开场获得最大气血 20% 的护盾，多颗不叠加护盾。</p>
         <template v-if="preview.requiresTribulation">
           <p class="error-text">{{ preview.currentRealm.order === 4 ? '叩关成功后进入三道青雷劫，重伤会损伤道基。' : '叩关成功后立即进入天劫！无替劫灵偶时，致命雷击将永久删号；可主动散功保命。' }}</p>
-          <label class="ward-option">
-            <input v-model="useWard" type="checkbox" :disabled="!ward || busy" />
-            <span>服用护心避雷丹（持有 {{ ward?.quantity ?? 0 }}）· 全场雷伤 −25%</span>
+          <label v-if="ward" class="ward-option">
+            <input v-model="useWard" type="checkbox" :disabled="!ward.item || busy" />
+            <span>服用{{ ward.config.name }}（持有 {{ ward.item?.quantity ?? 0 }}）· 全场雷伤 −{{ percent(ward.config.useEffect?.value ?? 0) }}</span>
           </label>
+          <select v-if="wards.length > 1" aria-label="选择避雷丹" :value="ward?.config.code" :disabled="busy"
+            @change="wardCode = ($event.target as HTMLSelectElement).value">
+            <option v-for="w in wards" :key="w.config.code" :value="w.config.code" :disabled="!w.item">{{ w.config.name }} ×{{ w.item?.quantity ?? 0 }}</option>
+          </select>
         </template>
         <p class="breakthrough-rate">本次成功率 <strong>{{ percent(rate) }}</strong><span>加成上限 {{ percent(preview.currentRealm.pillBonusCap ?? 1) }} · 总上限 {{ preview.currentRealm.order <= 3 ? '100%' : '95%' }}</span></p>
         <div v-if="preview.stats && store.player" class="table-scroll"><table class="stat-table"><caption>突破后的属性预览（含装备与主修）</caption><thead><tr><th>属性</th><th>当前</th><th>突破后</th><th>变化</th></tr></thead><tbody><tr v-for="stat in statLabels" :key="stat.key"><th>{{ stat.label }}</th><td>{{ store.player[stat.key] }}</td><td>{{ preview.stats[stat.key] }}</td><td :class="{ 'stat-gain': preview.stats[stat.key] > store.player[stat.key], 'stat-loss': preview.stats[stat.key] < store.player[stat.key] }">{{ signed(preview.stats[stat.key] - store.player[stat.key]) }}</td></tr></tbody></table></div>

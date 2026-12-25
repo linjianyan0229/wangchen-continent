@@ -1765,5 +1765,269 @@
       }
     ],
     "requiredStoryFlag": "story_sword_3"
+  },
+  {
+    "code": "mist_bamboo_jade_marrow",
+    "name": "竹根青髓",
+    "regionCode": "mist_bamboo",
+    "type": "GATHER",
+    "weight": 10,
+    "minRealmOrder": 3,
+    "text": "灵泉沿古竹根渗入石隙，凝成一汪温润青玉髓。",
+    "rewards": {
+      "exp": 60,
+      "spiritStones": 9,
+      "items": [
+        {
+          "itemCode": "mat_jade_marrow",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "mist_bamboo_xuanwu_scroll",
+    "name": "龟息遗篇",
+    "regionCode": "mist_bamboo",
+    "type": "GATHER",
+    "weight": 2,
+    "minRealmOrder": 3,
+    "text": "竹林石龟背上留有一卷吐纳法门。",
+    "rewards": {
+      "exp": 60,
+      "spiritStones": 9,
+      "items": [
+        {
+          "itemCode": "book_xuanwu_breath",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "crimson_jade_marrow",
+    "name": "赤岭玉髓",
+    "regionCode": "crimson_ridge",
+    "type": "GATHER",
+    "weight": 8,
+    "minRealmOrder": 5,
+    "text": "赤岭岩层裂开，地火旁凝结着青玉石髓。",
+    "rewards": {
+      "exp": 100,
+      "spiritStones": 15,
+      "items": [
+        {
+          "itemCode": "mat_jade_marrow",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "crimson_frost_lotus",
+    "name": "火窟寒莲",
+    "regionCode": "crimson_ridge",
+    "type": "GATHER",
+    "weight": 6,
+    "minRealmOrder": 5,
+    "text": "地火洞窟深处生着一株寒潭冰莲，水汽凝霜。",
+    "rewards": {
+      "exp": 100,
+      "spiritStones": 15,
+      "items": [
+        {
+          "itemCode": "mat_frost_lotus",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "crimson_armory_relics",
+    "name": "断岳遗宝",
+    "regionCode": "crimson_ridge",
+    "type": "CHOICE",
+    "weight": 2,
+    "minRealmOrder": 5,
+    "text": "地火翻涌，兵冢中只来得及取走一件法器。",
+    "choices": [
+      {
+        "code": "saber",
+        "text": "拔出赤炎断岳刀",
+        "rewards": {
+          "exp": 100,
+          "spiritStones": 15,
+          "items": [
+            {
+              "itemCode": "equip_crimson_saber",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "jade",
+        "text": "拾起地火玉珏",
+        "rewards": {
+          "exp": 100,
+          "spiritStones": 15,
+          "items": [
+            {
+              "itemCode": "equip_earth_jade_pendant",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "disc",
+        "text": "收下玄铁八卦盘",
+        "rewards": {
+          "exp": 100,
+          "spiritStones": 15,
+          "items": [
+            {
+              "itemCode": "equip_iron_bagua_disc",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "code": "crimson_scrolls",
+    "name": "崖刻双诀",
+    "regionCode": "crimson_ridge",
+    "type": "CHOICE",
+    "weight": 2,
+    "minRealmOrder": 5,
+    "text": "崖壁剑痕在夕阳中显出两篇功诀。天色将暗，只够拓下一篇。",
+    "choices": [
+      {
+        "code": "wind",
+        "text": "拓印疾风断空刃",
+        "rewards": {
+          "exp": 100,
+          "spiritStones": 15,
+          "items": [
+            {
+              "itemCode": "book_wind_blade",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "yang",
+        "text": "拓印赤阳炼气诀",
+        "rewards": {
+          "exp": 100,
+          "spiritStones": 15,
+          "items": [
+            {
+              "itemCode": "book_blazing_yang",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "code": "abyss_frost_lotus",
+    "name": "雷渊冰莲",
+    "regionCode": "thunder_abyss",
+    "type": "GATHER",
+    "weight": 7,
+    "minRealmOrder": 7,
+    "text": "雷池边的寒泉结成蓝冰，莲蕊仍含灵光。",
+    "rewards": {
+      "exp": 140,
+      "spiritStones": 21,
+      "items": [
+        {
+          "itemCode": "mat_frost_lotus",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "abyss_wind_cloud_scroll",
+    "name": "御虚星简",
+    "regionCode": "thunder_abyss",
+    "type": "GATHER",
+    "weight": 2,
+    "minRealmOrder": 8,
+    "text": "雷云石台刻着御虚行气法，笔意如风。",
+    "rewards": {
+      "exp": 160,
+      "spiritStones": 24,
+      "items": [
+        {
+          "itemCode": "book_wind_cloud",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "star_sea_phoenix_feather",
+    "name": "星海凰羽",
+    "regionCode": "void_star_sea",
+    "type": "GATHER",
+    "weight": 8,
+    "minRealmOrder": 10,
+    "text": "星潮退去，赤金灵羽落在潮痕之间。",
+    "rewards": {
+      "exp": 200,
+      "spiritStones": 30,
+      "items": [
+        {
+          "itemCode": "mat_phoenix_feather",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "star_sea_pendant",
+    "name": "星河遗坠",
+    "regionCode": "void_star_sea",
+    "type": "GATHER",
+    "weight": 2,
+    "minRealmOrder": 10,
+    "text": "沉星古观的藻井映着万千星斗。你从阵眼中取下一枚星河聚灵坠。",
+    "rewards": {
+      "exp": 200,
+      "spiritStones": 30,
+      "items": [
+        {
+          "itemCode": "equip_star_river_pendant",
+          "quantity": 1,
+          "broadcast": true
+        }
+      ]
+    }
+  },
+  {
+    "code": "nine_heavens_immortal_jade",
+    "name": "九霄仙玉脉",
+    "regionCode": "nine_heavens_ruin",
+    "type": "GATHER",
+    "weight": 8,
+    "minRealmOrder": 13,
+    "text": "仙墟天门下的玉脉涌出清气，仙玉晶莹无瑕。",
+    "rewards": {
+      "exp": 260,
+      "spiritStones": 39,
+      "items": [
+        {
+          "itemCode": "mat_immortal_jade",
+          "quantity": 1
+        }
+      ]
+    }
   }
 ]

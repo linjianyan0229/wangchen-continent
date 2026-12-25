@@ -81,12 +81,16 @@ export function normalizeBattle(input: unknown, battleId: string, previous?: Bat
       const event = record(value)
       const attack = event.actor !== event.target && (event.kind === 'ATTACK' || event.kind === 'CAST_SKILL')
       const dodged = attack && event.dodged === true
+      const selfEffect = event.effectTarget === event.actor && attack
+      const applyEffect = !dodged || selfEffect
       return { seq: number(event.seq), actor: event.actor, target: event.target, kind: event.kind,
+        ...(selfEffect ? { effectTarget: event.actor } : {}),
+        ...(applyEffect && typeof event.shieldAfter === 'number' ? { shieldAfter: Math.max(0, event.shieldAfter) } : {}),
         actionCode: text(event.actionCode), actionName: text(event.actionName),
         dodged, crit: attack && !dodged && event.crit === true,
         damage: dodged ? 0 : Math.max(0, number(event.damage)), shieldAbsorbed: dodged ? 0 : Math.max(0, number(event.shieldAbsorbed)),
-        shieldBroken: !dodged && event.shieldBroken === true, healHp: dodged ? 0 : Math.max(0, number(event.healHp)),
-        restoreMp: dodged ? 0 : Math.max(0, number(event.restoreMp)), buffCode: !dodged && typeof event.buffCode === 'string' ? event.buffCode : null,
+        shieldBroken: !dodged && event.shieldBroken === true, healHp: !applyEffect ? 0 : Math.max(0, number(event.healHp)),
+        restoreMp: !applyEffect ? 0 : Math.max(0, number(event.restoreMp)), buffCode: applyEffect && typeof event.buffCode === 'string' ? event.buffCode : null,
         fleeSuccess: event.fleeSuccess === true, killed: !dodged && event.killed === true }
     }).filter(event => event.seq > 0 && ['player', 'enemy'].includes(String(event.actor))
       && ['player', 'enemy'].includes(String(event.target)) && ['ATTACK', 'CAST_SKILL', 'USE_ITEM', 'FLEE'].includes(String(event.kind)))

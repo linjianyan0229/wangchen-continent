@@ -99,7 +99,8 @@ public final class BattleEngine {
                         multiplier *= 1.10;
                     if (effect.path("element").asText().equals(player.path("spiritRoot").asText()))
                         multiplier *= effect.path("rootDamageMultiplier").asDouble(1.0);
-                    hit(state, player, enemy, multiplier, "CAST_SKILL", code, name, effect);
+                    ObjectNode result = hit(state, player, enemy, multiplier, "CAST_SKILL", code, name, effect);
+                    applyDamageSkillEffects(state, player, effect, rankPercent, result);
                 } else apply(state, player, effect, rankPercent, "CAST_SKILL", code, name);
             }
             case "USE_ITEM" -> {
@@ -164,9 +165,11 @@ public final class BattleEngine {
                 event.put("restoreMp", target.path("mp").asInt() - previous);
                 log(state, "服用【" + name + "】，恢复灵力 +" + (target.path("mp").asInt() - previous));
             }
-            case "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF", "SHIELD_AND_DAMAGE_REDUCTION" -> {
+            case "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF", "SHIELD_AND_DAMAGE_REDUCTION", "SHIELD_BUFF" -> {
                 event.put("buffCode", code);
-                buff(state, target, effect, rankPercent, code, name); log(state, target.path("name").asText() + "获得【" + name + "】加持。");
+                buff(state, target, effect, rankPercent, code, name);
+                event.put("shieldAfter", target.path("shield").asInt());
+                log(state, target.path("name").asText() + "获得【" + name + "】加持。");
             }
             default -> throw new IllegalStateException("未支持的战斗效果 " + type);
         }
@@ -182,28 +185,53 @@ public final class BattleEngine {
         buff.put("attackBonus", effect.has("attackBonus") ? effect.path("attackBonus").asDouble()
                 : "ATTACK_BUFF".equals(effect.path("type").asText()) ? effect.path("value").asDouble() : 0);
         buff.put("spdBonusRatio", effect.path("spdBonusRatio").asDouble());
-        buff.put("critBonus", effect.path("critBonus").asDouble());
+        buff.put("critBonus", effect.path("critBonus").asDouble(effect.path("bonusCritChance").asDouble()));
         buff.put("attackReduction", effect.path("attackReduction").asDouble());
-        int shielding = "ICE".equals(target.path("spiritRoot").asText()) ? 112 : 100;
+        int shielding = DamageSkillEffects.shieldPercent(effect, target.path("spiritRoot").asText());
         buff.put("shield", scaled(target.path("maxHp").asDouble() * effect.path("shieldMaxHpRatio").asDouble(),
                 rankPercent, shielding));
         refreshShield(target);
+    }
+
+    private static void applyDamageSkillEffects(ObjectNode state, ObjectNode player, JsonNode effect,
+                                                int rankPercent, ObjectNode result) {
+        boolean grantsBuff = DamageSkillEffects.grantsBuff(effect);
+        if (!grantsBuff && !effect.has("healMaxHpRatio") && !effect.has("restoreMpRatio")) return;
+
+        // Preserve a single replay event. A dodge avoids the hit, not the caster's own effects.
+        result.put("effectTarget", "player");
+        String code = result.path("actionCode").asText(), name = result.path("actionName").asText();
+        if (grantsBuff) {
+            buff(state, player, effect, rankPercent, code, name);
+            result.put("buffCode", code).put("shieldAfter", player.path("shield").asInt());
+            log(state, player.path("name").asText() + "获得【" + name + "】加持。");
+        }
+        String root = player.path("spiritRoot").asText();
+        int hp = Math.min(player.path("maxHp").asInt() - player.path("hp").asInt(),
+                DamageSkillEffects.recovery(effect, root, "healMaxHpRatio", player.path("maxHp").asInt(), rankPercent));
+        int mp = Math.min(player.path("maxMp").asInt() - player.path("mp").asInt(),
+                DamageSkillEffects.recovery(effect, root, "restoreMpRatio", player.path("maxMp").asInt(), rankPercent));
+        if (hp > 0 || mp > 0) {
+            player.put("hp", player.path("hp").asInt() + hp).put("mp", player.path("mp").asInt() + mp);
+            result.put("healHp", hp).put("restoreMp", mp);
+            log(state, "【" + name + "】" + (hp > 0 ? "恢复气血 +" + hp : "") + (mp > 0 ? " 恢复灵力 +" + mp : ""));
+        }
     }
 
     private void hit(ObjectNode state, ObjectNode actor, ObjectNode target, double multiplier, String kind, String code, String name) {
         hit(state, actor, target, multiplier, kind, code, name, null);
     }
 
-    private void hit(ObjectNode state, ObjectNode actor, ObjectNode target, double multiplier, String kind, String code,
+    private ObjectNode hit(ObjectNode state, ObjectNode actor, ObjectNode target, double multiplier, String kind, String code,
                      String name, JsonNode effect) {
         ObjectNode event = event(state, actor, target, kind, code, name);
         int attackerSpd = effectiveSpd(actor), defenderSpd = effectiveSpd(target);
         if (roll.random() < BattleRoll.dodgeChance(attackerSpd, defenderSpd)) {
             event.put("dodged", true);
             log(state, target.path("name").asText() + "闪避了【" + name + "】。");
-            return;
+            return event;
         }
-        double bonusCrit = effect == null ? 0 : effect.path("bonusCritChance").asDouble();
+        double bonusCrit = DamageSkillEffects.instantCrit(effect);
         for (JsonNode buff : actor.withArray("buffs")) bonusCrit += buff.path("critBonus").asDouble();
         boolean crit = roll.random() < Math.clamp(BattleRoll.critChance(attackerSpd, defenderSpd) + bonusCrit, 0, .45);
         double critMultiplier = "FIRE".equals(actor.path("spiritRoot").asText()) ? 1.6 : 1.5;
@@ -215,8 +243,9 @@ public final class BattleEngine {
         attack *= 1 - Math.clamp(attackReduction, 0, .9);
         for (JsonNode buff : target.withArray("buffs")) reduction = Math.max(reduction, buff.path("damageReduction").asDouble());
         if ("leopard_thunder_pounce".equals(code)) reduction = 1 - (1 - reduction) * (1 - target.path("thunderReduction").asDouble());
+        double defense = DamageSkillEffects.effectiveDefense(target.path("def").asDouble(), effect);
         long value = Math.max(1, Math.round((actor.path("atk").asDouble() * multiplier * attack
-                - target.path("def").asDouble() * .5) * (.92 + roll.random() * .16) * (1 - reduction) * (crit ? critMultiplier : 1)));
+                - defense * .5) * (.92 + roll.random() * .16) * (1 - reduction) * (crit ? critMultiplier : 1)));
         int damage = (int) Math.min(Integer.MAX_VALUE, value), absorbed = 0;
         for (JsonNode row : target.withArray("buffs")) {
             ObjectNode buff = (ObjectNode) row;
@@ -236,6 +265,7 @@ public final class BattleEngine {
         }
         log(state, actor.path("name").asText() + "使出【" + name + "】，" + (crit ? "会心一击！" : "") + target.path("name").asText()
                 + "气血 -" + damage + (absorbed > 0 ? "（护盾吸收 " + absorbed + "）" : ""));
+        return event;
     }
 
     /** One event per executed action, in execution order; sides are independent of unit IDs and names. */

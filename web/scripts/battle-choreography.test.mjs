@@ -18,7 +18,10 @@ assert.equal(normalizeBattle({ ...after, revision: 3, lastTurnEvents: undefined 
 assert.equal(normalizeBattle({ battleId: 'test', revision: 3, status: 'ACTIVE' }, 'test', after).lastTurnEvents, undefined)
 assert.deepEqual(turnEvents({ ...after, lastTurnEvents: [] }, before), [])
 assert.equal(choreography(event).shake, 'heavy')
-assert.equal(Object.keys(actionVfx).length, 36)
+assert.equal(Object.keys(actionVfx).length, 48)
+for (const code of ['skill_metal_sword_array', 'skill_wind_blade', 'skill_earth_bastion', 'skill_water_mirror', 'skill_wood_vine_bloom', 'skill_void_sword_fall', 'elixir_battle_shield', 'elixir_battle_fury']) {
+  assert.ok(actionVfx[code], `${code} must have a choreography mapping`)
+}
 assert.equal(actionVfx.elixir_raid_immortal_tea.move, 'self')
 assert.equal(actionVfx.skill_lotus_rain.release, 'vfx_lotus_rain_team')
 assert.equal(actionVfx.skill_xuanwu_array.release, 'vfx_xuanwu_array_team')
@@ -43,6 +46,13 @@ const shown = { player: { ...before.player, hp: 10 }, enemy: { ...before.enemy, 
 const hit = applyImpact(shown, event, { ...after, skills: [{ code: 'skill_thunder', mpCost: 30 }] })
 assert.equal(hit.enemy.hp, 70); assert.equal(hit.enemy.shield, 0); assert.equal(hit.player.mp, 70)
 assert.equal(shown.enemy.hp, 100, 'presentation never mutates previous authoritative units')
+const hybrid = normalizeBattle({ ...before, lastTurnEvents: [{ ...event, actionCode: 'skill_water_mirror', effectTarget: 'player', healHp: 12, restoreMp: 16 }] }, 'test').lastTurnEvents[0]
+const tide = applyImpact(shown, hybrid, { ...after, skills: [{ code: 'skill_water_mirror', mpCost: 32 }] })
+assert.equal(tide.player.hp, 22); assert.equal(tide.player.mp, 84); assert.equal(tide.enemy.hp, 70)
+assert.deepEqual(impactCues(hybrid).slice(-2).map(c => c.side), ['player', 'player'])
+const bastion = normalizeBattle({ ...before, lastTurnEvents: [{ ...event, dodged: true, effectTarget: 'player', buffCode: 'skill_earth_bastion', shieldAfter: 18 }] }, 'test').lastTurnEvents[0]
+assert.equal(applyImpact(shown, bastion, after).player.shield, 18)
+assert.equal(applyImpact(shown, bastion, after).enemy.shield, 10)
 const oldEvent = { ...event, crit: undefined, dodged: undefined }
 assert.deepEqual(normalizeBattle({ ...before, lastTurnEvents: [oldEvent] }, 'test').lastTurnEvents, [event])
 const dodge = normalizeBattle({ ...before, lastTurnEvents: [{ ...event, dodged: true, crit: true, killed: true }] }, 'test').lastTurnEvents[0]
@@ -74,4 +84,4 @@ const flee = turnEvents({ ...before, lastTurnEvents: undefined, recentLogs: [...
 assert.equal(flee[0].fleeSuccess, true)
 assert.equal(hitStopMs, 65)
 assert.deepEqual(phaseDurations, { CAST: 200, RELEASE: 240, IMPACT: 220, FINISH: 160 })
-console.log('PASS choreography: 36 action mappings, VFX inventory, event ownership, ordered legacy fallback, rolling logs, impact HP/MP/shields, immutability, flee and timing')
+console.log('PASS choreography: 48 action mappings, VFX inventory, event ownership, ordered legacy fallback, rolling logs, impact HP/MP/shields, immutability, flee and timing')

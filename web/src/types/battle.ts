@@ -58,6 +58,8 @@ export interface BattleTurnEvent {
   seq: number
   actor: BattleSide
   target: BattleSide
+  effectTarget?: BattleSide
+  shieldAfter?: number
   kind: BattleActionType
   actionCode: string
   actionName: string

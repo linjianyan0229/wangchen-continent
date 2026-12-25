@@ -169,7 +169,8 @@ class ItemServiceIT {
         int expectedMaximum = data.require("realms", "LIANQI_2").path("baseStats").path("maxHp").asInt() + 18;
         assertThat(player()).containsEntry("max_hp", expectedMaximum).containsEntry("hp", 28);
         assertThat(result).containsEntry("elixirUsage", Map.of("elixir_perm_hp", 1, "elixir_perm_mp", 0,
-                "elixir_perm_atk", 0, "elixir_perm_def", 0, "elixir_perm_spd", 0, "elixir_chaos_all_stat", 0));
+                "elixir_perm_atk", 0, "elixir_perm_def", 0, "elixir_perm_spd", 0,
+                "elixir_perm_yuanying", 0, "elixir_chaos_all_stat", 0));
     }
 
     @Test
@@ -183,6 +184,42 @@ class ItemServiceIT {
         assertThatThrownBy(() -> asUser(() -> service.use(pills))).isInstanceOf(BusinessException.class);
         assertThat(row(pills).get("quantity")).isEqualTo(1);
         assertThat(player()).containsEntry("hp", 410).containsEntry("mp", 305);
+    }
+
+    @Test
+    void yuanyingPillAddsConfiguredStatsEightTimesAndRejectsTheNinth() {
+        jdbc.update("UPDATE players SET realm_code='JINDAN_3', realm_order=9 WHERE id=?", playerId);
+        long pills = item("elixir_perm_yuanying", 9);
+        JsonNode base = data.require("realms", "JINDAN_3").path("baseStats");
+
+        for (int i = 0; i < 8; i++) {
+            assertThat(asUser(() -> service.use(pills))).containsEntry("statChanges",
+                    Map.of("maxHp", 35, "atk", 6, "def", 5));
+        }
+
+        assertThat(player()).containsEntry("max_hp", base.path("maxHp").asInt() + 280)
+                .containsEntry("atk", base.path("atk").asInt() + 48).containsEntry("def", base.path("def").asInt() + 40);
+        assertThat(jdbc.queryForObject("SELECT used_count FROM player_elixir_usage WHERE player_id=? AND item_code=?",
+                Integer.class, playerId, "elixir_perm_yuanying")).isEqualTo(8);
+        assertThatThrownBy(() -> asUser(() -> service.use(pills))).isInstanceOf(BusinessException.class)
+                .hasMessageContaining("终生服用上限");
+    }
+
+    @Test
+    void allElevenV050BooksUnlockTheirDistinctSkills() {
+        jdbc.update("UPDATE players SET realm_code='DUJIE_1', realm_order=15 WHERE id=?", playerId);
+        List<String> books = List.of("book_metal_sword_array", "book_wind_blade", "book_earth_bastion",
+                "book_water_mirror", "book_wood_vine_bloom", "book_void_sword_fall",
+                "book_blazing_yang", "book_xuanwu_breath", "book_wind_cloud",
+                "book_azure_lotus_heart", "book_immortal_ascension");
+
+        for (String code : books) asUser(() -> service.use(item(code, 1)));
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM player_skills WHERE player_id=?", Integer.class, playerId))
+                .isEqualTo(books.size());
+        assertThat(books).allSatisfy(code -> assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM player_skills WHERE player_id=? AND skill_code=?", Integer.class, playerId,
+                data.require("items", code).path("learnsSkillCode").asText())).isEqualTo(1));
     }
 
     @Test

@@ -197,6 +197,38 @@
           1,
           1
         ]
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "chance": 0.28,
+        "quantityRange": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemCode": "equip_crimson_saber",
+        "chance": 0.018,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "book_earth_bastion",
+        "chance": 0.05,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "book_blazing_yang",
+        "chance": 0.05,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -322,6 +354,46 @@
           1,
           2
         ]
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "chance": 0.4,
+        "quantityRange": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemCode": "equip_crimson_saber",
+        "chance": 0.012,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_earth_jade_pendant",
+        "chance": 0.025,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "book_metal_sword_array",
+        "chance": 0.1,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "book_wind_blade",
+        "chance": 0.08,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -419,6 +491,31 @@
           1
         ],
         "broadcast": true
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "chance": 0.36,
+        "quantityRange": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemCode": "equip_thunder_silk_armor",
+        "chance": 0.02,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_water_mirror",
+        "chance": 0.08,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -534,6 +631,31 @@
           1
         ],
         "broadcast": true
+      },
+      {
+        "itemCode": "mat_phoenix_feather",
+        "chance": 0.32,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_mountain_halberd",
+        "chance": 0.018,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_wood_vine_bloom",
+        "chance": 0.06,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -650,6 +772,24 @@
           1
         ],
         "broadcast": true
+      },
+      {
+        "itemCode": "equip_lotus_whisk",
+        "chance": 0.02,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_azure_lotus_heart",
+        "chance": 0.04,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
       }
     ]
   },
@@ -739,6 +879,23 @@
           1
         ],
         "broadcast": true
+      },
+      {
+        "itemCode": "mat_immortal_jade",
+        "chance": 0.4,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "equip_xuanwu_armor",
+        "chance": 0.018,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
       }
     ]
   },
@@ -823,6 +980,50 @@
       {
         "itemCode": "book_nine_heavens",
         "chance": 0.04,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "mat_immortal_jade",
+        "chance": 0.65,
+        "quantityRange": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemCode": "equip_primordial_sword",
+        "chance": 0.012,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "equip_creation_jade_disc",
+        "chance": 0.002,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_void_sword_fall",
+        "chance": 0.04,
+        "quantityRange": [
+          1,
+          1
+        ],
+        "broadcast": true
+      },
+      {
+        "itemCode": "book_immortal_ascension",
+        "chance": 0.03,
         "quantityRange": [
           1,
           1

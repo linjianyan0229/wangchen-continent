@@ -639,6 +639,91 @@ class BattleEngineTest {
     }
 
     @Test
+    void metalSwordArrayIgnoresConfiguredDefenseRatio() {
+        enemy().put("def", 100);
+        equipSkill("skill_metal_sword_array");
+
+        step(cast("skill_metal_sword_array"));
+
+        assertThat(event(0).path("damage").asInt()).isEqualTo(46);
+    }
+
+    @Test
+    void damageSkillsApplyTheirConfiguredShieldAndRecoveryEffects() {
+        enemy().put("atk", 0);
+        player().put("spiritRoot", "EARTH");
+        player().put("hp", 100).put("mp", 100);
+        equipSkill("skill_earth_bastion");
+        step(cast("skill_earth_bastion"));
+        assertThat(events()).hasSize(2);
+        assertThat(event(0).path("effectTarget").asText()).isEqualTo("player");
+        assertThat(event(0).path("shieldAfter").asInt()).isEqualTo(36);
+        assertThat(player().path("shield").asInt()).isEqualTo(35);
+        assertThat(player().at("/buffs/0/damageReduction").asDouble()).isEqualTo(.2);
+
+        state.withArray("skills").removeAll();
+        player().put("spiritRoot", "WATER");
+        equipSkill("skill_water_mirror");
+        step(cast("skill_water_mirror"));
+        assertThat(event(0).path("healHp").asInt()).isEqualTo(23);
+        assertThat(event(0).path("restoreMp").asInt()).isEqualTo(34);
+    }
+
+    @Test
+    void windBuffStartsAfterCastAndVoidCritIsInstant() {
+        player().put("spiritRoot", "WIND");
+        when(roll.random()).thenReturn(.15);
+        equipSkill("skill_wind_blade");
+        step(cast("skill_wind_blade"));
+        assertThat(event(0).path("crit").asBoolean()).isFalse();
+        assertThat(BattleEngine.effectiveSpd(player())).isEqualTo(24);
+        assertThat(player().at("/buffs/0/critBonus").asDouble()).isEqualTo(.08);
+        step(action("ATTACK"));
+        assertThat(event(0).path("crit").asBoolean()).isTrue();
+        assertThat(player().path("buffs")).isEmpty();
+        equipSkill("skill_void_sword_fall");
+        step(cast("skill_void_sword_fall"));
+        assertThat(event(0).path("crit").asBoolean()).isTrue();
+        assertThat(player().path("buffs")).isEmpty();
+    }
+
+    @Test
+    void woodBloomHealsCasterEvenWhenTheHitIsDodged() {
+        player().put("spiritRoot", "WOOD").put("hp", 100);
+        equipSkill("skill_wood_vine_bloom");
+        when(roll.random()).thenReturn(0.0);
+        step(cast("skill_wood_vine_bloom"));
+        assertThat(event(0).path("dodged").asBoolean()).isTrue();
+        assertThat(event(0).path("healHp").asInt()).isEqualTo(41);
+        assertThat(player().path("hp").asInt()).isEqualTo(141);
+    }
+
+    @Test
+    void battleFuryIncreasesAttackAndCritForTheNextHitOnly() {
+        addItem("elixir_battle_fury", 1, 2);
+        step(use(1));
+        assertThat(player().at("/buffs/0/attackBonus").asDouble()).isEqualTo(.40);
+        assertThat(player().at("/buffs/0/critBonus").asDouble()).isEqualTo(.18);
+        when(roll.random()).thenReturn(.5, .25, .5);
+        step(action("ATTACK"));
+        assertThat(event(0).path("damage").asInt()).isEqualTo(77);
+        assertThat(player().path("buffs")).isEmpty();
+    }
+
+    @Test
+    void battleShieldElixirWorksAtFullVitalsAndAppliesItsConfiguredDuration() {
+        enemy().put("atk", 0);
+        addItem("elixir_battle_shield", 1, 1);
+
+        step(use(1));
+
+        assertThat(event(0).path("shieldAfter").asInt()).isEqualTo(44);
+        assertThat(player().path("shield").asInt()).isEqualTo(43);
+        assertThat(player().at("/buffs/0/damageReduction").asDouble()).isEqualTo(.15);
+        assertThat(player().at("/buffs/0/remainingRounds").asInt()).isEqualTo(1);
+    }
+
+    @Test
     void wolfSpecialExposesItsCodeInsteadOfBeingReportedAsAnOrdinaryAttack() {
         selectMonster("monster_demon_wolf");
         state.put("round", 3);

@@ -271,5 +271,233 @@
       "atkFlat": 42,
       "spdFlat": 10
     }
+  },
+  {
+    "code": "skill_metal_sword_array",
+    "name": "庚金剑阵",
+    "type": "COMBAT",
+    "rarity": "RARE",
+    "description": "剑阵穿锋，攻击造成 2.15 倍伤害并无视目标 20% 防御。金灵根伤害提高 12%。",
+    "icon": "icon_skill_metal_sword_array.png",
+    "mpCost": 24,
+    "cooldown": 2,
+    "damageMultiplier": 2.15,
+    "unlockRealmOrder": 4,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE",
+      "element": "METAL",
+      "rootDamageMultiplier": 1.12,
+      "defIgnoreRatio": 0.2
+    }
+  },
+  {
+    "code": "skill_wind_blade",
+    "name": "疾风断空刃",
+    "type": "COMBAT",
+    "rarity": "RARE",
+    "description": "造成 1.95 倍伤害，风灵根伤害提高 10%。随后身法提高 20%、会心率提高 8%，持续两回合。",
+    "icon": "icon_skill_wind_blade.png",
+    "mpCost": 25,
+    "cooldown": 2,
+    "damageMultiplier": 1.95,
+    "unlockRealmOrder": 5,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE",
+      "element": "WIND",
+      "rootDamageMultiplier": 1.1,
+      "spdBonusRatio": 0.2,
+      "bonusCritChance": 0.08,
+      "durationRounds": 2
+    }
+  },
+  {
+    "code": "skill_earth_bastion",
+    "name": "厚土镇岳诀",
+    "type": "COMBAT",
+    "rarity": "RARE",
+    "description": "造成 1.80 倍伤害，获得最大气血 16% 的护盾并减伤 20%，持续两回合。土灵根护盾提高 15%。",
+    "icon": "icon_skill_earth_bastion.png",
+    "mpCost": 28,
+    "cooldown": 3,
+    "damageMultiplier": 1.8,
+    "unlockRealmOrder": 6,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE",
+      "shieldMaxHpRatio": 0.16,
+      "damageReduction": 0.2,
+      "durationRounds": 2,
+      "shieldRoot": "EARTH",
+      "rootShieldBonusRatio": 0.15
+    }
+  },
+  {
+    "code": "skill_water_mirror",
+    "name": "玄水灵潮术",
+    "type": "COMBAT",
+    "rarity": "EPIC",
+    "description": "造成 2.35 倍伤害，回复自身最大灵力的 15% 与最大气血的 10%。水灵根回复量提高 15%。",
+    "icon": "icon_skill_water_mirror.png",
+    "mpCost": 32,
+    "cooldown": 3,
+    "damageMultiplier": 2.35,
+    "unlockRealmOrder": 8,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE",
+      "healMaxHpRatio": 0.1,
+      "recoveryRoot": "WATER",
+      "rootRecoveryBonusRatio": 0.15,
+      "restoreMpRatio": 0.15
+    }
+  },
+  {
+    "code": "skill_wood_vine_bloom",
+    "name": "青木枯荣印",
+    "type": "COMBAT",
+    "rarity": "EPIC",
+    "description": "造成 2.70 倍伤害，回复最大气血的 18%。秘境中优先治疗气血比例最低的存活队友。木灵根治疗量提高 15%。",
+    "icon": "icon_skill_wood_vine_bloom.png",
+    "mpCost": 40,
+    "cooldown": 3,
+    "damageMultiplier": 2.7,
+    "unlockRealmOrder": 10,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE",
+      "healMaxHpRatio": 0.18,
+      "recoveryRoot": "WOOD",
+      "rootRecoveryBonusRatio": 0.15,
+      "healTarget": "LOWEST_HP_ALLY"
+    }
+  },
+  {
+    "code": "skill_void_sword_fall",
+    "name": "太虚诛仙剑",
+    "type": "COMBAT",
+    "rarity": "LEGENDARY",
+    "description": "全灵根皆可施展的终局剑诀，造成 3.50 倍伤害并提高 15% 会心率。",
+    "icon": "icon_skill_void_sword_fall.png",
+    "mpCost": 62,
+    "cooldown": 4,
+    "damageMultiplier": 3.5,
+    "unlockRealmOrder": 13,
+    "targetType": "SINGLE_ENEMY",
+    "effect": {
+      "type": "DAMAGE",
+      "bonusCritChance": 0.15
+    }
+  },
+  {
+    "code": "cult_blazing_yang",
+    "name": "赤阳炼气诀",
+    "type": "CULTIVATION",
+    "rarity": "RARE",
+    "description": "赤阳淬体，兼增攻势与气血。",
+    "icon": "icon_cult_blazing_yang.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 5,
+    "targetType": "SELF",
+    "effect": {
+      "type": "PASSIVE"
+    },
+    "passiveBonus": {
+      "idleExpMultiplier": 0.17,
+      "atkFlat": 14,
+      "maxHpFlat": 60
+    }
+  },
+  {
+    "code": "cult_xuanwu_breath",
+    "name": "玄武龟息功",
+    "type": "CULTIVATION",
+    "rarity": "RARE",
+    "description": "玄武纳息，稳固根基并增强防御。",
+    "icon": "icon_cult_xuanwu_breath.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 5,
+    "targetType": "SELF",
+    "effect": {
+      "type": "PASSIVE"
+    },
+    "passiveBonus": {
+      "idleExpMultiplier": 0.16,
+      "maxHpFlat": 120,
+      "defFlat": 16
+    }
+  },
+  {
+    "code": "cult_wind_cloud",
+    "name": "风云御虚诀",
+    "type": "CULTIVATION",
+    "rarity": "EPIC",
+    "description": "御风乘云，兼修身法、攻势与灵力。",
+    "icon": "icon_cult_wind_cloud.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 8,
+    "targetType": "SELF",
+    "effect": {
+      "type": "PASSIVE"
+    },
+    "passiveBonus": {
+      "idleExpMultiplier": 0.27,
+      "atkFlat": 22,
+      "spdFlat": 10,
+      "maxMpFlat": 50
+    }
+  },
+  {
+    "code": "cult_azure_lotus_heart",
+    "name": "青莲净世心经",
+    "type": "CULTIVATION",
+    "rarity": "LEGENDARY",
+    "description": "青莲净世，重在护体与灵力续航。",
+    "icon": "icon_cult_azure_lotus_heart.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 10,
+    "targetType": "SELF",
+    "effect": {
+      "type": "PASSIVE"
+    },
+    "passiveBonus": {
+      "idleExpMultiplier": 0.34,
+      "maxHpFlat": 260,
+      "defFlat": 36,
+      "maxMpFlat": 160
+    }
+  },
+  {
+    "code": "cult_immortal_ascension",
+    "name": "渡劫证道经",
+    "type": "CULTIVATION",
+    "rarity": "LEGENDARY",
+    "description": "渡劫明道，全面精进修为与仙躯。",
+    "icon": "icon_cult_immortal_ascension.png",
+    "mpCost": 0,
+    "cooldown": 0,
+    "damageMultiplier": 0,
+    "unlockRealmOrder": 14,
+    "targetType": "SELF",
+    "effect": {
+      "type": "PASSIVE"
+    },
+    "passiveBonus": {
+      "idleExpMultiplier": 0.55,
+      "maxHpFlat": 520,
+      "maxMpFlat": 360,
+      "atkFlat": 55,
+      "defFlat": 45,
+      "spdFlat": 14
+    }
   }
 ]

@@ -502,5 +502,197 @@
         "quantity": 4
       }
     ]
+  },
+  {
+    "code": "recipe_hp_large",
+    "name": "生生造化丹",
+    "outputItemCode": "elixir_hp_large",
+    "requiredRealmOrder": 8,
+    "spiritStones": 120,
+    "successPercent": 80,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 4
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 2
+      }
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+  },
+  {
+    "code": "recipe_mp_large",
+    "name": "太虚聚灵丹",
+    "outputItemCode": "elixir_mp_large",
+    "requiredRealmOrder": 8,
+    "spiritStones": 130,
+    "successPercent": 80,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 4
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 1
+      }
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+  },
+  {
+    "code": "recipe_hp_supreme",
+    "name": "九转回天丹",
+    "outputItemCode": "elixir_hp_supreme",
+    "requiredRealmOrder": 12,
+    "spiritStones": 340,
+    "successPercent": 70,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 5
+      }
+    ],
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
+  },
+  {
+    "code": "recipe_mp_supreme",
+    "name": "仙源凝露丹",
+    "outputItemCode": "elixir_mp_supreme",
+    "requiredRealmOrder": 12,
+    "spiritStones": 360,
+    "successPercent": 70,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 5
+      }
+    ],
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
+  },
+  {
+    "code": "recipe_battle_shield",
+    "name": "玄冥护盾丹",
+    "outputItemCode": "elixir_battle_shield",
+    "requiredRealmOrder": 7,
+    "spiritStones": 95,
+    "successPercent": 80,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 2
+      }
+    ],
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST"
+  },
+  {
+    "code": "recipe_thunder_ward_plus",
+    "name": "九霄避劫金丹",
+    "outputItemCode": "elixir_thunder_ward_plus",
+    "requiredRealmOrder": 9,
+    "spiritStones": 260,
+    "successPercent": 74,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      }
+    ],
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
+  },
+  {
+    "code": "recipe_battle_fury",
+    "name": "天罡破军丹",
+    "outputItemCode": "elixir_battle_fury",
+    "requiredRealmOrder": 10,
+    "spiritStones": 280,
+    "successPercent": 72,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 4
+      }
+    ],
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
+  },
+  {
+    "code": "recipe_perm_yuanying",
+    "name": "元婴洗脉丹",
+    "outputItemCode": "elixir_perm_yuanying",
+    "requiredRealmOrder": 9,
+    "spiritStones": 320,
+    "successPercent": 72,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      }
+    ],
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST"
   }
 ]

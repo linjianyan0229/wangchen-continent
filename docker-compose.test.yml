@@ -12,6 +12,7 @@ services:
       - /etc/project-test/services.env
     environment:
       SERVER_PORT: 8080
+      # ProjectTestDataSource maps the env_file DATABASE_URL to Spring JDBC properties.
       SERVER_FORWARD_HEADERS_STRATEGY: none
       TRUST_FORWARDED_HEADERS: 'true'
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}

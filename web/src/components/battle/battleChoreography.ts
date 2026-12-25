@@ -18,10 +18,22 @@ export const actionVfx: Record<string, Choreography> = {
   skill_lotus_rain: { release: v('lotus_rain_team'), move: 'self', shake: 'none' },
   skill_xuanwu_array: { release: v('xuanwu_array_team'), move: 'self', shake: 'none' },
   skill_star_aegis: { cast: v('star_aegis_cast'), release: v('star_aegis_release'), impact: v('star_aegis_impact'), end: v('star_aegis_end'), move: 'self', shake: 'light' },
+  skill_metal_sword_array: { cast: v('sword_qi_cast'), release: v('metal_sword_array'), impact: v('heavy_hit'), end: v('sword_qi_end'), move: 'projectile', shake: 'medium' },
+  skill_wind_blade: { release: v('wind_blade'), impact: v('hit_spark'), end: v('wind_blade'), move: 'projectile', shake: 'medium' },
+  skill_earth_bastion: { cast: v('shield_cast'), release: v('earth_bastion'), impact: v('heavy_hit'), end: v('shield_aura'), move: 'melee', shake: 'heavy' },
+  skill_water_mirror: { release: v('water_mirror'), impact: v('hit_spark'), end: v('mana_aura'), move: 'projectile', shake: 'medium' },
+  skill_wood_vine_bloom: { release: v('wood_vine_bloom'), impact: v('heal_aura'), end: v('wood_vine_bloom'), move: 'projectile', shake: 'light' },
+  skill_void_sword_fall: { cast: v('sword_qi_cast'), release: v('void_sword_fall'), impact: v('heavy_hit'), end: v('void_sword_fall'), move: 'thunder', shake: 'heavy' },
   elixir_hp_small: { cast: v('elixir_great_heal'), release: v('elixir_great_heal'), end: v('elixir_great_heal'), move: 'self', shake: 'none' },
   elixir_hp_medium: { cast: v('elixir_great_heal'), release: v('elixir_great_heal'), end: v('elixir_great_heal'), move: 'self', shake: 'none' },
+  elixir_hp_large: { cast: v('elixir_great_heal'), release: v('elixir_great_heal'), end: v('elixir_great_heal'), move: 'self', shake: 'none' },
+  elixir_hp_supreme: { cast: v('elixir_great_heal'), release: v('elixir_great_heal'), end: v('elixir_great_heal'), move: 'self', shake: 'none' },
   elixir_mp_small: { cast: v('elixir_great_mana'), release: v('elixir_great_mana'), end: v('elixir_great_mana'), move: 'self', shake: 'none' },
   elixir_mp_medium: { cast: v('elixir_great_mana'), release: v('elixir_great_mana'), end: v('elixir_great_mana'), move: 'self', shake: 'none' },
+  elixir_mp_large: { cast: v('elixir_great_mana'), release: v('elixir_great_mana'), end: v('elixir_great_mana'), move: 'self', shake: 'none' },
+  elixir_mp_supreme: { cast: v('elixir_great_mana'), release: v('elixir_great_mana'), end: v('elixir_great_mana'), move: 'self', shake: 'none' },
+  elixir_battle_shield: { cast: v('elixir_shield_ward'), release: v('elixir_shield_ward'), end: v('shield_aura'), move: 'self', shake: 'light' },
+  elixir_battle_fury: { cast: v('elixir_fury_aura'), release: v('elixir_fury_aura'), end: v('elixir_fury_aura'), move: 'self', shake: 'medium' },
   elixir_battle_def: { cast: v('elixir_iron_ward'), release: v('elixir_iron_ward'), end: v('elixir_iron_ward'), move: 'self', shake: 'light' },
   elixir_battle_spd: { cast: v('elixir_stat_burst'), release: v('elixir_stat_burst'), end: v('elixir_stat_burst'), move: 'self', shake: 'light' },
   elixir_battle_berserk: { cast: v('elixir_stat_burst'), release: v('elixir_stat_burst'), end: v('elixir_stat_burst'), move: 'self', shake: 'medium' },
@@ -48,22 +60,30 @@ export const actionVfx: Record<string, Choreography> = {
 export const solidVfx = new Set(['vfx_thunder_release', 'vfx_talisman_cast', 'vfx_golem_rock_slam', 'vfx_flee_smoke'])
 export const phaseDurations = { CAST: 200, RELEASE: 240, IMPACT: 220, FINISH: 160 } as const
 export const hitStopMs = 65
+export function isSupportVfx(frame?: string): boolean {
+  return frame === 'vfx_heal_aura' || frame === 'vfx_shield_aura' || frame === 'vfx_mana_aura'
+}
 export function choreography(event: BattleTurnEvent): Choreography {
   const base = actionVfx[event.actionCode] ?? (event.actor === event.target
     ? { release: v('buff_aura'), move: 'self' as const, shake: 'none' as const } : actionVfx.ATTACK!)
-  if (event.dodged) return { ...base, impact: undefined, end: undefined, shake: 'none' }
+  if (event.dodged) {
+    // Only the attack misses. The caster still receives the skill's secondary effect.
+    const keep = (frame?: string) => event.effectTarget === event.actor && isSupportVfx(frame) ? frame : undefined
+    return { ...base, impact: keep(base.impact), end: keep(base.end), shake: 'none' }
+  }
   return { ...base, shake: event.crit || event.killed ? 'heavy' : base.shake }
 }
 export function impactCues(event: BattleTurnEvent): BattleCue[] {
-  if (event.dodged) return [{ side: event.target, label: '闪避', kind: 'dodge' }]
   const cues: BattleCue[] = []
+  const side = event.effectTarget ?? event.target
+  if (event.dodged) cues.push({ side: event.target, label: '闪避', kind: 'dodge' })
   if (event.crit) cues.push({ side: event.target, label: event.damage ? '会心 -' + event.damage : '会心', kind: 'crit', heavy: true })
   else if (event.damage) cues.push({ side: event.target, label: '-' + event.damage, kind: 'damage', heavy: event.killed || event.kind === 'CAST_SKILL' })
   if (event.shieldAbsorbed) cues.push({ side: event.target, label: '护盾吸收 ' + event.shieldAbsorbed, kind: 'shield' })
   if (event.shieldBroken) cues.push({ side: event.target, label: '护盾破碎', kind: 'shield' })
-  if (event.healHp) cues.push({ side: event.target, label: '+' + event.healHp + ' 气血', kind: 'heal' })
-  if (event.restoreMp) cues.push({ side: event.target, label: '+' + event.restoreMp + ' 灵力', kind: 'mp' })
-  if (event.buffCode) cues.push({ side: event.target, label: /battle_def|arc_guard/.test(event.buffCode) ? '护体减伤' : /battle_spd/.test(event.buffCode) ? '身法疾行' : /berserk/.test(event.buffCode) ? '天罡狂涌' : /shield|glow|aegis/.test(event.buffCode) ? '护盾加持' : '获得加持', kind: 'buff' })
+  if (event.healHp) cues.push({ side, label: '+' + event.healHp + ' 气血', kind: 'heal' })
+  if (event.restoreMp) cues.push({ side, label: '+' + event.restoreMp + ' 灵力', kind: 'mp' })
+  if (event.buffCode) cues.push({ side, label: /battle_def|arc_guard/.test(event.buffCode) ? '护体减伤' : /battle_spd|wind_blade/.test(event.buffCode) ? '身法疾行' : /berserk|battle_fury/.test(event.buffCode) ? '天罡狂涌' : /shield|glow|aegis|earth_bastion/.test(event.buffCode) ? '护盾加持' : '获得加持', kind: 'buff' })
   if (event.kind === 'FLEE') cues.push({ side: event.actor, label: event.fleeSuccess ? '成功脱身' : '退路受阻', kind: 'buff' })
   return cues
 }
@@ -75,6 +95,10 @@ const names: Record<string, string> = {
   缩地神行丹: 'elixir_battle_spd', 燃血天罡丹: 'elixir_battle_berserk', 奔雷突袭: 'leopard_thunder_pounce', 雷弧护体: 'leopard_arc_guard',
   焚海龙息: 'wyrm_sea_fire', 蛟鳞愈合: 'wyrm_scale_mend', 太虚剑雨: 'void_sword_rain', 剑意星盾: 'void_intent_aegis',
   玄冰镇狱印: 'skill_frost_prison', 焚天青莲斩: 'skill_fire_lotus', 周天星斗阵: 'skill_star_aegis', 凝元散: 'elixir_minor_tonic', 血啸扑咬: 'blood_howl_pounce',
+  庚金剑阵: 'skill_metal_sword_array', 疾风断空刃: 'skill_wind_blade', 厚土镇岳诀: 'skill_earth_bastion',
+  玄水灵潮术: 'skill_water_mirror', 青木枯荣印: 'skill_wood_vine_bloom', 太虚诛仙剑: 'skill_void_sword_fall',
+  生生造化丹: 'elixir_hp_large', 太虚聚灵丹: 'elixir_mp_large', 九转回天丹: 'elixir_hp_supreme',
+  仙源凝露丹: 'elixir_mp_supreme', 玄冥护盾丹: 'elixir_battle_shield', 天罡破军丹: 'elixir_battle_fury',
   山岩重拳: 'stone_fist', 磐石护体: 'mossy_stone_guard', 鹿角剑波: 'antler_sword_wave', 青冥灵光: 'azure_spirit_glow',
 }
 function eventBase(actor: BattleSide, target: BattleSide, code: string, name: string): BattleTurnEvent {
@@ -138,18 +162,22 @@ export function applyImpact(units: Record<BattleSide, BattleUnit>, event: Battle
   const result = { player: { ...units.player }, enemy: { ...units.enemy } }
   const target = result[event.target], actor = result[event.actor]
   if (event.kind === 'CAST_SKILL' && event.actor === 'player') actor.mp = Math.max(0, actor.mp - (state.skills.find(skill => skill.code === event.actionCode)?.mpCost ?? 0))
-  if (event.dodged) return result
-  target.hp = Math.max(0, Math.min(target.maxHp, target.hp - event.damage + event.healHp))
-  target.mp = Math.min(target.maxMp, target.mp + event.restoreMp)
-  target.shield = Math.max(0, target.shield - event.shieldAbsorbed)
+  if (!event.dodged) {
+    target.hp = Math.max(0, target.hp - event.damage)
+    target.shield = Math.max(0, target.shield - event.shieldAbsorbed)
+  } else if (!event.effectTarget) return result
+  const side = event.effectTarget ?? event.target
+  const recipient = result[side]
+  recipient.hp = Math.min(recipient.maxHp, recipient.hp + event.healHp)
+  recipient.mp = Math.min(recipient.maxMp, recipient.mp + event.restoreMp)
   if (event.buffCode) {
     const skill = state.skills.find(skill => skill.code === event.buffCode)
     const effect = skill?.effect as { shieldMaxHpRatio?: number } | undefined
     const ratio = effect?.shieldMaxHpRatio ?? (event.buffCode === 'azure_spirit_glow' ? .08 : event.buffCode === 'skill_qi_shield' ? .12 : 0)
     const rankPercent = 100 + 8 * (Math.min(4, skill?.level ?? 1) - 1)
-    const rootPercent = target.spiritRoot === 'ICE' ? 112 : 100
-    target.shield = Math.max(target.shield, Math.floor(target.maxHp * ratio * rankPercent * rootPercent / 10000))
-    target.buffs = state[event.target].buffs.length ? state[event.target].buffs : target.buffs
+    const rootPercent = recipient.spiritRoot === 'ICE' ? 112 : 100
+    recipient.shield = event.shieldAfter ?? Math.max(recipient.shield, Math.floor(recipient.maxHp * ratio * rankPercent * rootPercent / 10000))
+    recipient.buffs = state[side].buffs.length ? state[side].buffs : recipient.buffs
   }
   return result
 }

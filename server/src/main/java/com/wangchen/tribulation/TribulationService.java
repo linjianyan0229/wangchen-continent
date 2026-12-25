@@ -41,7 +41,8 @@ public class TribulationService {
     private static final Duration SESSION_TIMEOUT = Duration.ofMinutes(15);
     private static final Set<String> ACTIONS = Set.of("ENDURE", "TALISMAN", "HEAL", "ABORT");
     private static final Set<String> HEAL_ITEMS = Set.of(
-            "elixir_hp_small", "elixir_hp_medium", "elixir_mp_small", "elixir_mp_medium");
+            "elixir_hp_small", "elixir_hp_medium", "elixir_hp_large", "elixir_hp_supreme",
+            "elixir_mp_small", "elixir_mp_medium", "elixir_mp_large", "elixir_mp_supreme");
 
     private final SystemMessageService systemMessages;
     private final PlayerAccess access;
@@ -93,7 +94,7 @@ public class TribulationService {
         int pills = request.pillCount() == null ? 0 : request.pillCount();
         if (pills < 0 || pills > 100) throw new BusinessException(400, "破境丹数量须为 0 至 100");
         if (request.wardPillItemId() != null && request.wardPillItemId() <= 0)
-            throw new BusinessException(400, "请提供有效的护心避雷丹 itemId");
+            throw new BusinessException(400, "请提供有效的避雷丹 itemId");
         PlayerEntity player = access.lockCurrent();
         access.requireNoBattle(player);
         GameDataRegistry.ReadView view = data.readView();
@@ -110,7 +111,7 @@ public class TribulationService {
 
         Instant now = time.now();
         long wardItemId = request.wardPillItemId() == null ? 0L : request.wardPillItemId();
-        if (wardItemId > 0) consumeExact(player.getId(), wardItemId, "elixir_thunder_ward", now);
+        double wardResistance = wardItemId > 0 ? consumeWard(player, view, wardItemId, now) : 0;
         BreakthroughPills.consume(jdbc, view, player, pillCode, pills, now);
         List<String> consumedPills = java.util.Collections.nCopies(pills, pillCode);
         BigDecimal rate = BreakthroughPills.rate(current, pillCode, pills);
@@ -146,7 +147,7 @@ public class TribulationService {
         created.put("healUsed", 0);
         double shieldRatio = pills > 0 ? view.require("items", pillCode).path("useEffect").path("shieldMaxHpRatio").asDouble() : 0;
         created.put("shield", (int) Math.round(player.getMaxHp() * shieldRatio));
-        created.put("wardResistance", wardItemId > 0 ? view.require("items", "elixir_thunder_ward").path("useEffect").path("value").asDouble() : 0);
+        created.put("wardResistance", wardResistance);
         created.put("createdAt", now.toString());
         created.put("expiresAt", now.plus(SESSION_TIMEOUT).toString());
         created.put("name", tribulation.path("name").asText("天劫"));
@@ -346,6 +347,17 @@ public class TribulationService {
         Item item = lockItem(playerId, itemId);
         if (!expectedCode.equals(item.code())) throw new BusinessException(400, "物品不符合当前渡劫用途");
         consume(item, now);
+    }
+
+    private double consumeWard(PlayerEntity player, GameDataRegistry.ReadView view, long itemId, Instant now) {
+        Item item = lockItem(player.getId(), itemId);
+        JsonNode config = view.require("items", item.code());
+        if (!config.path("usableInTribulation").asBoolean() || !"THUNDER_WARD".equals(config.at("/useEffect/type").asText()))
+            throw new BusinessException(400, "物品不符合当前渡劫用途");
+        if (player.getRealmOrder() < config.path("requiredRealmOrder").asInt(1))
+            throw new BusinessException(409, "境界不足，无法服用此丹");
+        consume(item, now);
+        return config.at("/useEffect/value").asDouble();
     }
 
     private void consume(Item item, Instant now) {

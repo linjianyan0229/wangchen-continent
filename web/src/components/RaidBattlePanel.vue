@@ -5,7 +5,7 @@ import { useGameDataStore, usePlayerStore } from '../stores/game'
 import { useRaidStore } from '../stores/raid'
 import { sceneVideoEnabled, usePreferences } from '../composables/usePreferences'
 import { roots } from '../utils/spiritRoots'
-import { actionVfx } from './battle/battleChoreography'
+import { actionVfx, isSupportVfx } from './battle/battleChoreography'
 import type { Raid, Slot } from '../types/raid'
 import PixelModal from './pixel/PixelModal.vue'
 
@@ -136,7 +136,7 @@ const frames = computed(() =>
     const move = actionVfx[code]
     return (move ? [move.cast, move.release, move.impact, move.end] : [code]).filter(Boolean).map((frame, i) => ({
       frame,
-      ally: !move || move.move === 'self' || frame === move.cast,
+      ally: !move || move.move === 'self' || frame === move.cast || isSupportVfx(frame),
       delay: i * 125 + n * 190 + 'ms',
     }))
   }),

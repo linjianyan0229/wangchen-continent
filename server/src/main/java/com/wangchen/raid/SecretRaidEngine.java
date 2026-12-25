@@ -5,6 +5,7 @@ import static com.wangchen.team.TeamRoster.check;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.wangchen.battle.BattleRoll;
+import com.wangchen.battle.DamageSkillEffects;
 import com.wangchen.common.BusinessException;
 
 import org.springframework.stereotype.Component;
@@ -202,13 +203,11 @@ public class SecretRaidEngine {
         if (team) s.effects.add("vfx_" + v.code().substring(6) + "_team");
         else if (!"RAID_REVIVE".equals(e.path("type").asText())) s.effects.add(v.code());
         switch (e.path("type").asText()) {
-            case "DAMAGE" ->
-                    attack(
-                            s,
-                            p,
-                            cfg.path("damageMultiplier").asDouble()
-                                    * (1 + .08 * (Math.clamp(v.level, 1, 4) - 1)),
-                            e);
+            case "DAMAGE" -> {
+                int rankPercent = 100 + 8 * (Math.clamp(v.level, 1, 4) - 1);
+                attack(s, p, cfg.path("damageMultiplier").asDouble() * rankPercent / 100, e);
+                applyDamageSkillEffects(s, p, e, name, until, rankPercent);
+            }
             case "HEAL" -> {
                 if (team) {
                     for (var ally : s.members)
@@ -262,7 +261,7 @@ public class SecretRaidEngine {
                                                             p.maxMp
                                                                     * e.path("maxMpRatio")
                                                                             .asDouble()));
-            case "SHIELD_AND_DAMAGE_REDUCTION", "DEFENSE_BUFF" -> {
+            case "SHIELD_AND_DAMAGE_REDUCTION", "SHIELD_BUFF", "DEFENSE_BUFF" -> {
                 for (var f : team ? s.members : List.of(p))
                     if (f.alive())
                         buff(
@@ -285,9 +284,36 @@ public class SecretRaidEngine {
                 var b = buff(p, p, name, until, 0, 0);
                 b.attack = e.path("attackBonus").asDouble(e.path("value").asDouble());
                 b.speed = e.path("spdBonusRatio").asDouble();
-                b.crit = e.path("critBonus").asDouble();
+                b.crit = e.path("critBonus").asDouble(e.path("bonusCritChance").asDouble());
             }
             default -> throw new IllegalStateException("未知战斗效果");
+        }
+    }
+
+    private void applyDamageSkillEffects(
+            SecretRaidSession s, Fighter owner, JsonNode effect, String name, int until, int rankPercent) {
+        if (DamageSkillEffects.grantsBuff(effect)) {
+            double shieldRatio = effect.path("shieldMaxHpRatio").asDouble() * rankPercent
+                    * DamageSkillEffects.shieldPercent(effect, owner.spiritRoot) / 10_000;
+            Buff buff = buff(owner, owner, name, until, shieldRatio, effect.path("damageReduction").asDouble());
+            buff.speed = effect.path("spdBonusRatio").asDouble();
+            buff.crit = effect.path("bonusCritChance").asDouble();
+        }
+        if (effect.has("healMaxHpRatio")) {
+            Fighter recipient = owner;
+            if ("LOWEST_HP_ALLY".equals(effect.path("healTarget").asText())) {
+                recipient = s.members.stream()
+                        .filter(f -> f != owner && f.alive() && f.hp < f.maxHp)
+                        .min(Comparator.comparingDouble(f -> (double) f.hp / f.maxHp))
+                        .orElse(owner);
+            }
+            int gain = DamageSkillEffects.recovery(effect, owner.spiritRoot,
+                    "healMaxHpRatio", recipient.maxHp, rankPercent);
+            heal(s, owner, recipient, 0, gain, false);
+        }
+        if (effect.has("restoreMpRatio")) {
+            int gain = DamageSkillEffects.recovery(effect, owner.spiritRoot, "restoreMpRatio", owner.maxMp, rankPercent);
+            owner.mp += Math.min(owner.maxMp - owner.mp, gain);
         }
     }
 
@@ -308,15 +334,14 @@ public class SecretRaidEngine {
                 multiplier *= e.path("rootDamageMultiplier").asDouble(1);
                 critMultiplier = e.path("rootCritMultiplier").asDouble(1.5);
             }
-            crit += e.path("bonusCritChance").asDouble();
+            crit += DamageSkillEffects.instantCrit(e);
             if (e.has("attackReduction")) {
                 boss.weakUntil = s.round + e.path("durationRounds").asInt() - 1;
                 boss.weakness = e.path("attackReduction").asDouble();
             }
         }
-        double raw =
-                (p.atk * power * multiplier - boss.config.at("/baseStats/def").asDouble() * .5)
-                        * (1 + p.raidDamageBonus);
+        double defense = DamageSkillEffects.effectiveDefense(boss.config.at("/baseStats/def").asDouble(), e);
+        double raw = (p.atk * power * multiplier - defense * .5) * (1 + p.raidDamageBonus);
         int amount =
                 (int)
                         Math.min(

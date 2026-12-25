@@ -97,5 +97,32 @@
     "contributionCost": 320,
     "requiredVein": 5,
     "weeklyLimit": 2
+  },
+  {
+    "code": "perm_yuanying",
+    "name": "元婴洗脉丹",
+    "itemCode": "elixir_perm_yuanying",
+    "quantity": 1,
+    "contributionCost": 220,
+    "requiredVein": 4,
+    "weeklyLimit": 1
+  },
+  {
+    "code": "frost_lotus",
+    "name": "寒潭冰莲",
+    "itemCode": "mat_frost_lotus",
+    "quantity": 1,
+    "contributionCost": 130,
+    "requiredVein": 3,
+    "weeklyLimit": 2
+  },
+  {
+    "code": "phoenix_feather",
+    "name": "赤凰灵羽",
+    "itemCode": "mat_phoenix_feather",
+    "quantity": 1,
+    "contributionCost": 240,
+    "requiredVein": 4,
+    "weeklyLimit": 1
   }
 ]
