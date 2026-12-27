@@ -97,6 +97,22 @@ public class AuthService {
         if (user == null || !matches) {
             throw new BusinessException(401, "账号或密码错误");
         }
+        return startSession(user, clientIp);
+    }
+
+    // Called within the transaction which resolves a verified platform identity.
+    Map<String, Object> loginPlatform(UserEntity user, String clientIp) {
+        if (enforceSingleAccountPerIp && user.getLastLoginIp() == null) {
+            try {
+                userMapper.claimRegistrationIp(user.getId(), ClientIpResolver.normalize(clientIp));
+            } catch (DuplicateKeyException duplicate) {
+                throw ipConflict();
+            }
+        }
+        return startSession(user, clientIp);
+    }
+
+    private Map<String, Object> startSession(UserEntity user, String clientIp) {
         if (!Integer.valueOf(1).equals(user.getStatus())) {
             throw new BusinessException(403, "账号已停用");
         }

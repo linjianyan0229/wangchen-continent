@@ -53,6 +53,12 @@ management:
   endpoint:
     health:
       show-details: never
+linyan:
+  game-id: ${LINYAN_GAME_ID:}
+  slug: ${LINYAN_SLUG:star-wangcheng}
+  platform-secret: ${LINYAN_PLATFORM_SECRET:}
+  provider-key: ${LINYAN_PROVIDER_KEY:}
+  auth-mode: ${LINYAN_AUTH_MODE:HMAC_SHA256}
 wangchen:
   battle:
     enabled: ${BATTLE_ENABLED:true}

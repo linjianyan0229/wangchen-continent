@@ -1,0 +1,5 @@
+# Optional overlay. Compose appends this to the existing server env_file list.
+services:
+  server:
+    env_file:
+      - ./.local/linyan.env

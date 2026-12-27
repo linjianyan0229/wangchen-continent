@@ -57,10 +57,12 @@ async function setup(t, sectId = null, rows = []) {
     return exports
   }
   const services = load(socket, {
+    './authSession': { readToken: () => 'token', isPlatformSession: () => false },
     './playerDeath': { hasPlayerDied: () => false, holdBattleForDeath: () => false }, '../components/battle/battleSnapshot': {},
   })
   const { gameSocket } = services
   const { useChatStore } = load(chat, {
+    '../services/authSession': { readToken: () => 'token' },
     '../types/chat': load(types), '../services/gameSocket': services, './game': { usePlayerStore: () => ({ player: { id: 42 } }) },
   })
   h.store = useChatStore(pinia.createPinia())

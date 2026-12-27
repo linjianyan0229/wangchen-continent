@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tabStorage } from '../services/authSession'
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore, useExploreStore, useGameDataStore, usePlayerStore } from '../stores/game'
@@ -116,7 +117,7 @@ async function restoreBattle() {
     const state = normalizeBattle(result, text(record(result).battleId))
     const changed = battle.value?.battleId !== state?.battleId
     if (!state || !acceptBattle(state)) return
-    if (changed && (state.status === 'ACTIVE' || sessionStorage.getItem('wangchen-battle-seen') !== state.battleId)) battleOpen.value = true
+    if (changed && (state.status === 'ACTIVE' || tabStorage.getItem('wangchen-battle-seen') !== state.battleId)) battleOpen.value = true
     if (!hasPlayerDied() && state.status !== 'ACTIVE' && (changed || wasActive)) void store.refresh().catch(() => {})
   } catch { /* The next gameplay action handles session expiry through the existing login flow. */ }
 }
@@ -132,7 +133,7 @@ function closeBattle(state?: BattleSnapshot) {
   battleOpen.value = false
   const current = battle.value
   if (current && current.status !== 'ACTIVE') {
-    sessionStorage.setItem('wangchen-battle-seen', current.battleId)
+    tabStorage.setItem('wangchen-battle-seen', current.battleId)
     void router.push('/explore').catch(() => {})
   }
   void store.refresh().catch(() => {})
@@ -240,7 +241,7 @@ async function reincarnate() {
   battleUpdateSerial++; battleRestoreSerial++
   resetPlayerDeath()
   store.player = null; battle.value = null; battleOpen.value = false
-  sessionStorage.removeItem('wangchen-battle-seen')
+  tabStorage.removeItem('wangchen-battle-seen')
   await router.replace('/login?mode=register&reincarnated=1')
 }
 </script>
@@ -258,7 +259,7 @@ async function reincarnate() {
       <button class="utility-button mail-entry" :class="{ 'has-mail': mailPending }" :aria-label="mailPending ? '山门飞书，有新信或附件' : '山门飞书'" title="山门飞书" @click="mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /></button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
     </div>
   </header>
-  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.7.0 · 锁妖问道</small></div></aside>
+  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.8.0 · 仙门互通</small></div></aside>
   <section ref="mainStage" class="main-stage"><div v-if="!playerDeath && chat.connection === 'unauthenticated'" class="error-banner" role="alert"><template v-if="waitingForFinalBattle">会话已中断，正在等候最终战况，请留在此处。</template><template v-else>会话已失效，请重新登录。<button @click="logout">返回山门</button></template></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><button v-if="raids.active && !raids.open" class="battle-return pixel-button" @click="raids.open = true">正在秘境激战 · 点击返回战阵</button><RouterView v-if="!playerDeath" /></section>
   <div v-if="chatOpen" class="chat-drawer-backdrop" aria-hidden="true" @click="chatOpen = false"></div>
   <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :role="compact && chatOpen ? 'dialog' : undefined" :aria-modal="compact && chatOpen ? true : undefined" aria-label="山海传音"><ChatRoom :open="chatOpen" @close="chatOpen = false" /><PixelPanel class="journey-note"><div class="eyebrow">修行手札</div><h3>道心如水，静待潮生。</h3><p>洞府所得可收功领取；修为积累，仙途渐进。</p><button class="codex-link" @click="journal.codexOpen = true">翻阅山海奇缘录 →</button></PixelPanel></aside>

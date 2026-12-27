@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readToken } from '../services/authSession'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../api'
 import type { RankingEntry, RankingResult, RankingType, DuelLog, DuelResult } from '../types'
@@ -46,11 +47,11 @@ let disposed = false
 let timer: ReturnType<typeof setInterval> | undefined
 async function refresh() {
   if (disposed || busy.value || hasPlayerDied() || Date.now() < nextRefresh.value) return
-  const token = localStorage.getItem('wangchen-token')
+  const token = readToken()
   nextRefresh.value = Date.now() + 5000; now.value = Date.now()
   await run(async () => {
     const data = await api<RankingResult>(`/ranking?limit=50&type=${board.value}`)
-    if (disposed || hasPlayerDied() || token !== localStorage.getItem('wangchen-token')) return
+    if (disposed || hasPlayerDied() || token !== readToken()) return
     const validEntry = (entry: RankingEntry) => entry && Number.isSafeInteger(entry.rank) && entry.rank > 0
       && Number.isSafeInteger(entry.playerId) && typeof entry.daoName === 'string' && typeof entry.avatarCode === 'string' && typeof entry.realmName === 'string'
       && Number.isFinite(entry.exp) && typeof entry.sectName === 'string' && typeof entry.sectTitle === 'string'

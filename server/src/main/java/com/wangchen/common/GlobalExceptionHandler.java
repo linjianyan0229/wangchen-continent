@@ -31,6 +31,8 @@ public class GlobalExceptionHandler {
             case 404, 40400, 40401 -> HttpStatus.NOT_FOUND;
             case 409, 40900, 40901, 40902 -> HttpStatus.CONFLICT;
             case 429, 42900 -> HttpStatus.TOO_MANY_REQUESTS;
+            case 502 -> HttpStatus.BAD_GATEWAY;
+            case 503 -> HttpStatus.SERVICE_UNAVAILABLE;
             default -> HttpStatus.BAD_REQUEST;
         };
         return ResponseEntity.status(status).body(ApiResponse.error(code, error.getMessage()));

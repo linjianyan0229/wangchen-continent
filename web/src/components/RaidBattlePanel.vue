@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tabStorage } from '../services/authSession'
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { gameRequestId, gameSocket } from '../services/gameSocket'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
@@ -32,7 +33,7 @@ const intro = ref(
   sceneVideoEnabled.value &&
     props.raid.round === 1 &&
     active.value &&
-    sessionStorage.getItem(introKey) !== props.raid.raidId,
+    tabStorage.getItem(introKey) !== props.raid.raidId,
 )
 const offset = ref(Date.now() - props.raid.serverTime),
   clock = ref(Date.now())
@@ -161,7 +162,7 @@ watch(
 let tick: ReturnType<typeof setInterval>, skip: ReturnType<typeof setTimeout>, ack: ReturnType<typeof setTimeout>
 let unsubscribe: (() => void) | undefined
 onMounted(() => {
-  sessionStorage.setItem(introKey, props.raid.raidId)
+  tabStorage.setItem(introKey, props.raid.raidId)
   skip = setTimeout(() => {
     intro.value = false
   }, 4600)

@@ -1,3 +1,4 @@
+import { clearSession } from './authSession'
 import { shallowReadonly, shallowRef } from 'vue'
 import type { BattleSnapshot, DeathSummary } from '../types/battle'
 import { normalizeBattle, record, text, unwrapBattle } from '../components/battle/battleSnapshot'
@@ -48,8 +49,7 @@ export function capturePlayerDeath(input?: unknown): BattleSnapshot {
     ...(!raw || tribulation ? { player: { ...previous?.player, name: deathSummary.daoName, portrait: previous?.player.portrait || context.avatarCode, hp: 0 } } : {}),
   }, battleId, tribulation ? null : previous)!
   terminal.value = state
-  localStorage.removeItem('wangchen-token')
-  localStorage.removeItem('wangchen-role')
+  clearSession()
   return state
 }
 

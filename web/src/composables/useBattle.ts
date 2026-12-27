@@ -1,3 +1,4 @@
+import { readToken } from '../services/authSession'
 import { computed, onBeforeUnmount, onMounted, readonly, ref, shallowRef, toValue, watch } from 'vue'
 import type { MaybeRefOrGetter } from 'vue'
 import type { BattleAction, BattleActionType, BattleConnection, BattleEnvelope, BattleItem, BattleSkill, BattleSnapshot } from '../types/battle'
@@ -38,7 +39,7 @@ export function useBattle(options: UseBattleOptions) {
   let unsubscribeStatus: (() => void) | undefined
 
   function token(): string {
-    try { return window.localStorage.getItem('wangchen-token') ?? '' } catch { return '' }
+    return readToken()
   }
   function clearPending() {
     clearTimeout(actionTimer)

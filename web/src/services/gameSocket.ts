@@ -1,3 +1,4 @@
+import { readToken, isPlatformSession } from './authSession'
 import { readonly, ref } from 'vue'
 import { capturePlayerDeath, hasPlayerDied, holdBattleForDeath, isDeathSnapshot, rememberBattle } from './playerDeath'
 import { normalizeBattle, record, text } from '../components/battle/battleSnapshot'
@@ -146,8 +147,9 @@ function connect() {
 function online() { gameSocket.reconnect() }
 function offline() { if (active && !revoked) { closeSocket(); scheduleReconnect() } }
 function storage(event: StorageEvent) {
+  if (isPlatformSession()) return
   if (event.key !== 'wangchen-token' && event.key !== null) return
-  const token = localStorage.getItem('wangchen-token') ?? ''
+  const token = readToken()
   if (!token) revoke()
   else if (token !== sessionToken) gameSocket.start(token)
 }

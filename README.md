@@ -142,6 +142,10 @@ npm --prefix web run build
 
 已配置 `main` / PR 的 GitHub Actions 验证及 `v*` 标签发布工作流，覆盖后端测试、OpenAPI 漂移、前端构建和完整容器冒烟。[v0.1.0 自动发布](https://github.com/linjianyan0229/wangchen-continent/actions/runs/48731109170) 已成功，产出 JAR、前端静态包、部署源码包、SHA-256 校验文件及两个公开 GHCR 镜像。测试服务器已匿名拉取版本镜像并切换运行，三份附件的 SHA-256 校验通过。发布步骤、下载部署和镜像可见性要求见 [docs/RELEASE.md](docs/RELEASE.md)。
 
+## 游戏平台接入
+
+可选的 [star-wangcheng 平台登录](docs/LINYAN.md) 支持签名推送和一次性票据。未配置平台凭据时，仍可使用原有的账号密码登录。
+
 ## 验证注册、登录、创角
 
 ```powershell

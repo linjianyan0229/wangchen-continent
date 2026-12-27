@@ -33,7 +33,8 @@ public class WebConfig implements WebMvcConfigurer {
                     }
                 })
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/register", "/api/auth/login", "/api/game-data/bundle");
+                .excludePathPatterns("/api/auth/register", "/api/auth/login", "/api/game-data/bundle",
+                        "/api/auth/linyan/push", "/api/auth/linyan/login");
     }
 
     @Override

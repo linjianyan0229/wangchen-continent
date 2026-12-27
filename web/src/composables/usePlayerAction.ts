@@ -1,3 +1,4 @@
+import { readToken } from '../services/authSession'
 import { onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '../api'
@@ -12,10 +13,10 @@ export function usePlayerAction() {
   onBeforeUnmount(() => { disposed = true })
   async function run(task: () => Promise<void>) {
     if (disposed || busy.value || hasPlayerDied()) return
-    const token = localStorage.getItem('wangchen-token')
+    const token = readToken()
     busy.value = true; error.value = ''; notice.value = ''
     try { await task() } catch (reason) {
-      if (disposed || hasPlayerDied() || token !== localStorage.getItem('wangchen-token')) return
+      if (disposed || hasPlayerDied() || token !== readToken()) return
       if (reason instanceof ApiError && (isAuthError(reason.status) || isAuthError(reason.code)) && holdBattleForDeath()) {
         gameSocket.revoke(); error.value = '会话已中断，正在等候最终战况。'; return
       }

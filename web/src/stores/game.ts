@@ -3,22 +3,35 @@ import { defineStore } from 'pinia'
 import { api } from '../api'
 import type { AuthResult, Bundle, Player } from '../types'
 import { hasPlayerDied } from '../services/playerDeath'
+import { clearSession, readRole, readToken, saveSession, type Launch } from '../services/authSession'
 
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref(localStorage.getItem('wangchen-token') ?? '')
-  const role = ref(localStorage.getItem('wangchen-role') ?? 'PLAYER')
+  const token = ref(readToken())
+  const role = ref(readRole())
+  const needsCharacter = ref(false)
   async function login(username: string, password: string) {
-    const result = await api<AuthResult>('/auth/login', { username, password })
+    return accept(await api<AuthResult>('/auth/login', { username, password }), false)
+  }
+  async function loginPlatform(launch: Launch) {
+    return accept(await api<AuthResult>('/auth/linyan/login', launch), true)
+  }
+  function accept(result: AuthResult, fromPlatform: boolean) {
     useExploreStore().logs = []
     usePlayerStore().player = null
+    needsCharacter.value = !result.hasPlayer
     token.value = result.tokenValue; role.value = result.role
-    localStorage.setItem('wangchen-token', result.tokenValue)
-    localStorage.setItem('wangchen-role', result.role)
+    saveSession(result.tokenValue, result.role, fromPlatform)
     return result
   }
-  function clear(preserveJourney = false) { token.value = ''; role.value = 'PLAYER'; localStorage.removeItem('wangchen-token'); localStorage.removeItem('wangchen-role'); if (!preserveJourney && !hasPlayerDied()) useExploreStore().logs = [] }
+  function clear(preserveJourney = false) {
+    token.value = ''
+    role.value = 'PLAYER'
+    needsCharacter.value = false
+    clearSession()
+    if (!preserveJourney && !hasPlayerDied()) useExploreStore().logs = []
+  }
   async function logout() { try { await api('/auth/logout', {}) } finally { clear(); if (!hasPlayerDied()) usePlayerStore().player = null } }
-  return { token, role, login, logout, clear }
+  return { token, role, needsCharacter, login, loginPlatform, logout, clear }
 })
 export const useGameDataStore = defineStore('game-data', () => {
   const bundle = ref<Bundle | null>(null)
@@ -30,9 +43,9 @@ export const usePlayerStore = defineStore('player', () => {
   const realm = computed(() => useGameDataStore().bundle?.realms.find(r => r.code === player.value?.realmCode))
   async function refresh() {
     if (hasPlayerDied()) return
-    const token = localStorage.getItem('wangchen-token')
+    const token = readToken()
     const next = await api<Player>('/player/me')
-    if (!hasPlayerDied() && token === localStorage.getItem('wangchen-token')) player.value = next
+    if (!hasPlayerDied() && token === readToken()) player.value = next
   }
   return { player, realm, refresh }
 })

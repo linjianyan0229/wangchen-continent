@@ -1,6 +1,5 @@
 package com.wangchen.auth;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -9,10 +8,11 @@ import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface UserMapper extends BaseMapper<UserEntity> {
-    default UserEntity selectByUsername(String username) {
-        return selectOne(new LambdaQueryWrapper<UserEntity>()
-                .eq(UserEntity::getUsername, username));
-    }
+    @Select("SELECT id, username, password_hash, role, status FROM users WHERE username=#{username} AND linyan_game_id IS NULL")
+    UserEntity selectByUsername(@Param("username") String username);
+
+    @Update("UPDATE users SET registered_ip=#{ip} WHERE id=#{id} AND linyan_game_id IS NOT NULL AND last_login_ip IS NULL")
+    int claimRegistrationIp(@Param("id") long id, @Param("ip") String ip);
 
     // The lock lasts until commit, including the subsequent count and INSERT.
     @Update("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE")

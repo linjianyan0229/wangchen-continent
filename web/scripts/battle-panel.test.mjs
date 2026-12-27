@@ -186,7 +186,9 @@ function harness(t, initial = snapshot()) {
     } },
     '../../composables/usePreferences': { usePreferences: () => preferences },
     '../../stores/game': { useAuthStore: () => ({ role: 'PLAYER' }) },
-    '../../services/playerDeath': execute(deathCode, 'playerDeath.ts', globals, { vue, '../components/battle/battleSnapshot': battleSnapshot }),
+    '../../services/playerDeath': execute(deathCode, 'playerDeath.ts', globals, {
+      vue, '../components/battle/battleSnapshot': battleSnapshot, './authSession': { clearSession: noop },
+    }),
     '../../services/pixelAudio': audioApi,
     './battleChoreography': choreography, './battleSnapshot': battleSnapshot,
     ...Object.fromEntries(['../pixel/PixelPanel.vue', '../pixel/PixelButton.vue', './BattleUnitCard.vue', './BattleVfxLayer.vue']

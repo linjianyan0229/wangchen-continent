@@ -1,3 +1,4 @@
+import { readToken } from '../services/authSession'
 import { computed, reactive, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { gameRequestId, gameSocket, isAuthError } from '../services/gameSocket'
@@ -52,11 +53,11 @@ export const useChatStore = defineStore('chat', () => {
     channels[channel].messages = [...entries.values()].sort((a, b) => a.id - b.id).slice(-200)
   }
   async function get(path: string, signal: AbortSignal): Promise<unknown> {
-    const token = localStorage.getItem('wangchen-token') ?? ''
+    const token = readToken()
     const response = await fetch('/api' + path, { headers: { satoken: token, Accept: 'application/json' }, cache: 'no-store', signal })
     const body = chatRecord(await response.json())
     if (!response.ok || body.code !== 0) {
-      if (!signal.aborted && token === localStorage.getItem('wangchen-token') && (isAuthError(response.status) || isAuthError(body.code))) gameSocket.revoke()
+      if (!signal.aborted && token === readToken() && (isAuthError(response.status) || isAuthError(body.code))) gameSocket.revoke()
       throw new ChatRequestError(body.code, typeof body.message === 'string' ? body.message : '传音阵暂时无应，请重试。')
     }
     return body.data
