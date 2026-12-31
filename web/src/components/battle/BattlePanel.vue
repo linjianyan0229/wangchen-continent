@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { assetUrl } from '../../utils/assets'
 import { useBattle } from '../../composables/useBattle'
 import { usePreferences } from '../../composables/usePreferences'
+import { useSceneBackground } from '../../composables/useSceneBackground'
 import type { BattleItem, BattleSide, BattleSkill, BattleSnapshot, BattleUnit } from '../../types/battle'
 import PixelPanel from '../pixel/PixelPanel.vue'
 import PixelButton from '../pixel/PixelButton.vue'
@@ -20,6 +22,8 @@ const { snapshot, connection, error, isAwaitingTurn, isRecovering, sessionMissin
   attack, flee, castSkill, useItem, skillDisabledReason, itemDisabledReason, reconnect,
 } = useBattle({ battleId: () => props.battleId, initialSnapshot: () => props.initialSnapshot,
   onFinished: state => emit('finished', state) })
+const arenaBackground = useSceneBackground(() => snapshot.value
+  ? battleAsset(snapshot.value.background, 'scenes', '青石荒野.webp') : '')
 
 const panel = ref<HTMLElement | null>(null)
 const resultSurface = ref<HTMLElement | null>(null)
@@ -39,7 +43,7 @@ const potionKeys = ['Q', 'W', 'E'] as const
 const potionNames = ['回春丹位', '回灵丹位', '增益丹位'] as const
 function potionKind(item: BattleItem) {
   const effect = text(record(item.useEffect).type)
-  if (effect === 'HEAL' || effect === 'HEAL_AND_SHIELD' || /elixir_hp|heal|回春/.test(item.itemCode + item.name)) return 0
+  if (effect === 'DUAL_RECOVERY' || effect === 'HEAL' || effect === 'HEAL_AND_SHIELD' || /elixir_hp|heal|回春/.test(item.itemCode + item.name)) return 0
   if (effect === 'RESTORE_MP' || /elixir_mp|restore_mp|回灵/.test(item.itemCode + item.name)) return 1
   return 2
 }
@@ -233,6 +237,7 @@ function itemReason(item?: BattleItem) {
   if (intrinsic) return intrinsic
   const player = snapshot.value?.player, effect = text(record(item?.useEffect).type)
   if (player && effect === 'HEAL' && player.hp >= player.maxHp) return '气血已满'
+  if (player && effect === 'DUAL_RECOVERY' && player.hp >= player.maxHp && player.mp >= player.maxMp) return '气血与灵力已满'
   if (player && effect === 'RESTORE_MP' && player.mp >= player.maxMp) return '灵力已满'
   return actionBlockReason.value
 }
@@ -348,19 +353,19 @@ defineExpose({ reconnect })
           <BattleUnitCard :unit="units!.player" />
           <PixelPanel class="battle-round">
             <small>斗法回合</small><strong>第 {{ snapshot.round }} 回合</strong>
-            <div class="battle-order" aria-label="按身法排列；服药优先，实际动作顺序以战报为准"><template v-for="(unit, index) in orderedUnits" :key="unit.unitId"><span v-if="index" aria-hidden="true">›</span><img :src="battleAsset(unit.portrait, 'actors', unit.unitId === snapshot.player.unitId ? 'actor_cultivator_cyan.png' : 'monster_demon_wolf.png')" :alt="unit.name" :title="unit.name + ' · 身法 ' + unit.spd" /></template></div>
+            <div class="battle-order" aria-label="按身法排列；服药优先，实际动作顺序以战报为准"><template v-for="(unit, index) in orderedUnits" :key="unit.unitId"><span v-if="index" aria-hidden="true">›</span><img :src="battleAsset(unit.portrait, 'actors', unit.unitId === snapshot.player.unitId ? '青衫剑修.png' : '赤眼妖狼.png')" :alt="unit.name" :title="unit.name + ' · 身法 ' + unit.spd" /></template></div>
             <small>{{ isPresenting ? '战况反馈' : isFinished ? '战局已定' : '身法次序 · 服药优先' }}</small>
           </PixelPanel>
           <BattleUnitCard :unit="units!.enemy" enemy />
         </div>
 
-        <div class="battle-arena" :class="[arenaShake, { 'hit-stop': playback?.hitStop }]" :data-phase="playback?.phase" :style="{ backgroundImage: 'url(' + JSON.stringify(battleAsset(snapshot.background, 'scenes', 'scene-explore-wild.webp')) + ')' }">
+        <div class="battle-arena" :class="[arenaShake, { 'hit-stop': playback?.hitStop }]" :data-phase="playback?.phase" :style="{ backgroundImage: 'url(' + JSON.stringify(arenaBackground) + ')' }">
           <span class="battle-arena-caption">{{ isFinished && !isPresenting ? resultTitle : '青锋出鞘 · 生死一瞬' }}</span>
           <div v-for="side in sides" :key="side" class="battle-actor" :class="['battle-actor-' + side, { casting: playback?.event.actor === side && playback.phase === 'CAST', releasing: playback?.event.actor === side && playback.phase === 'RELEASE' && playback.move.move === 'melee', 'impact-hold': playback?.event.actor === side && playback.hitStop && playback.move.move === 'melee', dodging: dodging === side, struck: struck === side, 'hit-flash': struck === side && hitFlash, heavy: playback?.move.shake === 'heavy' || playback?.move.shake === 'medium', dying: dying === side && !reducedMotion, 'flee-success': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase !== 'CAST' && playback.event.fleeSuccess, 'flee-blocked': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase === 'RELEASE' && !playback.event.fleeSuccess }]">
             <span v-if="side === 'player' && actionsReady" class="battle-turn-marker" aria-hidden="true">▼</span>
-            <span v-if="units![side].shield > 0" class="battle-shield-aura" aria-hidden="true"><img src="/assets/vfx/vfx_shield_aura.png" alt="" /></span>
-            <img v-if="dodging === side" class="battle-afterimage" aria-hidden="true" alt="" :src="battleAsset(snapshot[side].portrait, 'actors', side === 'player' ? 'actor_cultivator_cyan.png' : 'monster_demon_wolf.png')" />
-            <img :src="battleAsset(snapshot[side].portrait, 'actors', side === 'player' ? 'actor_cultivator_cyan.png' : 'monster_demon_wolf.png')" :alt="snapshot[side].name" />
+            <span v-if="units![side].shield > 0" class="battle-shield-aura" aria-hidden="true"><img :src="assetUrl('vfx/特效_护盾常驻.png')" alt="" /></span>
+            <img v-if="dodging === side" class="battle-afterimage" aria-hidden="true" alt="" :src="battleAsset(snapshot[side].portrait, 'actors', side === 'player' ? '青衫剑修.png' : '赤眼妖狼.png')" />
+            <img :src="battleAsset(snapshot[side].portrait, 'actors', side === 'player' ? '青衫剑修.png' : '赤眼妖狼.png')" :alt="snapshot[side].name" />
             <span class="battle-actor-name">{{ snapshot[side].name }}</span>
             <span v-for="entry in feedback.filter(value => value.side === side)" :key="entry.key" class="battle-float" :class="['float-' + entry.kind, { 'float-heavy': entry.heavy }]" :style="{ '--float-line': entry.line }" aria-hidden="true">{{ entry.label }}</span>
           </div>
@@ -382,7 +387,7 @@ defineExpose({ reconnect })
             <div class="battle-skill-slots">
               <div v-for="entry in slots" :key="entry.slot" class="battle-slot-wrap" :class="{ 'is-hover-dismissed': dismissedHoverSlot === 'skill-' + entry.slot }" @pointerenter="enterSlot('skill-' + entry.slot)" @pointerleave="leaveSlot('skill-' + entry.slot)">
                 <button type="button" class="battle-slot" :class="{ 'is-empty': !entry.skill }" :aria-disabled="!actionsReady || !!skillReason(entry.skill)" :aria-label="'神通 ' + entry.slot + '：' + (entry.skill?.name ?? '待装配')" :aria-describedby="'battle-skill-info-' + entry.slot" :aria-keyshortcuts="String(entry.slot)" @click="performSkill(entry.skill, $event)">
-                  <span class="battle-slot-art"><kbd>{{ entry.slot }}</kbd><img v-if="entry.skill" :src="battleAsset(entry.skill.icon, 'icons', 'icon_skill_scroll.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="entry.skill" class="battle-mp-cost">{{ entry.skill.mpCost }} MP</small><span v-if="entry.skill && entry.skill.remainingCooldown > 0" class="battle-cooldown"><b>{{ entry.skill.remainingCooldown }}</b><small>回合 CD</small></span></span>
+                  <span class="battle-slot-art"><kbd>{{ entry.slot }}</kbd><img v-if="entry.skill" :src="battleAsset(entry.skill.icon, 'icons', '功法书卷.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="entry.skill" class="battle-mp-cost">{{ entry.skill.mpCost }} MP</small><span v-if="entry.skill && entry.skill.remainingCooldown > 0" class="battle-cooldown"><b>{{ entry.skill.remainingCooldown }}</b><small>回合 CD</small></span></span>
                   <strong>{{ entry.skill?.name ?? '待装配' }}</strong><small class="battle-slot-state">{{ entry.skill ? skillReason(entry.skill) || '可施展' : '空槽 · 可装配' }}</small>
                 </button>
                 <span :id="'battle-skill-info-' + entry.slot" class="battle-slot-tooltip" role="tooltip"><b>{{ entry.skill?.name ?? '神通 ' + entry.slot }}</b>{{ skillTitle(entry.skill) }}</span>
@@ -395,7 +400,7 @@ defineExpose({ reconnect })
             <div class="battle-potion-slots">
               <div v-for="(item, index) in pills" :key="potionKeys[index]" class="battle-slot-wrap" :class="{ 'is-hover-dismissed': dismissedHoverSlot === 'potion-' + index }" @pointerenter="enterSlot('potion-' + index)" @pointerleave="leaveSlot('potion-' + index)">
                 <button type="button" class="battle-slot" :class="{ 'is-empty': !item }" :aria-disabled="!actionsReady || !!itemReason(item)" :aria-label="'丹药 ' + potionKeys[index] + '：' + (item?.name ?? potionNames[index])" :aria-describedby="'battle-potion-info-' + index" :aria-keyshortcuts="potionKeys[index]" @click="performItem(item, $event)">
-                  <span class="battle-slot-art"><kbd>{{ potionKeys[index] }}</kbd><img v-if="item" :src="battleAsset(item.icon, 'icons', 'icon_talisman.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="item" class="battle-quantity">×{{ itemStock(item) }}</small><span v-if="item && item.remainingCooldown > 0" class="battle-cooldown"><b>{{ item.remainingCooldown }}</b><small>回合 CD</small></span></span>
+                  <span class="battle-slot-art"><kbd>{{ potionKeys[index] }}</kbd><img v-if="item" :src="battleAsset(item.icon, 'icons', '回春灵符.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="item" class="battle-quantity">×{{ itemStock(item) }}</small><span v-if="item && item.remainingCooldown > 0" class="battle-cooldown"><b>{{ item.remainingCooldown }}</b><small>回合 CD</small></span></span>
                   <strong>{{ item?.name ?? potionNames[index] }}</strong><small v-if="item" class="battle-slot-limit">本场余 {{ Math.max(0, item.combatUseLimit - item.used) }}/{{ item.combatUseLimit }} 次</small><small class="battle-slot-state">{{ item ? itemReason(item) || '可服用' : '行囊暂无' }}</small>
                 </button>
                 <select v-if="(potionChoices[index]?.length ?? 0) > 1" class="battle-potion-picker" :aria-label="`切换 ${potionKeys[index]} 丹药`" :value="item?.itemCode" :disabled="!actionsReady" @change="switchPotion(index, $event)">
@@ -421,7 +426,7 @@ defineExpose({ reconnect })
     <div v-if="showResult && snapshot" class="battle-result-shade">
       <div ref="resultSurface" class="battle-result-surface" role="region" aria-labelledby="battle-result-title" aria-describedby="battle-result-description" tabindex="-1">
         <PixelPanel class="battle-result" :class="{ 'battle-death': isDeath, 'battle-saved': substituteSaved }" variant="scroll">
-          <img v-if="substituteSaved" src="/assets/icons/icon_item_substitute_doll.png" width="48" height="48" alt="替劫灵偶" />
+          <img v-if="substituteSaved" :src="assetUrl('icons/替劫灵偶.png')" width="48" height="48" alt="替劫灵偶" />
           <span v-else class="eyebrow">{{ isDeath ? '仙途终章 · 永久销号' : snapshot.status === 'VICTORY' ? '凯旋 · 机缘已结算' : '归途 · 斗法终了' }}</span><h2 id="battle-result-title">{{ resultTitle }}</h2><p id="battle-result-description">{{ resultDescription }}</p>
           <template v-if="isDeath">
             <dl class="death-summary"><div><dt>陨落道号</dt><dd>{{ snapshot.deathSummary?.daoName || snapshot.player.name }}</dd></div><div><dt>最终境界</dt><dd>{{ snapshot.deathSummary?.realmName || '境界未详' }}</dd></div>
@@ -436,7 +441,7 @@ defineExpose({ reconnect })
             <PixelButton type="button" tone="gold" @click="emit('reincarnate')">轮回重修（重新注册）</PixelButton>
           </template>
           <div v-if="!isDeath && snapshot.rewards" class="battle-rewards"><span>修为 <b>{{ signed(snapshot.rewards.exp) }}</b></span><span>灵石 <b>{{ signed(snapshot.rewards.spiritStones) }}</b></span></div>
-          <ul v-if="!isDeath && snapshot.rewards?.items.length" class="battle-loot"><li v-for="(item, index) in snapshot.rewards.items" :key="index"><img :src="battleAsset(item.icon, 'icons', 'icon_storage_bag.png')" alt="" /><span>{{ item.name ?? item.itemCode ?? '机缘所得' }}<template v-if="item.quantity != null"> ×{{ item.quantity }}</template></span></li></ul>
+          <ul v-if="!isDeath && snapshot.rewards?.items.length" class="battle-loot"><li v-for="(item, index) in snapshot.rewards.items" :key="index"><img :src="battleAsset(item.icon, 'icons', '储物袋.png')" alt="" /><span>{{ item.name ?? item.itemCode ?? '机缘所得' }}<template v-if="item.quantity != null"> ×{{ item.quantity }}</template></span></li></ul>
           <p v-for="entry in isDeath ? [] : proficiency" :key="entry" class="battle-proficiency">熟练度 · {{ entry }}</p>
           <PixelButton v-if="!isDeath" type="button" tone="gold" @click="closePanel">{{ substituteSaved ? '暂避锋芒 · 返回山海' : '收剑离开' }}</PixelButton>
         </PixelPanel>

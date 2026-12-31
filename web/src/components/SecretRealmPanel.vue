@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { actorPortraitPath, allVfxCodes, assetUrl } from '../utils/assets'
+import { preloadAsset } from '../utils/assetFallback'
+import { isVfxReady, preloadVfx } from '../utils/vfxPreload'
+import { collectRaidVfxCodes } from './battle/battleChoreography'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
 import { useRaidStore } from '../stores/raid'
 import { useChatStore } from '../stores/chat'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
 import { useActiveBattle } from '../composables/useActiveBattle'
+import { savingData } from '../composables/usePreferences'
+import { useSceneBackground } from '../composables/useSceneBackground'
 import { roots } from '../utils/spiritRoots'
 import type { Raid, RaidLog, Team } from '../types/raid'
 import PixelModal from './pixel/PixelModal.vue'
@@ -30,6 +36,7 @@ const team = computed(() => store.team)
 const region = computed(
   () => regions.value.find((r) => r.code === (team.value?.regionCode ?? selected.value)) ?? regions.value[0],
 )
+const regionBackground = useSceneBackground(() => region.value ? assetUrl(region.value.background) : '')
 const boss = computed(() => data.bundle?.bosses.find((b) => b.regionCode === region.value?.code))
 const item = (code?: string) => data.bundle?.items.find((i) => i.code === code)
 const realm = (order: number) => data.bundle?.realms.find((r) => r.order === order)?.name
@@ -119,11 +126,62 @@ watch(
   },
 )
 watch(() => [region.value?.code, store.active], refreshLogs, { immediate: true })
+
+const currentBossVfx = computed(() => boss.value?.skills?.map(s => s.vfxCode).filter(Boolean) ?? [])
+watch([currentBossVfx, () => team.value?.teamId], ([codes]) => {
+  void preloadVfx(codes)
+}, { immediate: true })
+
+const campVfx = computed(() => {
+  const bosses = savingData.value ? currentBossVfx.value
+    : data.bundle?.bosses.flatMap(b => b.skills?.map(s => s.vfxCode) ?? []) ?? []
+  const self = player.player
+  const actions = self ? [
+    ...self.skills.map(s => s.skillCode),
+    ...self.items.filter(i => i.status === 'BAG' && i.category === 'ELIXIR' && i.quantity > 0).map(i => i.itemCode),
+  ] : []
+  return collectRaidVfxCodes(bosses, actions)
+})
+
+watch(campVfx, async (core, _, onCleanup) => {
+  let cancelled = false
+  let cancelIdle: (() => void) | undefined
+  onCleanup(() => {
+    cancelled = true
+    cancelIdle?.()
+  })
+  await preloadVfx(core, 4)
+  if (cancelled || savingData.value) return
+  // A local fallback can itself time out while the camp is loading. Give any
+  // unfinished core frame one more chance in the idle pass before combat.
+  const remaining = allVfxCodes().filter(code => !/^vfx_(?:re)?forge_/.test(code) && !isVfxReady(code))
+  // The current scene and portrait already load in the template. Warm other
+  // previews after the VFX so large images do not stall the core probes.
+  const previews = [
+    ...(data.bundle?.bosses ?? []).filter(b => b.code !== boss.value?.code).map(b => b.portrait),
+    ...regions.value.filter(r => r.code !== region.value?.code).map(r => r.background),
+  ]
+  function schedule() {
+    if (cancelled || savingData.value || (!remaining.length && !previews.length)) return
+    const run = () => {
+      if (cancelled || savingData.value) return
+      if (remaining.length) void preloadVfx(remaining.splice(0, 4)).then(schedule)
+      else void preloadAsset(assetUrl(previews.shift()!)).then(schedule)
+    }
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run)
+      cancelIdle = () => window.cancelIdleCallback(id)
+    } else {
+      const id = window.setTimeout(run, 800)
+      cancelIdle = () => window.clearTimeout(id)
+    }
+  }
+  schedule()
+}, { immediate: true })
+
 let timer: ReturnType<typeof setInterval>
 onMounted(() => {
   void store.refresh()
-  for (const b of data.bundle?.bosses ?? []) new Image().src = '/assets/' + b.portrait
-  for (const r of regions.value) new Image().src = '/assets/' + r.background
   timer = setInterval(() => {
     if (!document.hidden && !store.busy && !store.active) void store.refresh()
   }, 12000)
@@ -143,7 +201,7 @@ onBeforeUnmount(() => clearInterval(timer))
         <strong>{{ r.name }} <i v-if="progress(r.code)?.cleared">通</i></strong>
         <small>{{ realm(r.requiredRealmOrder) }}</small>
         <span
-          ><img :src="'/assets/icons/' + item(r.teamUnlockRule?.keyItemCode)?.icon" alt="" />{{
+          ><img :src="assetUrl('icons/' + item(r.teamUnlockRule?.keyItemCode)?.icon)" alt="" />{{
             item(r.teamUnlockRule?.keyItemCode)?.name
           }}
           ×{{ progress(r.code)?.keyCount ?? bagKeyCount(r.teamUnlockRule?.keyItemCode) }}</span
@@ -155,10 +213,10 @@ onBeforeUnmount(() => clearInterval(timer))
       :class="{ compact: team }"
       :style="{
         backgroundImage:
-          'linear-gradient(90deg,#0c1e1eb0,#0b191e77,#102526e6),url(/assets/' + region.background + ')',
+          'linear-gradient(90deg,#0c1e1eb0,#0b191e77,#102526e6),url(' + JSON.stringify(regionBackground) + ')',
       }"
     >
-      <img :key="boss.code" class="guardian" :src="'/assets/' + boss.portrait" alt="" />
+      <img :key="boss.code" class="guardian" :src="assetUrl(boss.portrait)" alt="" />
       <div>
         <small>{{ boss.title }} · 推荐 {{ realm(boss.recommendedRealmOrder) }}</small>
         <h2>{{ boss.name }}</h2>
@@ -166,7 +224,7 @@ onBeforeUnmount(() => clearInterval(timer))
           <img
             v-for="drop in boss.rewards.drops"
             :key="drop.itemCode"
-            :src="'/assets/icons/' + item(drop.itemCode)?.icon"
+            :src="assetUrl('icons/' + item(drop.itemCode)?.icon)"
             :title="item(drop.itemCode)?.name"
             :alt="item(drop.itemCode)?.name"
           />
@@ -194,7 +252,7 @@ onBeforeUnmount(() => clearInterval(timer))
       <p>{{ team.title }} · 出钥人：{{ payer?.daoName }}（持有 {{ payer?.keyCount }} 枚）</p>
       <div class="party">
         <article v-for="m in team.members" :key="m.playerId">
-          <img :src="'/assets/actors/' + m.avatarCode + '.png'" alt="" />
+          <img :src="actorPortraitPath(m.avatarCode)" alt="" />
           <strong>{{ m.playerId === team.leaderPlayerId ? '队长 · ' : '' }}{{ m.daoName }}</strong>
           <small>{{ m.realmName }} · {{ roots[m.spiritRoot] }}灵根</small>
           <span>气血 {{ m.hp }}/{{ m.maxHp }} · 精力 {{ m.stamina }}</span>
@@ -253,7 +311,7 @@ onBeforeUnmount(() => clearInterval(timer))
         ><button @click="store.respond(i.inviteId, false)">婉拒</button>
       </div>
       <header>
-        <strong><img src="/assets/icons/icon_team_banner.png" alt="" /> 招募大厅</strong>
+        <strong><img :src="assetUrl('icons/组队战旗.png')" alt="" /> 招募大厅</strong>
         <button @click="all = !all">{{ all ? '只看' + region.name : '全部秘境' }}</button><button
           @click="store.refresh()"
         >
@@ -558,7 +616,17 @@ summary {
   border: 1px solid #907447;
 }
 @media (max-width: 720px) {
-  .gates,
+  .gates {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(112px, 1fr);
+    overflow-x: auto;
+    padding: 2px 2px 6px;
+    scroll-snap-type: x proximity;
+  }
+  .gates button {
+    scroll-snap-align: start;
+  }
   .party {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

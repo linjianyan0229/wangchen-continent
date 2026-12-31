@@ -88,6 +88,16 @@ class WsAuthenticatorTest {
     }
 
     @Test
+    void adminCannotConnectEvenWithAnExistingCharacterOrAfterDemotion() {
+        user.setRole("ADMIN");
+        assertCode(() -> auth.authenticate(token), 40300);
+        logic.getSessionByLoginId(7L).set("role", "ADMIN");
+        user.setRole("PLAYER");
+        assertCode(() -> auth.authenticate(token), 40300);
+        verifyNoInteractions(players);
+    }
+
+    @Test
     void missingPlayerIsRejected() {
         when(players.selectByUserId(7L)).thenReturn(null);
         assertCode(() -> auth.authenticate(token), 40400);

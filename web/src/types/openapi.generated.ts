@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/api/admin/ads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publishAd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alchemy/brew": {
         parameters: {
             query?: never;
@@ -221,7 +269,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["challenge_1"];
+        post: operations["challenge_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -235,7 +283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["logs_2"];
+        get: operations["logs_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -491,7 +539,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -571,7 +619,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -635,7 +683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -923,7 +971,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["logs_1"];
+        get: operations["logs_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1227,7 +1275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1275,7 +1323,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1310,6 +1358,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["switchMain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solo-dungeons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solo-dungeons/{code}/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["challenge_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solo-dungeons/{code}/sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sweep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solo-dungeons/{code}/unlock-extra": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unlockExtra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solo-dungeons/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["logs_1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1624,6 +1752,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Advertisement: {
+            content?: string;
+        };
         AlchemyBrewRequest: {
             recipeCode?: string;
         };
@@ -1745,6 +1876,12 @@ export interface components {
             data?: components["schemas"]["AlchemyStatus"];
             message?: string;
         };
+        ApiResponseChatMessage: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["ChatMessage"];
+            message?: string;
+        };
         ApiResponseDuelResult: {
             /** Format: int32 */
             code?: number;
@@ -1821,6 +1958,18 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["RaidLog"][];
+            message?: string;
+        };
+        ApiResponseListSoloDungeonLog: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["SoloDungeonLog"][];
+            message?: string;
+        };
+        ApiResponseListSoloDungeonStatus: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["SoloDungeonStatus"][];
             message?: string;
         };
         ApiResponseListTowerLog: {
@@ -1909,6 +2058,18 @@ export interface components {
             data?: components["schemas"]["Snapshot"];
             message?: string;
         };
+        ApiResponseSoloDungeonProgress: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["SoloDungeonProgress"];
+            message?: string;
+        };
+        ApiResponseSoloDungeonResult: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["SoloDungeonResult"];
+            message?: string;
+        };
         ApiResponseTeamSnapshot: {
             /** Format: int32 */
             code?: number;
@@ -1931,6 +2092,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["TributeResult"];
+            message?: string;
+        };
+        ApiResponseUserPage: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["UserPage"];
             message?: string;
         };
         ApiResponseVoid: {
@@ -2340,6 +2507,12 @@ export interface components {
             regionName?: string;
             teamCode?: string;
             title?: string;
+        };
+        ItemCatalogResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["ItemDefinition"][];
+            message?: string;
         };
         ItemDefinition: {
             category?: string;
@@ -2793,6 +2966,71 @@ export interface components {
             status?: string;
             telegraph?: string;
         };
+        SoloDungeonDrop: {
+            itemCode?: string;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        SoloDungeonLog: {
+            /** Format: date-time */
+            createdAt?: string;
+            dungeonCode?: string;
+            /** Format: int64 */
+            id?: number;
+            rewards?: components["schemas"]["SoloDungeonReward"];
+            /** Format: int32 */
+            rounds?: number;
+            sweep?: boolean;
+            victory?: boolean;
+            /** Format: int32 */
+            wavesCleared?: number;
+        };
+        SoloDungeonProgress: {
+            /** Format: int32 */
+            bestRounds?: number;
+            /** Format: int32 */
+            dailyAttempts?: number;
+            /** Format: int32 */
+            dailyExtra?: number;
+            /** Format: int32 */
+            dailyLimit?: number;
+            firstCleared?: boolean;
+            /** Format: int64 */
+            passOwned?: number;
+            /** Format: int32 */
+            totalClears?: number;
+        };
+        SoloDungeonResult: {
+            dungeonCode?: string;
+            firstClear?: boolean;
+            progress?: components["schemas"]["SoloDungeonProgress"];
+            rewards?: components["schemas"]["SoloDungeonReward"];
+            /** Format: int32 */
+            rounds?: number;
+            sweep?: boolean;
+            victory?: boolean;
+            waves?: components["schemas"]["SoloDungeonWaveReplay"][];
+            /** Format: int32 */
+            wavesCleared?: number;
+        };
+        SoloDungeonReward: {
+            /** Format: int64 */
+            exp?: number;
+            items?: components["schemas"]["SoloDungeonDrop"][];
+            /** Format: int64 */
+            spiritStones?: number;
+        };
+        SoloDungeonStatus: {
+            dungeon?: components["schemas"]["JsonNode"];
+            progress?: components["schemas"]["SoloDungeonProgress"];
+        };
+        SoloDungeonWaveReplay: {
+            battleLog?: components["schemas"]["BattleRound"][];
+            name?: string;
+            /** Format: int32 */
+            rounds?: number;
+            victory?: boolean;
+        };
         StepRequest: {
             regionCode?: string;
         };
@@ -2915,6 +3153,26 @@ export interface components {
             tributeCount?: number;
             tributedToday?: boolean;
         };
+        UserPage: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+            users?: components["schemas"]["UserSummary"][];
+        };
+        UserSummary: {
+            account?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            daoName?: string;
+            enabled?: boolean;
+            realm?: string;
+            role?: string;
+            /** Format: int64 */
+            uid?: number;
+        };
         WeeklyBoss: {
             /** Format: int32 */
             atk?: number;
@@ -2954,6 +3212,74 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    publishAd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Advertisement"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChatMessage"];
+                };
+            };
+        };
+    };
+    items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemCatalogResponse"];
+                };
+            };
+        };
+    };
+    users: {
+        parameters: {
+            query?: {
+                page?: number;
+                q?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUserPage"];
+                };
+            };
+        };
+    };
     brew: {
         parameters: {
             query?: never;
@@ -3248,7 +3574,7 @@ export interface operations {
             };
         };
     };
-    challenge_1: {
+    challenge_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3272,7 +3598,7 @@ export interface operations {
             };
         };
     };
-    logs_2: {
+    logs_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3628,7 +3954,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3744,7 +4070,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3830,7 +4156,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 page?: number;
@@ -4245,7 +4571,7 @@ export interface operations {
             };
         };
     };
-    logs_1: {
+    logs_2: {
         parameters: {
             query?: {
                 limit?: number;
@@ -4735,7 +5061,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -4803,7 +5129,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4867,6 +5193,112 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSoloDungeonStatus"];
+                };
+            };
+        };
+    };
+    challenge_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSoloDungeonResult"];
+                };
+            };
+        };
+    };
+    sweep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSoloDungeonResult"];
+                };
+            };
+        };
+    };
+    unlockExtra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSoloDungeonProgress"];
+                };
+            };
+        };
+    };
+    logs_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSoloDungeonLog"];
                 };
             };
         };

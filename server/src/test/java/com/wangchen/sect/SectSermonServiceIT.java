@@ -3,9 +3,11 @@ package com.wangchen.sect;
 import com.wangchen.ProgressionITSupport;
 import com.wangchen.item.ItemService;
 import com.wangchen.idle.IdleService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
 
 class SectSermonServiceIT extends ProgressionITSupport {
@@ -13,6 +15,11 @@ class SectSermonServiceIT extends ProgressionITSupport {
     @Autowired SectSermonService sermon;
     @Autowired ItemService items;
     @Autowired IdleService idle;
+
+    @BeforeEach
+    void isolateSettlementCalls() {
+        clearInvocations(idle);
+    }
 
     @Test void sermonOnceAndIncenseCap() {
         try (var ignored=login()) {
@@ -33,6 +40,28 @@ class SectSermonServiceIT extends ProgressionITSupport {
             }
             assertThatThrownBy(()->items.use(item)).hasMessageContaining("上限");
             assertThat(jdbc.queryForObject("SELECT quantity FROM player_items WHERE id=?",Integer.class,item)).isOne();
+        }
+    }
+
+    @Test void mixedIncenseKeepsTheStrongerBonusAndAppliesEachDurationCap() {
+        try (var ignored = login()) {
+            jdbc.update("UPDATE players SET realm_order=14, idle_settled_at=? WHERE id=?",
+                    java.sql.Timestamp.from(NOW.minusSeconds(60)), playerId);
+            String insert = "INSERT INTO player_items(player_id,item_code,category,quantity) VALUES(?,?,'ELIXIR',7) RETURNING id";
+            long low = jdbc.queryForObject(insert, Long.class, playerId, "item_incense_exp_boost");
+            long high = jdbc.queryForObject(insert, Long.class, playerId, "elixir_saint_incense");
+            items.use(low);
+            var upgraded = items.use(high);
+            verify(idle).settle();
+            assertThat(upgraded.get("message").toString()).contains("太初悟道香", "80%");
+            assertThat(items.use(low).get("message").toString()).contains("悟道灵香", "80%");
+            assertThat(jdbc.queryForObject("SELECT exp_buff_ratio FROM players WHERE id=?", Double.class, playerId)).isEqualTo(.8);
+            assertThat(jdbc.queryForObject("SELECT exp_buff_until FROM players WHERE id=?", java.sql.Timestamp.class, playerId)
+                    .toInstant()).isEqualTo(NOW.plusSeconds(7 * 3600));
+            for (int i = 0; i < 3; i++) items.use(high);
+            assertThatThrownBy(() -> items.use(low)).hasMessageContaining("12 小时");
+            assertThatThrownBy(() -> items.use(high)).hasMessageContaining("18 小时");
+            assertThat(jdbc.queryForObject("SELECT quantity FROM player_items WHERE id=?", Integer.class, high)).isEqualTo(3);
         }
     }
 

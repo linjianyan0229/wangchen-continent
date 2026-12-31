@@ -1,4 +1,5 @@
 import type { Bundle } from '../types'
+import { actorAvatarPath } from '../utils/assets'
 import type { ApiResponseData, ApiSchema } from '../api/contracts'
 
 export type ChatChannel = 'WORLD' | 'SYSTEM' | 'SECT' | 'TEAM'
@@ -38,5 +39,5 @@ export function onlinePayload(value: unknown): OnlinePayload | null {
 export function onlinePlayerDisplay(player: OnlinePlayer, bundle: Bundle | null) {
   return { ...player, realmName: bundle?.realms.find(realm => realm.code === player.realmCode)?.name ?? player.realmCode,
     regionName: bundle?.regions.find(region => region.code === player.regionCode)?.name ?? player.regionCode,
-    avatar: '/assets/actors/' + player.avatarCode.replace('actor_', 'avatar_') + '.png' }
+    avatar: actorAvatarPath(player.avatarCode) }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../utils/assets'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { alchemist } from '../utils/sectIdentity'
 import { api } from '../api'
@@ -15,7 +16,20 @@ const data = useGameDataStore(), store = usePlayerStore(), journal = useExploreS
 const { inActiveBattle } = useActiveBattle()
 const status = ref<ApiSchema<'AlchemyStatus'>>(), recipes = ref<Recipe[]>([]), selected = ref(0)
 const exam = ref(false), busy = ref(false), error = ref(''), report = ref(''), now = ref(Date.now())
-const recipe = computed(() => recipes.value[selected.value])
+const ranks = [
+  ['', '全部'], ['JUNIOR_ALCHEMIST', '初级'], ['INTERMEDIATE_ALCHEMIST', '中级'],
+  ['SENIOR_ALCHEMIST', '高级'], ['MASTER_ALCHEMIST', '宗师'], ['GRANDMASTER_ALCHEMIST', '丹圣'],
+] as const
+const rankFilter = ref('')
+const visibleRecipes = computed(() => rankFilter.value
+  ? recipes.value.filter(r => r.requiredAlchemyRank === rankFilter.value) : recipes.value)
+const recipe = computed(() => visibleRecipes.value[selected.value])
+function filterRank(rank: string) {
+  rankFilter.value = rank
+  selected.value = 0
+  report.value = ''
+}
+const hasBonus = computed(() => status.value?.successBonus || status.value?.critBonus || status.value?.feeDiscount)
 const certified = computed(() => alchemist(status.value?.alchemyRank))
 const next = computed(() => alchemist(status.value?.nextRank))
 const eligible = computed(() => (store.player?.realmOrder ?? 0) >= (status.value?.requiredRealmOrder ?? 1))
@@ -85,20 +99,37 @@ async function brew() {
 <template>
   <PixelModal title="洞府 · 炼丹炉" :dismissible="!busy" @close="$emit('close')">
     <div class="hearth">
-      <img :src="'/assets/icons/' + (certified?.icon ?? 'icon_alchemy_pillbox.png')" alt="" />
-      <div><strong>{{ certified?.title ?? '丹道初识' }}</strong><br />灵石 {{ store.player?.spiritStones }}<br v-if="status?.feeDiscount" /><span v-if="status?.feeDiscount">成丹 +{{ status.successBonus }}% · 暴击 +{{ status.critBonus }}% · 费用 −{{ status.feeDiscount }}%</span></div>
+      <img :src="assetUrl('icons/' + (certified?.icon ?? '丹匣.png'))" alt="" />
+      <div>
+        <strong>{{ certified?.title ?? '丹道初识' }}</strong>
+        <div>灵石 {{ store.player?.spiritStones }}</div>
+        <div v-if="status && hasBonus" class="bonuses">
+          <span v-if="status.successBonus">成丹 +{{ status.successBonus }}%</span>
+          <span v-if="status.critBonus">暴击 +{{ status.critBonus }}%</span>
+          <span v-if="status.feeDiscount">费用 −{{ status.feeDiscount }}%</span>
+        </div>
+      </div>
     </div>
     <template v-if="next">
       <PixelButton tone="gold" :disabled="busy || cooldown > 0 || inActiveBattle || !eligible" @click="exam = true">{{ cooldown ? '重考还需 ' + cooldown + ' 秒' : (status?.activeExamId ? '继续' : '参加') + next.title + '考核' }}{{ eligible ? '' : ' · 需' + data.bundle?.realms.find(r => r.order === status?.requiredRealmOrder)?.name }}</PixelButton>
-      <small>限时 10 分钟，化学与方程式各 5 题，80 分及格。</small>
+      <small>限时 10 分钟，两类各 5 题。每类至少答对 3 题，总分达到 80 分及格。</small>
     </template>
     <template v-if="recipe">
-      <nav aria-label="丹方"><button v-for="(r, i) in recipes" :key="r.code" :disabled="busy" :aria-pressed="i === selected" @click="selected = i; report = ''">
-        <img :src="'/assets/icons/' + item(r.outputItemCode)?.icon" alt="" />{{ r.name }}
-      </button></nav>
+      <div class="rank-filter" role="group" aria-label="按段位筛选丹方">
+        <button v-for="[rank, label] in ranks" :key="rank" type="button" :aria-pressed="rankFilter === rank" :disabled="busy" @click="filterRank(rank)">{{ label }}</button>
+      </div>
+      <nav :key="rankFilter" aria-label="丹方">
+        <button v-for="(r, i) in visibleRecipes" :key="r.code" :disabled="busy" :aria-pressed="i === selected" @click="selected = i; report = ''">
+          <img :src="assetUrl('icons/' + item(r.outputItemCode)?.icon)" alt="" />{{ r.name }}
+        </button>
+      </nav>
+      <p class="recipe-title">
+        <strong>{{ recipe.name }} · {{ alchemist(recipe.requiredAlchemyRank)?.title }}</strong>
+        <span>共 {{ visibleRecipes.length }} 张丹方</span>
+      </p>
       <p>{{ item(recipe.outputItemCode)?.description }}</p>
       <div v-for="m in recipe.materials" :key="m.itemCode" class="ingredient">
-        <img :src="'/assets/icons/' + item(m.itemCode)?.icon" alt="" />{{ item(m.itemCode)?.name }}
+        <img :src="assetUrl('icons/' + item(m.itemCode)?.icon)" alt="" />{{ item(m.itemCode)?.name }}
         <b :class="{ shortage: quantity(m.itemCode) < m.quantity }">{{ quantity(m.itemCode) }} / {{ m.quantity }}</b>
         <span v-if="quantity(m.itemCode) < m.quantity" class="source">来源：{{ sources.get(m.itemCode)?.join(' / ') || '山下坊市' }}</span>
       </div>
@@ -106,7 +137,7 @@ async function brew() {
       <small v-if="recipe.effectiveSuccessPercent > recipe.successPercent">已含灵脉与阶位加成 +{{ recipe.effectiveSuccessPercent - recipe.successPercent }}%</small>
       <p v-if="report" role="status"><b>{{ report }}</b></p>
       <template v-if="certified">
-        <p><small>成丹消耗三材与灵石；失败只耗三材，修为 +5。</small></p>
+        <p><small>成丹消耗三材与灵石。失败只耗三材，修为 +5。</small></p>
         <PixelButton tone="gold" :disabled="busy || !!reason || !!error" @click="brew">{{ busy ? '炉火流转…' : reason || '开炉 · ' + recipe.name }}</PixelButton>
       </template>
     </template>
@@ -116,16 +147,29 @@ async function brew() {
 </template>
 <style scoped>
 .hearth, .ingredient, nav { display: flex; align-items: center; gap: 10px; }
-.hearth { padding: 14px; color: #ffedc2; background: linear-gradient(90deg,#1e1d12ed,transparent), url('/assets/scenes/scene-alchemy-room.webp') center 60% / cover; border: 2px solid #92693c; font-size: 12px; line-height: 2; }
+.hearth { padding: 14px; color: #ffedc2; background: linear-gradient(90deg,#1e1d12ed,transparent), url('/assets/scenes/炼丹室.webp') center 60% / cover; border: 2px solid #92693c; font-size: 12px; line-height: 2; }
 .hearth strong { font-size: 16px; letter-spacing: 2px; }
 img { width: 36px; image-rendering: pixelated; }
 .hearth img { width: 50px; }
-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); margin: 14px 0; gap: 6px; max-height: 23dvh; overflow-y:auto; }
+.bonuses { display: flex; flex-wrap: wrap; column-gap: 12px; letter-spacing: 0; }
+.bonuses span { white-space: nowrap; }
+@media (max-width: 420px) {
+  .hearth { padding: 10px; gap: 8px; }
+  .hearth img { width: 42px; }
+  .bonuses { font-size: 11px; column-gap: 8px; }
+}
+.rank-filter { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; margin-top: 8px; }
+.rank-filter button { min-width: 0; padding: 8px 0; line-height: 1.4; }
+.recipe-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; }
+.recipe-title strong { font-size: 13px; }
+.recipe-title span { color: #65502b; font-size: 12px; }
+nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(84px, 100%), 1fr)); margin: 5px 0; gap: 6px; max-height: 18dvh; overflow-y:auto; }
 .ingredient { flex-wrap: wrap; row-gap: 0; }
 .source { flex-basis: 100%; padding-left: 46px; font-size: 11px; line-height: 1.6; color: #65502b; }
-nav button { flex: 1; font-size: 13px; padding: 6px 0; border: 1px solid #a08753; color: #513819; background: #fff4c966; }
+nav button { min-width: 0; padding: 6px 0; }
+nav button, .rank-filter button { font-size: 13px; letter-spacing: 0; border: 1px solid #a08753; color: #513819; background: #fff4c966; }
 nav img { display: block; margin: 0 auto 4px; }
-nav [aria-pressed=true] { background: #244a3b; color: #ffeaac; box-shadow: inset 0 0 0 2px #bd9a58; }
+nav [aria-pressed=true], .rank-filter [aria-pressed=true] { background: #244a3b; color: #ffeaac; box-shadow: inset 0 0 0 2px #bd9a58; }
 .ingredient { font-size: 14px; border-bottom: 1px dashed #936b3e80; padding: 5px 0; }
 .ingredient b { margin-left: auto; color: #24523b; }
 .ingredient .shortage { color: #9a3123; }

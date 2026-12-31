@@ -8,6 +8,9 @@ import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface UserMapper extends BaseMapper<UserEntity> {
+    @Select("SELECT status, role FROM users WHERE id=#{id}")
+    UserEntity selectAccess(@Param("id") long id);
+
     @Select("SELECT id, username, password_hash, role, status FROM users WHERE username=#{username} AND linyan_game_id IS NULL")
     UserEntity selectByUsername(@Param("username") String username);
 

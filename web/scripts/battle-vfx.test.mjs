@@ -12,6 +12,9 @@ import * as vue from 'vue'
 // Compile the actual script, template and scoped styles; mock only the renderer host.
 const componentUrl = new URL('../src/components/battle/BattleVfxLayer.vue', import.meta.url)
 const componentFilename = fileURLToPath(componentUrl)
+const guide = await readFile(new URL('../../docs/ASSET_RENAME_GUIDE.md', import.meta.url), 'utf8')
+const localizedAssets = new Map([...guide.matchAll(/^\| `([^`]+)` \| `([^`]+)` \|/gm)].map(([, from, to]) => [from, to]))
+const originalAssets = new Map([...localizedAssets].map(([from, to]) => [to, from]))
 const { descriptor, errors } = parse(await readFile(componentUrl, 'utf8'), { filename: componentFilename })
 assert.deepEqual(errors, [], 'BattleVfxLayer.vue must parse')
 const scopeId = 'data-v-battle-vfx-test'
@@ -36,9 +39,19 @@ function execute(code, filename, imports = {}) {
   return exports
 }
 const choreographyUrl = new URL('../src/components/battle/battleChoreography.ts', import.meta.url)
-const choreography = execute(transpile(await readFile(choreographyUrl, 'utf8'), fileURLToPath(choreographyUrl)), fileURLToPath(choreographyUrl))
+const assetModule = {
+  vfxAsset(name) {
+    const filename = localizedAssets.get(name + '.png')
+    assert.ok(filename, `Rename guide must include ${name}.png`)
+    return '/assets/vfx/' + encodeURIComponent(filename)
+  },
+}
+const choreography = execute(transpile(await readFile(choreographyUrl, 'utf8'), fileURLToPath(choreographyUrl)), fileURLToPath(choreographyUrl), {
+  '../../utils/assets': assetModule,
+  '../../utils/vfxPreload': { preloadVfx() {} },
+})
 const component = execute(transpile(script.content, componentFilename + '.ts'), componentFilename, {
-  vue, './battleChoreography': choreography,
+  vue, './battleChoreography': choreography, '../../utils/assets': assetModule,
 }).default
 component.__scopeId = scopeId
 const css = postcss.root()
@@ -92,6 +105,11 @@ const classes = node => new Set((node.props.class ?? '').split(/\s+/).filter(Boo
 const textContent = node => node.text + node.children.map(textContent).join('')
 const phases = ['CAST', 'RELEASE', 'IMPACT', 'FINISH']
 const fixtures = [
+  ...['elixir_dual_small', 'elixir_dual_medium', 'elixir_dual_supreme'].map(code =>
+    ({ code, move: 'self', frames: ['elixir_great_heal', 'elixir_great_mana', 'elixir_great_mana', ''] })),
+  { code: 'elixir_battle_atk_mid', move: 'self', frames: ['elixir_fury_aura', 'buff_aura', 'buff_aura', ''] },
+  { code: 'elixir_battle_def_mid', move: 'self', frames: ['elixir_iron_ward', 'elixir_iron_ward', 'elixir_iron_ward', ''] },
+  { code: 'elixir_battle_spd_high', move: 'self', frames: ['elixir_stat_burst', 'elixir_stat_burst', 'elixir_stat_burst', ''] },
   { code: 'ATTACK', move: 'melee', frames: ['', 'basic_slash', 'hit_spark', ''] },
   { code: 'skill_sword_qi', move: 'projectile', frames: ['sword_qi_cast', 'sword_qi_release', 'sword_qi_impact heavy_hit hit_spark', 'sword_qi_end'] },
   { code: 'skill_thunder', move: 'thunder', frames: ['thunder_cast', 'thunder_release', 'thunder_impact heavy_hit', 'thunder_end'] },
@@ -169,14 +187,20 @@ function harness(t) {
   }
 }
 function frameName(node) {
-  const match = /^\/assets\/vfx\/(vfx_[a-z_]+)\.png$/.exec(node.props.src)
-  assert.ok(match, `Unexpected VFX source: ${node.props.src}`)
-  return match[1]
+  const url = new URL(node.props.src, 'http://localhost')
+  assert.equal(url.pathname.split('/')[1], 'assets', `Unexpected VFX source: ${node.props.src}`)
+  assert.equal(url.pathname.split('/')[2], 'vfx', `Unexpected VFX source: ${node.props.src}`)
+  const localized = decodeURIComponent(url.pathname.split('/')[3])
+  const original = originalAssets.get(localized)
+  assert.ok(original, `VFX filename must be in rename guide: ${localized}`)
+  return original.replace(/\.png$/, '')
 }
 const assetChecks = new Map()
 async function checkAsset(frame) {
   const name = frameName(frame)
-  if (!assetChecks.has(name)) assetChecks.set(name, readFile(new URL('../public' + frame.props.src, import.meta.url)).then(data => {
+  const localized = localizedAssets.get(name + '.png')
+  assert.ok(localized, `Rename guide must include ${name}.png`)
+  if (!assetChecks.has(name)) assetChecks.set(name, readFile(new URL('../public/assets/vfx/' + localized, import.meta.url)).then(data => {
     assert.equal(data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `${name} must exist as a PNG`)
     assert.equal(data.readUInt32BE(16), 256, `${name} width`)
     assert.equal(data.readUInt32BE(20), 256, `${name} height`)
@@ -184,8 +208,8 @@ async function checkAsset(frame) {
   await assetChecks.get(name)
 }
 
-test('fixture inventory covers exactly all 48 actual mappings', () => {
-  assert.equal(fixtures.length, 48)
+test('fixture inventory covers exactly all 54 actual mappings', () => {
+  assert.equal(fixtures.length, 54)
   assert.deepEqual(Object.keys(choreography.actionVfx).sort(), fixtures.map(entry => entry.code).sort())
 })
 

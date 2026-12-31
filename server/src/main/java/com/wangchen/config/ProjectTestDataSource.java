@@ -20,27 +20,41 @@ public final class ProjectTestDataSource implements EnvironmentPostProcessor {
                 .addFirst(new MapPropertySource("projectTestDataSource", properties));
     }
 
+    private static final String ALLOWED_HOST = "panel-pg";
+    private static final java.util.regex.Pattern SAFE_IDENTIFIER =
+            java.util.regex.Pattern.compile("[a-z][a-z0-9_-]{1,62}");
+
     static Map<String, Object> parse(Object value) {
         try {
             URI uri = URI.create((String) value);
+            String path = uri.getPath();
             if (!("postgresql".equals(uri.getScheme()) || "postgres".equals(uri.getScheme()))
-                    || !"panel-postgresql".equals(uri.getHost())
-                    || !"/project_test".equals(uri.getPath())
+                    || !ALLOWED_HOST.equals(uri.getHost())
+                    || path == null
+                    || !path.startsWith("/")
                     || (uri.getPort() != 5432 && uri.getPort() != -1)
                     || uri.getRawFragment() != null) throw new IllegalArgumentException();
+            String database = path.substring(1);
+            if (!SAFE_IDENTIFIER.matcher(database).matches()
+                    || "project_test".equals(database)
+                    || "postgres".equals(database)) throw new IllegalArgumentException();
             String[] parts = uri.getRawUserInfo().split(":", 2);
-            if (parts.length != 2 || !"project_test".equals(decode(parts[0])) || parts[1].isEmpty())
-                throw new IllegalArgumentException();
+            if (parts.length != 2) throw new IllegalArgumentException();
+            String username = decode(parts[0]);
+            String password = decode(parts[1]);
+            if (!SAFE_IDENTIFIER.matcher(username).matches()
+                    || "project_test".equals(username)
+                    || password.isEmpty()) throw new IllegalArgumentException();
             return Map.of(
                     "spring.datasource.url",
-                    "jdbc:postgresql://panel-postgresql:5432/project_test",
+                    "jdbc:postgresql://" + ALLOWED_HOST + ":5432/" + database,
                     "spring.datasource.username",
-                    decode(parts[0]),
+                    username,
                     "spring.datasource.password",
-                    decode(parts[1]));
+                    password);
         } catch (RuntimeException invalid) {
             // URI parsing exceptions can echo the entire connection string.
-            throw new IllegalStateException("Invalid project_test DATABASE_URL");
+            throw new IllegalStateException("Invalid wangcheng-test DATABASE_URL");
         }
     }
 

@@ -7,7 +7,7 @@
     "idleExpPerSec": 0.12,
     "idleStonesPerSec": 0.015,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-explore-wild.webp",
+    "background": "scenes/青石荒野.webp",
     "teamUnlockRule": null,
     "description": "青石铺就的山野古道，灵草与低阶妖兽并存。"
   },
@@ -19,7 +19,7 @@
     "idleExpPerSec": 0.19,
     "idleStonesPerSec": 0.022,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-mist-bamboo.webp",
+    "background": "scenes/幽雾竹林.webp",
     "teamUnlockRule": null,
     "description": "常年雾锁的竹海，灵气充沛，石傀与山精出没。"
   },
@@ -31,7 +31,7 @@
     "idleExpPerSec": 0.28,
     "idleStonesPerSec": 0.032,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-crimson-ridge.webp",
+    "background": "scenes/赤炎古道.webp",
     "teamUnlockRule": null,
     "description": "赤岩间残留地火灵脉，筑基修士方可安然历练。"
   },
@@ -43,7 +43,7 @@
     "idleExpPerSec": 0,
     "idleStonesPerSec": 0,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-secret-sword-tomb.webp",
+    "background": "scenes/太虚剑冢.webp",
     "teamUnlockRule": {
       "minTeamSize": 2,
       "unlockMode": "PER_RAID",
@@ -59,7 +59,7 @@
     "idleExpPerSec": 0.45,
     "idleStonesPerSec": 0.052,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-thunder-abyss.webp",
+    "background": "scenes/落雷绝渊.webp",
     "teamUnlockRule": null,
     "description": "雷云终年压在绝渊上空，玄豹逐电而行，古木间残留着渡劫修士的雷痕。"
   },
@@ -71,7 +71,7 @@
     "idleExpPerSec": 0.78,
     "idleStonesPerSec": 0.088,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-void-star-sea.webp",
+    "background": "scenes/太虚星海.webp",
     "teamUnlockRule": null,
     "description": "星河坠入太虚，蛟影穿梭于陨星之间，古老剑意仍在群星深处回响。"
   },
@@ -83,7 +83,7 @@
     "idleExpPerSec": 0,
     "idleStonesPerSec": 0,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-secret-thunder-palace.webp",
+    "background": "scenes/紫霄雷宫.webp",
     "teamUnlockRule": {
       "minTeamSize": 2,
       "unlockMode": "PER_RAID",
@@ -99,7 +99,7 @@
     "idleExpPerSec": 0,
     "idleStonesPerSec": 0,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-secret-dragon-ruin.webp",
+    "background": "scenes/赤炎龙墟.webp",
     "teamUnlockRule": {
       "minTeamSize": 2,
       "unlockMode": "PER_RAID",
@@ -115,7 +115,7 @@
     "idleExpPerSec": 0,
     "idleStonesPerSec": 0,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-secret-chaos-gate.webp",
+    "background": "scenes/混沌仙墟.webp",
     "teamUnlockRule": {
       "minTeamSize": 2,
       "unlockMode": "PER_RAID",
@@ -131,8 +131,56 @@
     "idleExpPerSec": 1.35,
     "idleStonesPerSec": 0.145,
     "exploreStaminaCost": 1,
-    "background": "scenes/scene-nine-heavens-ruin.webp",
+    "background": "scenes/九霄仙墟.webp",
     "teamUnlockRule": null,
     "description": "云桥尽头，断裂的仙阙间尚有古傀守望，凤鸣穿透万重金霞。"
+  },
+  {
+    "code": "secret_nether_abyss",
+    "name": "九幽冥渊",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 15,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/九幽冥渊.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_nether_abyss"
+    },
+    "description": "黄泉绝壑，幽火长燃，九幽冥帝镇守此渊。每次远征须合力破阵。"
+  },
+  {
+    "code": "secret_jade_palace",
+    "name": "瑶池仙宫",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 18,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/瑶池仙宫.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_jade_palace"
+    },
+    "description": "云海玉阙，碧落仙莲盛放，瑶池玄后残魂试炼登仙者。"
+  },
+  {
+    "code": "secret_primordial_hall",
+    "name": "鸿蒙星殿",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 21,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/鸿蒙星殿.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_primordial_hall"
+    },
+    "description": "太初星轮转动不息，鸿蒙太初道尊镇守飞升门前终局试炼。"
   }
 ]

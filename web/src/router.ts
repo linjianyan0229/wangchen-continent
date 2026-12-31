@@ -18,10 +18,12 @@ export const router = createRouter({
   routes: [
     { path: '/game', component: PlatformView },
     { path: '/login', component: AuthView },
+    { path: '/admin', component: () => import('./views/AdminView.vue') },
     { path: '/create-role', component: CreateRoleView },
     { path: '/', component: GameShell, children: [
       { path: 'ranking', component: RankingPanel },
       { path: 'tower', component: TowerPanel },
+      { path: 'solo-dungeon', component: () => import('./components/SoloDungeonPanel.vue') },
       { path: '', redirect: '/idle' },
       ...['idle', 'explore', 'bag', 'skills', 'secret', 'market', 'sect'].map(path => ({ path, component: JourneyView })),
     ] },
@@ -36,7 +38,8 @@ router.beforeEach(async to => {
   if (to.path === '/game') return auth.token ? '/idle' : true
   if (!auth.token && isPlatformSession()) return '/game'
   if (!auth.token) return to.path === '/login' ? true : '/login'
-  if (to.path === '/login') return '/idle'
+  if (auth.role === 'ADMIN') return to.path === '/admin' ? true : '/admin'
+  if (to.path === '/login' || to.path === '/admin') return '/idle'
   const player = usePlayerStore()
   try {
     await useGameDataStore().load()

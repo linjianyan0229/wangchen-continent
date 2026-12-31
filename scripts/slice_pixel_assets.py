@@ -22,6 +22,8 @@ from collections import deque
 from pathlib import Path
 import sys
 
+from asset_names import asset_filename
+
 try:
     from PIL import Image, features
 except ImportError:
@@ -477,15 +479,15 @@ def expansion_sprite(cell: Image.Image, size: tuple[int, int], *, bottom: bool =
 
 def asset_specs() -> list[tuple[str, tuple[int, int], bool]]:
     """The complete named output inventory; never glob/delete public assets."""
-    specs = [(f"scenes/{name}.webp", SCENE_SIZE, False) for name in SCENE_NAMES]
-    specs += [(f"icons/{name}.png", ICON_SIZE, name in EXPANSION_ICONS)
+    specs = [(f"scenes/{asset_filename(name + '.webp')}", SCENE_SIZE, False) for name in SCENE_NAMES]
+    specs += [(f"icons/{asset_filename(name + '.png')}", ICON_SIZE, name in EXPANSION_ICONS)
               for name in ALL_ICONS]
-    specs += [(f"actors/{name}.png", ACTOR_SIZE, True)
+    specs += [(f"actors/{asset_filename(name + '.png')}", ACTOR_SIZE, True)
               for name in ALL_ACTORS]
-    specs += [(f"actors/{name.replace('actor_', 'avatar_', 1)}.png", AVATAR_SIZE, True)
+    specs += [(f"actors/{asset_filename(name.replace('actor_', 'avatar_', 1) + '.png')}", AVATAR_SIZE, True)
               for name in ACTOR_NAMES[:3]]
-    specs += [(f"vfx/{name}.png", (256, 256), True) for name in VFX_NAMES]
-    specs += [(f"npcs/{name}.png", ACTOR_SIZE, True) for name in V026_NPCS]
+    specs += [(f"vfx/{asset_filename(name + '.png')}", (256, 256), True) for name in VFX_NAMES]
+    specs += [(f"npcs/{asset_filename(name + '.png')}", ACTOR_SIZE, True) for name in V026_NPCS]
     return specs
 
 
@@ -511,7 +513,8 @@ def verify_output(path: Path, size: tuple[int, int], transparent: bool) -> str:
                 raise ValueError(f"{path}: empty or invalid VFX foreground/alpha")
             if min(bounds[:2]) < 10 or max(bounds[2:]) > 246:
                 raise ValueError(f"{path}: missing 10px transparent safety border")
-            solid = path.stem in VFX_SOLID
+            solid_names = {asset_filename(f"{name}.png").removesuffix(".png") for name in VFX_SOLID}
+            solid = path.stem in solid_names
             if solid == bool(any(histogram[1:255])):
                 raise ValueError(f"{path}: wrong solid/glow alpha mode")
             return f"{'solid BFS' if solid else 'glow alpha'}; foreground={foreground / 65536:.1%}"
@@ -552,7 +555,7 @@ def build_assets(
     )
     for name in SCENE_NAMES:
         source = sources[f"scenes/{name}.jpg"]
-        path = output_dir / "scenes" / f"{name}.webp"
+        path = output_dir / "scenes" / asset_filename(f"{name}.webp")
         source.resize(SCENE_SIZE, resample).save(
             path, format="WEBP", lossless=True, method=6
         )
@@ -560,42 +563,42 @@ def build_assets(
     for index, name in enumerate(ICON_NAMES):
         icon = trim_icon_margin(grid_cell(icons, 4, 4, index))
         # The decorative frames are square to within JPEG sampling noise.
-        path = output_dir / "icons" / f"{name}.png"
+        path = output_dir / "icons" / asset_filename(f"{name}.png")
         icon.resize(ICON_SIZE, Image.Resampling.NEAREST).save(path, optimize=True)
         outputs.append((path, ICON_SIZE, False))
     for index, name in enumerate(EXTRA_ICON_NAMES):
         icon = trim_icon_margin(grid_cell(extra_icons, 2, 2, index))
-        path = output_dir / "icons" / f"{name}.png"
+        path = output_dir / "icons" / asset_filename(f"{name}.png")
         icon.resize(ICON_SIZE, Image.Resampling.NEAREST).save(path, optimize=True)
         outputs.append((path, ICON_SIZE, False))
     for source, rows, columns, names in V02_ATLASES:
         for index, name in enumerate(names):
             icon = trim_icon_margin(grid_cell(sources[source], rows, columns, index))
-            path = output_dir / "icons" / f"{name}.png"
+            path = output_dir / "icons" / asset_filename(f"{name}.png")
             icon.resize(ICON_SIZE, Image.Resampling.NEAREST).save(path, optimize=True)
             outputs.append((path, ICON_SIZE, False))
     for source, rows, columns, names in V025_ATLASES:
         for index, name in enumerate(names):
             icon = expansion_sprite(grid_cell(sources[source], rows, columns, index), ICON_SIZE)
-            path = output_dir / "icons" / f"{name}.png"
+            path = output_dir / "icons" / asset_filename(f"{name}.png")
             icon.save(path, optimize=True)
             outputs.append((path, ICON_SIZE, True))
     for source, rows, columns, names in V026_ATLASES:
         for index, name in enumerate(names):
             icon = expansion_sprite(grid_cell(sources[source], rows, columns, index), ICON_SIZE)
-            path = output_dir / "icons" / f"{name}.png"
+            path = output_dir / "icons" / asset_filename(f"{name}.png")
             icon.save(path, optimize=True)
             outputs.append((path, ICON_SIZE, True))
     for atlas_name, names in (("sprites/sprites-v026-npcs-a-1x3", V026_NPCS[:3]), ("sprites/sprites-v026-npcs-b-1x3", V026_NPCS[3:])):
         atlas = sources[atlas_name + ".jpg"]
         for index, name in enumerate(names):
             npc = expansion_sprite(grid_cell(atlas, 1, 3, index), ACTOR_SIZE, bottom=True)
-            path = output_dir / "npcs" / f"{name}.png"
+            path = output_dir / "npcs" / asset_filename(f"{name}.png")
             npc.save(path, optimize=True)
             outputs.append((path, ACTOR_SIZE, True))
     for index, name in enumerate(V025_ACTORS):
         actor = expansion_sprite(grid_cell(sources["sprites/sprites-v025-monsters-1x3.jpg"], 1, 3, index), ACTOR_SIZE, bottom=True)
-        path = output_dir / "actors" / f"{name}.png"
+        path = output_dir / "actors" / asset_filename(f"{name}.png")
         actor.save(path, optimize=True)
         outputs.append((path, ACTOR_SIZE, True))
     for index, name in enumerate(ACTOR_NAMES):
@@ -604,12 +607,12 @@ def build_assets(
             min(tolerance, ACTOR_TOLERANCE_CAPS[index]),
             clear_edge_fragments=True,
         )
-        path = output_dir / "actors" / f"{name}.png"
+        path = output_dir / "actors" / asset_filename(f"{name}.png")
         fit_canvas(actor, ACTOR_SIZE, bottom=True).save(path, optimize=True)
         outputs.append((path, ACTOR_SIZE, True))
         if index < len(PORTRAIT_FOCUS_X):
             avatar_name = name.replace("actor_", "avatar_", 1)
-            path = output_dir / "actors" / f"{avatar_name}.png"
+            path = output_dir / "actors" / asset_filename(f"{avatar_name}.png")
             make_avatar(actor, PORTRAIT_FOCUS_X[index]).save(path, optimize=True)
             outputs.append((path, AVATAR_SIZE, True))
     for index, name in enumerate(MEDITATE_ACTOR_NAMES):
@@ -618,13 +621,13 @@ def build_assets(
             min(tolerance, MEDITATE_TOLERANCE_CAPS[index]),
             clear_external_specks=True,
         )
-        path = output_dir / "actors" / f"{name}.png"
+        path = output_dir / "actors" / asset_filename(f"{name}.png")
         fit_canvas(actor, ACTOR_SIZE, bottom=True).save(path, optimize=True)
         outputs.append((path, ACTOR_SIZE, True))
     for group, names in VFX_GROUPS.items():
         for index, suffix in enumerate(names):
             name = f"vfx_{suffix}"
-            path = output_dir / "vfx" / f"{name}.png"
+            path = output_dir / "vfx" / asset_filename(f"{name}.png")
             make_vfx(grid_cell(sources[f"vfx/{group}.jpg"], 1, 4, index), name).save(path, optimize=True)
             outputs.append((path, (256, 256), True))
     for path, size, transparent in outputs:

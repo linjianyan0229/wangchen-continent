@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../utils/assets'
 import { computed, ref } from 'vue'
 import { api } from '../api'
 import { useExploreStore, useGameDataStore, usePlayerStore } from '../stores/game'
@@ -100,12 +101,12 @@ async function setSlot(skillCode: string, slot: number | null) {
     <div v-if="error || (needsRefresh && !busy)" class="wc-feedback wc-error" role="alert"><span>{{ needsRefresh ? '操作已完成，角色资料未同步。请先刷新再继续。' : error }}</span><button type="button" :disabled="busy" @click="run(refresh)">{{ busy ? '正在同步…' : '刷新角色' }}</button></div>
     <section class="wc-loadout" aria-label="周天装配栏">
       <div class="wc-main-cultivation" aria-labelledby="wc-main-title">
-        <span class="wc-rarity-frame" :style="rarityStyle(main)"><img :src="`/assets/icons/${main?.icon ?? 'icon_skill_scroll.png'}`" alt="" width="46" height="46" /></span>
+        <span class="wc-rarity-frame" :style="rarityStyle(main)"><img :src="assetUrl('icons/' + (main?.icon ?? '功法书卷.png'))" alt="" width="46" height="46" /></span>
         <div><span class="wc-kicker">当前主修</span><h3 id="wc-main-title">{{ main?.name ?? (mainOwned ? mainOwned.skillCode : '尚未选定主修') }}</h3><p v-if="mainOwned" class="wc-main-level">第 {{ mainRank }} 重 · 熟练度 {{ mainOwned.proficiency }}</p><p v-if="mainBonus" class="wc-main-bonus" :title="mainBonus">{{ mainBonus }}</p><p v-else class="wc-main-note">{{ mainOwned ? '功法详情暂缺，请待资料同步。' : '在下方已学功法中选择主修。' }}</p></div>
       </div>
       <div class="wc-slot-section" aria-labelledby="wc-slots-title"><div class="wc-section-heading"><h3 id="wc-slots-title">四御神通</h3><span>1 / 2 / 3 / 4</span></div>
         <ol class="wc-combat-slots"><li v-for="entry in combatSlots" :key="entry.slot" class="wc-combat-slot" :class="{ 'wc-combat-filled': entry.owned }" :style="rarityStyle(entry.config)">
-          <span class="wc-slot-label">{{ entry.slot }}</span><img v-if="entry.owned" :src="`/assets/icons/${entry.config?.icon ?? 'icon_skill_scroll.png'}`" alt="" width="34" height="34" /><span v-else class="wc-empty-skill" aria-hidden="true">＋</span>
+          <span class="wc-slot-label">{{ entry.slot }}</span><img v-if="entry.owned" :src="assetUrl('icons/' + (entry.config?.icon ?? '功法书卷.png'))" alt="" width="34" height="34" /><span v-else class="wc-empty-skill" aria-hidden="true">＋</span>
           <strong>{{ entry.config?.name ?? (entry.owned ? entry.owned.skillCode : '待装配') }}</strong><button v-if="entry.owned && entry.config" type="button" class="wc-slot-remove" :disabled="actionLocked || !unlocked(entry.config)" :aria-label="`移除第${entry.slot}槽的${entry.config.name}`" @click="setSlot(entry.owned.skillCode, null)">×</button>
         </li></ol>
       </div>
@@ -117,7 +118,7 @@ async function setSlot(skillCode: string, slot: number | null) {
       <p v-if="filter !== 'COMBAT'" class="wc-library-note">主修心法熟练度达 15、50、120 时升重，每重增加基础挂机修为加成与常驻属性的 8%。</p>
       <p v-if="filter !== 'CULTIVATION'" class="wc-library-note">战斗神通熟练度达 10、30、80 时升重，每重威力提升 8%。</p>
       <div class="wc-skill-list"><article v-for="{ skill, rank, bonus } in visibleSkills" :key="skill.code" class="wc-skill-card" :class="{ 'wc-skill-main': owned(skill.code)?.isMainCultivation }" :style="rarityStyle(skill)">
-        <span class="wc-rarity-frame wc-skill-icon" :style="rarityStyle(skill)"><img :src="`/assets/icons/${skill.icon}`" alt="" width="42" height="42" /></span>
+        <span class="wc-rarity-frame wc-skill-icon" :style="rarityStyle(skill)"><img :src="assetUrl('icons/' + skill.icon)" alt="" width="42" height="42" /></span>
         <div class="wc-skill-body">
           <div class="wc-skill-meta"><span class="wc-rarity-tag">{{ rarityLabel(skill) }}</span><span>{{ skill.type === 'CULTIVATION' ? '修炼功法' : '战斗神通' }}</span><span v-if="owned(skill.code)?.isMainCultivation" class="wc-active-badge">当前主修</span><span v-else-if="owned(skill.code)?.combatSlot" class="wc-active-badge">第 {{ owned(skill.code)?.combatSlot }} 槽</span><span v-else>已学会</span></div>
           <h3>{{ skill.name }}<span>第 {{ rank.level }} 重</span></h3>

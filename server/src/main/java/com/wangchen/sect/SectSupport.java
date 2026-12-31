@@ -64,7 +64,9 @@ public class SectSupport {
                              || CASE WHEN p.alchemy_rank='NONE' THEN '' ELSE '·' END END
                     || CASE p.alchemy_rank WHEN 'JUNIOR_ALCHEMIST' THEN '初级炼丹师'
                            WHEN 'INTERMEDIATE_ALCHEMIST' THEN '中级炼丹师'
-                           WHEN 'SENIOR_ALCHEMIST' THEN '高级炼丹师' ELSE '' END,
+                           WHEN 'SENIOR_ALCHEMIST' THEN '高级炼丹师'
+                           WHEN 'MASTER_ALCHEMIST' THEN '丹道宗师'
+                           WHEN 'GRANDMASTER_ALCHEMIST' THEN '丹圣' ELSE '' END,
                     version=p.version+1
                 FROM (SELECT ?::bigint AS id) a LEFT JOIN sect_members m ON m.player_id=a.id
                     LEFT JOIN sects s ON s.id=m.sect_id WHERE p.id=a.id

@@ -54,8 +54,12 @@ jobs:
         run: npm --prefix web ci --no-audit --no-fund
       - name: Verify combat choreography, VFX, panel and pixel audio
         run: npm --prefix web run test:combat
+      - name: Verify localized assets, CDN mapping and local fallback
+        run: npm --prefix web run test:assets
       - name: Verify game platform launch and session isolation
         run: npm --prefix web run test:platform
+      - name: Verify dungeon passes and breakthrough journal
+        run: npm --prefix web run test:progression
       - name: Verify sect chat isolation, reconnect and moderation
         run: node --test web/scripts/chat.test.mjs
       - name: Check committed OpenAPI snapshot and generated types offline

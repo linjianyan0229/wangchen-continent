@@ -133,7 +133,7 @@ class TribulationServiceIT {
         }
     }
 
-    @Test void oneCharacterAdvancesThroughAllFifteenRealms() throws Exception {
+    @Test void oneCharacterAdvancesThroughAllTwentyFourRealms() throws Exception {
         var rolls = mock(BreakthroughRoll.class);
         when(rolls.nextDouble()).thenReturn(0.0);
         var players = mock(PlayerService.class);
@@ -141,20 +141,23 @@ class TribulationServiceIT {
         var ordinary = new BreakthroughService(access, stats, players, jdbc, data, time, rolls, mapper);
 
         // Fund the complete route once. No equipment, stat resets or refills between realms.
-        long exp = 1_483_220, stones = 12_330;
+        long exp = 84_717_250, stones = 449_575;
         jdbc.update("UPDATE players SET exp=?, spirit_stones=? WHERE id=?", exp, stones, playerId);
-        long ward = item("elixir_thunder_ward", 5);
-        long heal = item("elixir_hp_medium", 10);
-        long talisman = item("item_lightning_talisman", 15);
-        for (int order = 1; order < 15; order++) {
+        long ward = item("elixir_thunder_ward", 3);
+        long masterWard = item("elixir_thunder_ward_master", 5);
+        long heal = item("elixir_hp_medium", 9);
+        long supremeHeal = item("elixir_hp_supreme", 15);
+        long talisman = item("item_lightning_talisman", 24);
+        for (int order = 1; order < 24; order++) {
             JsonNode current = realmConfig(order), next = realmConfig(order + 1);
-            boolean gate = List.of(4, 6, 9, 12, 14).contains(order);
+            boolean gate = List.of(4, 6, 9, 12, 14, 17, 20, 22).contains(order);
             var preview = logged(() -> transactions.execute(tx -> ordinary.preview()));
             assertThat(preview).as("preview at realm %d", order)
                     .containsEntry("currentRealm", current).containsEntry("nextRealm", next)
                     .containsEntry("ready", true).containsEntry("requiresTribulation", gate);
             if (gate) {
-                passGate(current.path("tribulation").path("totalWaves").asInt(), ward, heal, talisman);
+                passGate(current.path("tribulation").path("totalWaves").asInt(), order >= 12 ? masterWard : ward,
+                        order >= 12 ? supremeHeal : heal, talisman);
             } else {
                 var result = logged(() -> transactions.execute(tx -> ordinary.breakthrough(0)));
                 assertThat(result).containsEntry("success", true).containsEntry("realmCode", next.path("code").asText());
@@ -177,8 +180,8 @@ class TribulationServiceIT {
         assertThat(exp).isZero();
         assertThat(stones).isZero();
         assertThat(items("elixir_thunder_ward")).isZero();
+        assertThat(items("elixir_thunder_ward_master")).isZero();
         assertThat(items("item_lightning_talisman")).isZero();
-        assertThat(items("elixir_hp_medium")).isEqualTo(4);
         var last = logged(() -> transactions.execute(tx -> ordinary.preview()));
         assertThat(last).containsEntry("ready", false).containsEntry("nextRealm", null);
         assertThatThrownBy(() -> logged(() -> transactions.execute(tx -> ordinary.breakthrough(0))))
@@ -186,9 +189,9 @@ class TribulationServiceIT {
         assertThat(jdbc.queryForList("""
                 SELECT waves_survived FROM tribulation_logs
                 WHERE player_id=? AND outcome='SUCCESS' AND waves_survived=total_waves ORDER BY id
-                """, Integer.class, playerId)).containsExactly(3, 6, 6, 9, 9);
+                """, Integer.class, playerId)).containsExactly(4, 6, 7, 9, 9, 9, 12, 12);
         assertThat(jdbc.queryForObject("SELECT sum(delta_stones) FROM economy_logs WHERE player_id=?",
-                Long.class, playerId)).isEqualTo(-12_330);
+                Long.class, playerId)).isEqualTo(-449_575);
     }
 
     private void passGate(int waves, long ward, long heal, long talisman) throws Exception {
@@ -221,6 +224,19 @@ class TribulationServiceIT {
         }
     }
 
+    @Test void masterWardAndSupremePillApplyFullReductionAndOneShield() throws Exception {
+        realm(14, 10000);
+        long ward = item("elixir_thunder_ward_master", 1);
+        item("elixir_breakthrough_supreme", 2);
+        logged(() -> service.start(new TribulationStartRequest(2, ward, "elixir_breakthrough_supreme")));
+        assertThat(active().path("shield").asInt()).isEqualTo(2500);
+        assertThat(active().path("wardResistance").asDouble()).isEqualTo(.45);
+        assertThat(items("elixir_thunder_ward_master") + items("elixir_breakthrough_supreme")).isZero();
+        random.set(.5);
+        assertThat(action("ENDURE", null).get("shieldAbsorbed")).isEqualTo((int) Math.round(1660 * .70 * .55));
+        assertThat(active().path("wardResistance").asDouble()).isEqualTo(.45);
+    }
+
     @Test void greaterWardRequiresNinthRealmAndAppliesToTheWholeTribulation() throws Exception {
         realm(6, 10000);
         long ward = item("elixir_thunder_ward_plus", 1);
@@ -238,10 +254,10 @@ class TribulationServiceIT {
         var result = logged(() -> service.start(new TribulationStartRequest(1, ward, "elixir_breakthrough")));
         assertThat(result.get("outcome")).isEqualTo("GATE_FAILED");
         assertThat(jdbc.queryForObject("SELECT item_changes->0->>'wardPill' FROM economy_logs WHERE player_id=? AND source_type='TRIBULATION_GATE'", String.class, playerId)).isEqualTo("true");
-        assertThat(balance("exp")).isEqualTo(999820);
-        assertThat(balance("spirit_stones")).isEqualTo(99970);
+        assertThat(balance("exp")).isEqualTo(999720);
+        assertThat(balance("spirit_stones")).isEqualTo(99955);
         assertThat(items("elixir_breakthrough")).isZero(); assertThat(items("elixir_thunder_ward")).isZero();
-        assertThat(jdbc.queryForObject("SELECT sum(delta_stones) FROM economy_logs WHERE player_id=?", Long.class, playerId)).isEqualTo(-30);
+        assertThat(jdbc.queryForObject("SELECT sum(delta_stones) FROM economy_logs WHERE player_id=?", Long.class, playerId)).isEqualTo(-45);
     }
 
     @Test void healingDoesNotAdvanceAndHasSharedLimitWithReplayProtection() throws Exception {
@@ -300,7 +316,7 @@ class TribulationServiceIT {
             if (timeout) { clock.set(NOW.plusSeconds(901)); service.expire(playerId); }
             else action("ABORT", null);
             assertThat(balance("hp")).isEqualTo(108); assertThat(balance("realm_order")).isEqualTo(6);
-            assertThat(balance("exp")).isEqualTo(998800); assertThat(logged(service::current).get("active")).isNull();
+            assertThat(balance("exp")).isEqualTo(998176); assertThat(logged(service::current).get("active")).isNull();
             clock.set(NOW);
         }
     }
@@ -308,7 +324,7 @@ class TribulationServiceIT {
     @Test void foundationLethalIsNonfatalAndLosesFifteenPercent() throws Exception {
         realm(4, 275); start(); jdbc.update("UPDATE players SET hp=1 WHERE id=?", playerId);
         assertThat(action("ENDURE", null).get("outcome")).isEqualTo("FOUNDATION_DAMAGED");
-        assertThat(balance("exp")).isEqualTo(999775); assertThat(balance("hp")).isEqualTo(55);
+        assertThat(balance("exp")).isEqualTo(999737); assertThat(balance("hp")).isEqualTo(55);
         assertThat(balance("realm_order")).isEqualTo(4);
     }
 
@@ -317,7 +333,7 @@ class TribulationServiceIT {
         jdbc.update("UPDATE players SET hp=1 WHERE id=?", playerId);
         assertThat(action("ENDURE", null).get("outcome")).isEqualTo("SUBSTITUTE_SURVIVED");
         assertThat(items("item_substitute_doll")).isEqualTo(1); assertThat(balance("hp")).isEqualTo(81);
-        assertThat(balance("exp")).isEqualTo(998800);
+        assertThat(balance("exp")).isEqualTo(998176);
     }
 
     @Test void lethalHighRealmDeletesAccountInventoryAndPreservesAudit() throws Exception {
@@ -375,7 +391,7 @@ class TribulationServiceIT {
         jdbc.update("UPDATE players SET spirit_root='THUNDER',def=100,mp=0 WHERE id=?", playerId);
         random.set(.5);
         var result=action("ENDURE",null);
-        int expected=(int)Math.round((780-65)*.9*(1-.25-.12-.15)*.85);
+        int expected=(int)Math.round((920-65)*.9*(1-.25-.12-.15)*.85);
         assertThat(result.get("shieldAbsorbed")).isEqualTo(expected);
         assertThat(result.get("waveDamage")).isEqualTo(0);
         assertThat(active().path("shield").asInt()).isEqualTo(750-expected);

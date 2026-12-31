@@ -71,7 +71,7 @@ public class BattleSnapshotSimulator {
             ObjectNode enemy = state.putObject("enemy").put("unitId", "enemy")
                     .put("name", monster.path("name").asText("塔中守卫"))
                     .put("title", monster.path("title").asText("锁妖塔守卫"))
-                    .put("portrait", monster.path("portrait").asText("actors/monster_celestial_puppet.png"))
+                    .put("portrait", monster.path("portrait").asText("actors/九霄镇天傀.png"))
                     .put("hp", stats.path("maxHp").asInt()).put("maxHp", stats.path("maxHp").asInt())
                     .put("mp", 0).put("maxMp", 0).put("atk", stats.path("atk").asInt())
                     .put("def", stats.path("def").asInt()).put("spd", stats.path("spd").asInt()).put("spiritRoot", "").put("shield", 0);
@@ -96,7 +96,7 @@ public class BattleSnapshotSimulator {
 
     private void fillUnit(ObjectNode unit, PlayerEntity player) {
         unit.put("unitId", "p" + player.getId()).put("name", player.getDaoName()).put("title", player.getSectTitle())
-                .put("portrait", "actors/" + player.getAvatarCode() + ".png")
+                .put("portrait", AvatarAssets.portraitPath(player.getAvatarCode()))
                 .put("hp", player.getHp()).put("maxHp", player.getMaxHp()).put("mp", player.getMp())
                 .put("maxMp", player.getMaxMp()).put("atk", player.getAtk()).put("def", player.getDef())
                 .put("spd", player.getSpd()).put("spiritRoot", player.getSpiritRoot()).put("shield", 0);

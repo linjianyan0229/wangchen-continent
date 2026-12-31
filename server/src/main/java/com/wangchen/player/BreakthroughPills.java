@@ -11,7 +11,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Shared authoritative pill policy for breakthroughs and lightning gates. */
 public final class BreakthroughPills {
-    public static final List<String> CODES = List.of("elixir_breakthrough", "elixir_yuanying", "elixir_huashen", "elixir_dujie");
+    public static final List<String> CODES = List.of("elixir_breakthrough", "elixir_yuanying", "elixir_huashen",
+            "elixir_dujie", "elixir_breakthrough_supreme", "elixir_dujie_ascend", "elixir_feisheng_supreme");
     private BreakthroughPills() {}
     public static String code(String requested) {
         String code = requested == null ? CODES.getFirst() : requested;
@@ -22,15 +23,21 @@ public final class BreakthroughPills {
         return new BigDecimal(switch (code(code)) {
             case "elixir_breakthrough" -> order <= 6 ? "0.20" : order <= 9 ? "0.10" : "0";
             case "elixir_yuanying" -> order <= 9 ? "0.22" : order <= 12 ? "0.10" : "0";
-            case "elixir_huashen" -> order <= 12 ? "0.20" : "0.10";
-            default -> "0.25";
+            case "elixir_huashen" -> order <= 12 ? "0.20" : order <= 15 ? "0.10" : "0";
+            case "elixir_dujie" -> order <= 15 ? "0.25" : order <= 20 ? "0.10" : "0";
+            case "elixir_breakthrough_supreme" -> order <= 15 ? "0.30" : order <= 20 ? "0.18" : "0.08";
+            case "elixir_dujie_ascend" -> order <= 20 ? "0.24" : "0.12";
+            case "elixir_feisheng_supreme" -> "0.28";
+            default -> throw new IllegalStateException("未配置破境丹加成");
         });
     }
     public static BigDecimal rate(JsonNode realm, String code, int count) {
-        BigDecimal added = bonus(code, realm.path("order").asInt()).multiply(BigDecimal.valueOf(count));
+        int order = realm.path("order").asInt();
+        BigDecimal added = bonus(code, order).multiply(BigDecimal.valueOf(count));
+        BigDecimal cap = order <= 3 ? BigDecimal.ONE : order <= 14 ? new BigDecimal("0.90") : new BigDecimal("0.85");
         return realm.path("breakthroughRate").decimalValue()
                 .add(added.min(realm.path("pillBonusCap").decimalValue()))
-                .min(realm.path("order").asInt() <= 3 ? BigDecimal.ONE : new BigDecimal("0.95"));
+                .min(cap);
     }
     public static long count(JdbcTemplate jdbc, long playerId, String code) {
         return jdbc.queryForObject("SELECT COALESCE(SUM(quantity),0) FROM player_items WHERE player_id=? AND item_code=? AND category='ELIXIR' AND status='BAG'", Long.class, playerId, code);

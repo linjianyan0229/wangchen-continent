@@ -18,7 +18,7 @@ export const useAuthStore = defineStore('auth', () => {
   function accept(result: AuthResult, fromPlatform: boolean) {
     useExploreStore().logs = []
     usePlayerStore().player = null
-    needsCharacter.value = !result.hasPlayer
+    needsCharacter.value = result.role !== 'ADMIN' && !result.hasPlayer
     token.value = result.tokenValue; role.value = result.role
     saveSession(result.tokenValue, result.role, fromPlatform)
     return result

@@ -17,7 +17,7 @@ function buffDetails(buff: BattleBuff) {
 <template>
   <PixelPanel class="battle-unit-card" :class="{ 'battle-unit-enemy': enemy, 'battle-unit-fallen': unit.hp <= 0 }" :variant="enemy ? 'danger' : 'jade'" :aria-label="(enemy ? '敌方：' : '我方：') + unit.name">
     <header>
-      <img :src="battleAsset(unit.portrait, 'actors', enemy ? 'monster_demon_wolf.png' : 'actor_cultivator_cyan.png')" alt="" />
+      <img :src="battleAsset(unit.portrait, 'actors', enemy ? '赤眼妖狼.png' : '青衫剑修.png')" alt="" />
       <div class="battle-unit-identity"><small>{{ enemy ? '妖兽 · 敌方' : '修士 · 我方' }}</small><h2>{{ unit.name }}</h2><span v-if="unit.title" class="battle-unit-title">{{ unit.title }}</span></div>
       <span v-if="unit.hp <= 0" class="battle-unit-state">倒下</span>
       <span v-if="unit.shield > 0" class="battle-shield" :title="'可吸收 ' + unit.shield + ' 点伤害'">护盾 {{ unit.shield }}</span>

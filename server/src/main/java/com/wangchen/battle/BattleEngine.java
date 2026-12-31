@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.wangchen.common.BusinessException;
+import com.wangchen.item.ElixirRecovery;
 import java.util.Iterator;
 
 /** Pure candidate-state transitions. Inventory and rewards are committed by the room manager. */
@@ -33,6 +34,9 @@ public final class BattleEngine {
             if (item.path("used").asInt() >= item.path("combatUseLimit").asInt())
                 throw new BusinessException(409, "该丹药已达单场使用上限");
             String effect = item.path("useEffect").path("type").asText();
+            if ("DUAL_RECOVERY".equals(effect) && player.path("hp").asInt() >= player.path("maxHp").asInt()
+                    && player.path("mp").asInt() >= player.path("maxMp").asInt())
+                throw new BusinessException(409, "气血与灵力已满，无需服用丹药");
             if (("HEAL".equals(effect) && player.path("hp").asInt() >= player.path("maxHp").asInt())
                     || ("RESTORE_MP".equals(effect) && player.path("mp").asInt() >= player.path("maxMp").asInt()))
                 throw new BusinessException(409, "气血或灵力已满，无需服药");
@@ -165,6 +169,14 @@ public final class BattleEngine {
                 if ("HEAL_AND_SHIELD".equals(type)) {
                     buff(state, target, effect, rankPercent, code, name); event.put("buffCode", code);
                 }
+            }
+            case "DUAL_RECOVERY" -> {
+                int hp = target.path("hp").asInt(), mp = target.path("mp").asInt();
+                var gain = ElixirRecovery.dual(effect, hp, target.path("maxHp").asInt(), mp,
+                        target.path("maxMp").asInt(), target.path("spiritRoot").asText());
+                target.put("hp", hp + gain.hp()).put("mp", mp + gain.mp());
+                event.put("healHp", gain.hp()).put("restoreMp", gain.mp());
+                log(state, "服用【" + name + "】，恢复气血 +" + gain.hp() + "，灵力 +" + gain.mp());
             }
             case "RAID_IMMORTAL_TEA" -> {
                 for (String stat : java.util.List.of("hp", "mp")) {

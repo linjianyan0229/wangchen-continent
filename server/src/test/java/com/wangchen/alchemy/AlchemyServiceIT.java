@@ -260,7 +260,7 @@ class AlchemyServiceIT {
         var last = as(leader, () -> exams.startFor(senior));
         var finalKey = answers(last.examId(), 5, 5);
         assertThat(as(leader, () -> exams.submit(last.examId(), finalKey)).alchemyRank()).isEqualTo(senior);
-        assertThat(as(leader, exams::status).nextRank()).isNull();
+        assertThat(as(leader, exams::status).nextRank()).isEqualTo("MASTER_ALCHEMIST");
         var pill = as(leader, () -> alchemy.brew("recipe_chaos_all_stat"));
         assertThat(pill.spiritStones()).isEqualTo(1000 - 306 - 510);
         assertThat(pill.effectiveSuccessPercent()).isEqualTo(72);
@@ -270,6 +270,55 @@ class AlchemyServiceIT {
                 .containsExactly(mid, senior);
         assertThat(jdbc.queryForObject("SELECT sect_title FROM players WHERE id=?", String.class, leader.id()))
                 .isEqualTo("宗主·高级炼丹师");
+    }
+
+    @Test
+    void masterAndSaintCertificationsSyncTitlesAnnouncementsAndRealBrewCosts() throws Exception {
+        long sectId = sect(5);
+        assertThatThrownBy(() -> jdbc.update("UPDATE players SET alchemy_rank='INVALID' WHERE id=?", leader.id()))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_players_alchemy_rank");
+        jdbc.update("""
+                UPDATE players SET alchemy_rank='SENIOR_ALCHEMIST', realm_order=12,
+                  realm_code='YUANYING_3',spirit_stones=2000 WHERE id=?
+                """, leader.id());
+        denied(leader, 409, () -> exams.startFor("GRANDMASTER_ALCHEMIST"));
+        denied(leader, 403, () -> alchemy.brew("recipe_dual_supreme"));
+        passAdvanced(AlchemyRank.MASTER_ALCHEMIST, sectId);
+        denied(leader, 403, exams::start);
+        material("mat_immortal_jade", 5);
+        material("mat_phoenix_feather", 2);
+        material("mat_frost_lotus", 4);
+        when(roll.hit(anyInt())).thenReturn(true, false, true, true);
+        var master = as(leader, () -> alchemy.brew("recipe_dual_supreme"));
+        assertThat(master.spiritStones()).isEqualTo(1674);
+        assertThat(master.effectiveSuccessPercent()).isEqualTo(92);
+        assertThat(held("elixir_dual_supreme")).isOne();
+        assertThat(held("mat_immortal_jade")).isEqualTo(3);
+        assertThat(held("mat_phoenix_feather") + held("mat_frost_lotus")).isZero();
+        jdbc.update("UPDATE players SET realm_order=14,realm_code='HUASHEN_2' WHERE id=?", leader.id());
+        passAdvanced(AlchemyRank.GRANDMASTER_ALCHEMIST, sectId);
+        assertThat(as(leader, exams::status).nextRank()).isNull();
+        denied(leader, 409, exams::start);
+        material("mat_chaos_crystal", 2);
+        material("mat_dragon_marrow", 4);
+        var saint = as(leader, () -> alchemy.brew("recipe_breakthrough_supreme"));
+        assertThat(saint.spiritStones()).isEqualTo(594);
+        assertThat(saint.effectiveSuccessPercent()).isEqualTo(80);
+        assertThat(held("elixir_breakthrough_supreme")).isEqualTo(2);
+        assertThat(held("mat_chaos_crystal") + held("mat_dragon_marrow") + held("mat_immortal_jade")).isZero();
+    }
+
+    private void passAdvanced(AlchemyRank target, long sectId) throws Exception {
+        var exam = as(leader, () -> exams.startFor(target.name()));
+        var key = answers(exam.examId(), 3, 5);
+        assertThat(as(leader, () -> exams.submit(exam.examId(), key)).alchemyRank()).isEqualTo(target.name());
+        assertThat(jdbc.queryForObject("SELECT sect_title FROM players WHERE id=?", String.class, leader.id()))
+                .isEqualTo("宗主·" + target.title);
+        assertThat(number("""
+                SELECT count(*) FROM chat_messages WHERE content LIKE ?
+                AND (channel='SYSTEM' OR (channel='SECT' AND target_id=?))
+                """, "%" + target.title + "%", sectId)).isEqualTo(2);
     }
 
     private void material(String code, int quantity) {
@@ -313,19 +362,19 @@ class AlchemyServiceIT {
         var book = as(leader, alchemy::recipes);
         assertThat(book).extracting(AlchemyService.AlchemyRecipe::spiritStones).containsExactly(
                 8, 10, 18, 80, 35, 40, 90, 240, 520, 1200, 30, 30, 75, 75, 160, 20, 45, 120, 180, 360, 680,
-                120, 130, 340, 360, 95, 260, 280, 320, 65);
+                120, 130, 340, 360, 95, 260, 280, 320, 65, 28, 42, 95, 110, 260, 420, 480, 560, 620, 1800, 780, 1400);
         assertThat(book).extracting(AlchemyService.AlchemyRecipe::successPercent).containsExactly(
                 90, 90, 85, 75, 85, 85, 80, 70, 62, 55, 85, 85, 80, 80, 75, 88, 82, 76, 72, 68, 60,
-                80, 80, 70, 70, 80, 74, 72, 72, 82);
+                80, 80, 70, 70, 80, 74, 72, 72, 82, 86, 84, 80, 78, 72, 66, 68, 64, 64, 52, 60, 56);
         assertThat(book).extracting(AlchemyService.AlchemyRecipe::critPercent).containsExactly(
                 15, 15, 12, 10, 15, 15, 12, 10, 8, 6, 12, 12, 10, 10, 10, 15, 12, 10, 10, 10, 8,
-                12, 12, 10, 10, 12, 10, 10, 10, 12);
+                12, 12, 10, 10, 12, 10, 10, 10, 12, 14, 14, 12, 12, 10, 8, 10, 8, 8, 6, 8, 6);
         for (var r : book) assertThat(r.materials()).hasSize(3).extracting(AlchemyCatalog.AlchemyMaterial::itemCode)
                 .doesNotHaveDuplicates();
         sect(5);
         assertThat(as(leader, alchemy::recipes)).extracting(AlchemyService.AlchemyRecipe::effectiveSuccessPercent)
                 .containsExactly(98, 98, 95, 85, 95, 95, 90, 80, 72, 65, 95, 95, 90, 90, 85, 98, 92, 86, 82, 78, 70,
-                        90, 90, 80, 80, 90, 84, 82, 82, 92);
+                        90, 90, 80, 80, 90, 84, 82, 82, 92, 96, 94, 90, 88, 82, 76, 78, 74, 74, 62, 70, 66);
         ingredients();
         jdbc.update("UPDATE players SET spirit_stones=7 WHERE id=?", leader.id());
         denied(leader, 409, this::brew);
@@ -415,7 +464,7 @@ class AlchemyServiceIT {
                     .content(json.writeValueAsString(request))).andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.passed").value(true)).andExpect(jsonPath("$.data.totalScore").value(8));
             mvc.perform(get("/api/alchemy/status")).andExpect(jsonPath("$.data.alchemyRank").value("JUNIOR_ALCHEMIST"));
-            mvc.perform(get("/api/alchemy/recipes")).andExpect(jsonPath("$.data.length()").value(30));
+            mvc.perform(get("/api/alchemy/recipes")).andExpect(jsonPath("$.data.length()").value(42));
         }
     }
 

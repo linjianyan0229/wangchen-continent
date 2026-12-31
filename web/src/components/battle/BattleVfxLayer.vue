@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { BattleSide } from '../../types/battle'
 import { isSupportVfx, solidVfx, type Playback } from './battleChoreography'
+import { vfxAsset } from '../../utils/assets'
 const props = defineProps<{ playback: Playback | null }>()
 const frames = computed(() => {
   const p = props.playback
@@ -37,7 +38,7 @@ const special = computed(() => ['CAST', 'RELEASE'].includes(props.playback?.phas
       :class="['vfx-' + frame.side, 'phase-' + playback!.phase.toLowerCase(), 'move-' + playback!.move.move, frame.extra,
         { solid: solidVfx.has(frame.name), reverse: playback!.event.actor === 'enemy' && !['vfx_deer_sword_wave', 'vfx_wolf_claw_slash', 'vfx_sword_spirit_rain'].includes(frame.name) }]"
       :style="{ '--origin-x': playback!.event.actor === 'player' ? '24%' : '76%', '--target-x': frame.side === 'player' ? '24%' : '76%' }"
-      :src="'/assets/vfx/' + frame.name + '.png'" alt="" />
+      :src="vfxAsset(frame.name)" alt="" />
   </div>
 </template>
 <style scoped>

@@ -5,7 +5,8 @@ import { api } from '../api'
 import type { RankingEntry, RankingResult, RankingType, DuelLog, DuelResult } from '../types'
 import { usePlayerStore } from '../stores/game'
 import { usePlayerAction } from '../composables/usePlayerAction'
-import { battleAsset } from './battle/battleSnapshot'
+import { actorAvatarPath, assetUrl } from '../utils/assets'
+import { useSceneBackground } from '../composables/useSceneBackground'
 import { hasPlayerDied } from '../services/playerDeath'
 import { sectIdentity as sect } from '../utils/sectIdentity'
 import PixelModal from './pixel/PixelModal.vue'
@@ -13,6 +14,8 @@ import SnapshotReplay from './SnapshotReplay.vue'
 import FallenHall from './FallenHall.vue'
 import PixelPanel from './pixel/PixelPanel.vue'
 import PixelButton from './pixel/PixelButton.vue'
+
+const rankingBackground = useSceneBackground(() => assetUrl('scenes/天骄仙碑殿.webp'))
 
 const store = usePlayerStore()
 const fallen = ref(false), totalFallen = ref<number>()
@@ -67,10 +70,10 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
 </script>
 <template>
   <div class="ranking-page">
-    <PixelPanel class="ranking-banner">
+    <PixelPanel class="ranking-banner" :style="{ backgroundImage: 'linear-gradient(90deg,#071b18ed,#14271b88),url(' + JSON.stringify(rankingBackground) + ')' }">
       <span class="eyebrow">山海同修 · 名留仙碑</span><h1>山海天骄榜</h1>
       <p>当前在世修士 <strong>{{ result?.totalPlayers ?? '—' }}</strong> 人 · 前 50 位</p>
-      <div v-if="!fallen" class="ranking-toolbar"><PixelButton :disabled="busy" @click="reports"><img class="swords" src="/assets/icons/icon_duel_swords.png" alt="" />演武战报</PixelButton><small>榜单更新：{{ updated }}</small><PixelButton tone="gold" :disabled="busy || cooldown > 0" @click="refresh">{{ busy ? '仙碑传讯中…' : cooldown ? '刷新冷却 ' + cooldown + ' 秒' : '刷新榜单' }}</PixelButton></div>
+      <div v-if="!fallen" class="ranking-toolbar"><PixelButton :disabled="busy" @click="reports"><img class="swords" :src="assetUrl('icons/演武双剑.png')" alt="" />演武战报</PixelButton><small>榜单更新：{{ updated }}</small><PixelButton tone="gold" :disabled="busy || cooldown > 0" @click="refresh">{{ busy ? '仙碑传讯中…' : cooldown ? '刷新冷却 ' + cooldown + ' 秒' : '刷新榜单' }}</PixelButton></div>
     </PixelPanel>
     <nav class="ranking-tabs" aria-label="榜单类型">
       <button v-for="(title, type) in boards" :key="type" :disabled="busy" :aria-pressed="!fallen && board === type" @click="choose(type)">{{ title }}</button>
@@ -91,7 +94,7 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
       <table v-else class="ranking-table"><caption class="ranking-caption">山海天骄榜 · 前 50 位修士</caption><thead><tr><th scope="col">位次</th><th scope="col">名称</th><th scope="col">{{ boards[board] }}</th><th scope="col">宗门 · 身份</th><th scope="col">演武</th></tr></thead><tbody>
         <tr v-for="entry in result.entries" :key="entry.playerId" :class="{ 'is-me': entry.playerId === store.player?.id }">
           <td class="ranking-rank" :class="'rank-' + entry.rank"><span>第 {{ entry.rank }} 名</span><small v-if="entry.playerId === store.player?.id">我</small></td>
-          <td class="ranking-name"><img :src="battleAsset(entry.avatarCode.replace(/^actor_/, 'avatar_') + '.png', 'actors', 'avatar_cultivator_cyan.png')" alt="" /><strong>{{ entry.daoName }}</strong></td>
+          <td class="ranking-name"><img :src="actorAvatarPath(entry.avatarCode)" alt="" /><strong>{{ entry.daoName }}</strong></td>
           <td class="ranking-exp"><span>{{ entry.realmName }}</span><small>{{ entry.metricLabel }} {{ entry.metricValue.toLocaleString('zh-CN') }}</small></td>
           <td class="ranking-sect">{{ sect(entry) }}</td>
           <td class="duel-cell"><button v-if="entry.playerId !== store.player?.id" class="duel" :disabled="busy" :aria-label="'与' + entry.daoName + '切磋'" @click="duel(entry.playerId)">切磋</button></td>
@@ -121,7 +124,7 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
 .ranking-tabs button { color: #c4cdae; background: #162b26; border: 1px solid #506554; padding: 12px 4px; font-size: 13px; }
 .ranking-tabs [aria-pressed=true] { color: #ffdf94; background: #354939; border-color: #c19e56; box-shadow: inset 0 -3px #ae904f; }
 .ranking-page { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 100%; padding: 2px; }
-.ranking-banner { padding: 26px; background: linear-gradient(90deg, #071b18ed, #14271b88), url('/assets/scenes/scene-ranking-hall.webp') center / cover; }
+.ranking-banner { padding: 26px; background-position: center; background-size: cover; }
 .ranking-banner h1 { font-size: 26px; letter-spacing: 4px; line-height: 1.6; margin: 8px 0; color: #f3d99c; }
 .ranking-banner p { color: #e9dfc2; font-size: 13px; line-height: 1.8; }.ranking-banner strong { color: #f2ce77; }
 .ranking-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; }.ranking-toolbar small { font-size: 11px; line-height: 1.8; color: #d0d7b9; overflow-wrap: anywhere; }

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { assetUrl, vfxAsset } from '../utils/assets'
+import { preloadAsset } from '../utils/assetFallback'
 import { api } from '../api'
 import { useExploreStore, useGameDataStore, usePlayerStore } from '../stores/game'
 import { useActiveBattle } from '../composables/useActiveBattle'
@@ -30,7 +32,7 @@ const reduceMotion = computed(() => preferences.reduceMotion
   || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true))
 onMounted(() => {
   for (const frame of ['vfx_elixir_great_heal', 'vfx_elixir_great_mana', 'vfx_elixir_stat_burst']) {
-    const image = new Image(); image.src = `/assets/vfx/${frame}.png`
+    void preloadAsset(vfxAsset(frame))
   }
 })
 onBeforeUnmount(() => { if (elixirTimer) clearTimeout(elixirTimer) })
@@ -166,6 +168,7 @@ function useHint(item: OwnedItem, itemData: ItemData | undefined) {
   }
   if (itemData.useEffect?.type === 'HEAL') return store.player.hp >= store.player.maxHp ? '气血已满，无需服用。' : ''
   if (itemData.useEffect?.type === 'RESTORE_MP') return store.player.mp >= store.player.maxMp ? '灵力已满，无需服用。' : ''
+  if (itemData.useEffect?.type === 'DUAL_RECOVERY' && store.player.hp >= store.player.maxHp && store.player.mp >= store.player.maxMp) return '气血与灵力已满，无需服用丹药。'
   if (itemData.useEffect?.type === 'PERMANENT_STAT') {
     const limit = itemData.useEffect.maxUseCount ?? 10
     const used = store.player.elixirUsage?.[item.itemCode] ?? 0
@@ -182,14 +185,14 @@ function equipHint(item: OwnedItem) {
   return ''
 }
 function usable(itemData: ItemData | undefined) {
-  return !!itemData?.learnsSkillCode || ['HEAL', 'RESTORE_MP', 'PERMANENT_STAT', 'EXP_BUFF'].includes(itemData?.useEffect?.type ?? '')
+  return !!itemData?.learnsSkillCode || ['HEAL', 'RESTORE_MP', 'DUAL_RECOVERY', 'PERMANENT_STAT', 'EXP_BUFF'].includes(itemData?.useEffect?.type ?? '')
 }
-function recovery(itemData: ItemData) {
+function recovery(itemData: ItemData, hp = itemData.useEffect?.type === 'HEAL') {
   const player = store.player, effect = itemData.useEffect
   if (!player || !effect) return null
-  const hp = effect.type === 'HEAL'
+  const flat = effect.type === 'DUAL_RECOVERY' ? (hp ? effect.flatHp : effect.flatMp) : effect.flatAmount
   const maximum = hp ? player.maxHp : player.maxMp, current = hp ? player.hp : player.mp
-  const base = (effect.flatAmount ?? 0) + maximum * (hp ? effect.maxHpRatio ?? 0 : effect.maxMpRatio ?? 0)
+  const base = (flat ?? 0) + maximum * (hp ? effect.maxHpRatio ?? 0 : effect.maxMpRatio ?? 0)
   return Math.max(0, Math.min(maximum - current, Math.floor(base * (hp && player.spiritRoot === 'WOOD' ? 1.1 : 1))))
 }
 function selectItem(item: OwnedItem) {
@@ -220,7 +223,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       const effect = result.useEffect
       const frames: Record<string, string> = {
         HEAL: 'vfx_elixir_great_heal', RESTORE_MP: 'vfx_elixir_great_mana',
-        PERMANENT_STAT: 'vfx_elixir_stat_burst',
+        DUAL_RECOVERY: 'vfx_elixir_great_heal', PERMANENT_STAT: 'vfx_elixir_stat_burst',
       }
       const labels: Record<string, string> = {
         maxHp: '永久气血上限', maxMp: '永久灵力上限', atk: '永久攻击', def: '永久防御', spd: '永久身法', hp: '气血', mp: '灵力',
@@ -262,7 +265,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
             <button v-if="slot.item" type="button" :disabled="recycleMode" :title="recycleMode ? '请先卸下装备' : undefined" :aria-label="`${slot.name}：${name(slot.item)}，查看属性或卸下`" @click="selectItem(slot.item)">
               <span class="wc-slot-label">{{ slot.name }}</span>
               <span class="wc-rarity-frame" :style="rarityStyle(config(slot.item))">
-                <img :src="`/assets/icons/${config(slot.item)?.icon ?? 'icon_storage_bag.png'}`" alt="" width="36" height="36" />
+                <img :src="assetUrl('icons/' + (config(slot.item)?.icon ?? '储物袋.png'))" alt="" width="36" height="36" />
                 <EnhanceBadge class="wc-slot-enhancement" :level="slot.item.extraData?.enhanceLevel" />
               </span>
               <strong>{{ name(slot.item) }}</strong><small>{{ rarityLabel(config(slot.item)) }}</small>
@@ -280,7 +283,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
         <ul v-if="visibleItems.length" class="wc-item-grid">
           <li v-for="item in visibleItems" :key="item.id"><button type="button" class="wc-item-card" :disabled="recycleMode && (actionLocked || !recyclable(item))" :title="recycleMode && item.status === 'EQUIPPED' ? '请先卸下装备' : undefined" :class="{ 'wc-item-equipped': item.status === 'EQUIPPED', 'wc-item-selected': isRecycleSelected(item), 'wc-item-recyclable': recyclable(item) }" :style="rarityStyle(config(item))" :aria-pressed="recycleMode ? isRecycleSelected(item) : undefined" :aria-label="`${name(item)}，${rarityLabel(config(item))}，${category(item)}，数量${item.quantity}，${status(item)}${recycleMode ? '，' + (recyclable(item) ? '点击选择回收' : item.status === 'EQUIPPED' ? '请先卸下装备' : '不可回收') : '，查看详情'}`" @click="selectItem(item)">
             <span class="wc-item-top"><span class="wc-rarity-tag">{{ rarityLabel(config(item)) }}</span><span v-if="recycleMode" class="wc-select-mark">{{ isRecycleSelected(item) ? '✓' : recyclable(item) ? '○' : '—' }}</span><span v-else-if="item.status === 'EQUIPPED'" class="wc-equipped-badge">已穿戴</span></span>
-            <span class="wc-item-icon"><img :src="`/assets/icons/${config(item)?.icon ?? 'icon_storage_bag.png'}`" alt="" width="42" height="42" /><EnhanceBadge v-if="item.category === 'EQUIP'" :level="item.extraData?.enhanceLevel" /><b v-else>×{{ item.quantity }}</b></span>
+            <span class="wc-item-icon"><img :src="assetUrl('icons/' + (config(item)?.icon ?? '储物袋.png'))" alt="" width="42" height="42" /><EnhanceBadge v-if="item.category === 'EQUIP'" :level="item.extraData?.enhanceLevel" /><b v-else>×{{ item.quantity }}</b></span>
             <strong>{{ recycleMode && item.status === 'EQUIPPED' ? '请先卸下装备' : name(item) }}</strong>
           </button></li>
         </ul>
@@ -290,13 +293,13 @@ async function act(action: 'use' | 'equip' | 'unequip') {
   </PixelPanel>
   <Teleport to="body">
     <div v-if="elixirVfx && elixirFloatText" class="wc-elixir-feedback" :class="{ 'wc-elixir-reduced': reduceMotion }" role="status" aria-live="polite">
-      <img :src="`/assets/vfx/${elixirVfx}.png`" alt="" />
+      <img :src="vfxAsset(elixirVfx)" alt="" />
       <strong>{{ elixirFloatText }}</strong>
     </div>
   </Teleport>
   <PixelModal v-if="selected" :title="name(selected)" :dismissible="!busy" @close="selectedId = null">
     <div class="wc-item-detail" :aria-busy="busy">
-      <div class="wc-detail-intro"><span class="wc-rarity-frame wc-detail-rarity" :style="rarityStyle(selectedConfig)"><img :src="`/assets/icons/${selectedConfig?.icon ?? 'icon_storage_bag.png'}`" alt="" width="68" height="68" /></span><div><p>{{ selectedConfig?.description ?? '物品资料暂缺，请刷新后查看。' }}</p><p class="wc-detail-meta">{{ category(selected) }} · 持有 {{ selected.quantity }} 件 · {{ status(selected) }}</p><p class="wc-detail-meta">品阶：<b class="wc-rarity-tag" :style="rarityStyle(selectedConfig)">{{ rarityLabel(selectedConfig) }}</b></p></div></div>
+      <div class="wc-detail-intro"><span class="wc-rarity-frame wc-detail-rarity" :style="rarityStyle(selectedConfig)"><img :src="assetUrl('icons/' + (selectedConfig?.icon ?? '储物袋.png'))" alt="" width="68" height="68" /></span><div><p>{{ selectedConfig?.description ?? '物品资料暂缺，请刷新后查看。' }}</p><p class="wc-detail-meta">{{ category(selected) }} · 持有 {{ selected.quantity }} 件 · {{ status(selected) }}</p><p class="wc-detail-meta">品阶：<b class="wc-rarity-tag" :style="rarityStyle(selectedConfig)">{{ rarityLabel(selectedConfig) }}</b></p></div></div>
       <template v-if="selected.category === 'EQUIP'">
         <p class="wc-detail-subtitle">{{ slotName(selected) }}位 · {{ currentEquipment ? `当前穿戴：${name(currentEquipment)}` : '当前空置' }}</p>
         <template v-if="selectedConfig">
@@ -313,6 +316,11 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       </template>
       <template v-else-if="usable(selectedConfig)">
         <template v-if="selectedConfig?.useEffect?.type === 'HEAL' || selectedConfig?.useEffect?.type === 'RESTORE_MP'"><p class="wc-detail-subtitle">{{ selectedConfig.useEffect.type === 'HEAL' ? `气血 ${store.player?.hp} / ${store.player?.maxHp}` : `灵力 ${store.player?.mp} / ${store.player?.maxMp}` }}</p><p class="wc-detail-note">预计恢复 {{ recovery(selectedConfig) }} 点，服用消耗 1 颗。</p></template>
+        <template v-if="selectedConfig?.useEffect?.type === 'DUAL_RECOVERY'">
+          <p class="wc-detail-subtitle">气血 {{ store.player?.hp }} / {{ store.player?.maxHp }} · 灵力 {{ store.player?.mp }} / {{ store.player?.maxMp }}</p>
+          <p class="wc-detail-note">预计恢复气血 {{ recovery(selectedConfig, true) }} 点、灵力 {{ recovery(selectedConfig, false) }} 点，服用消耗 1 颗。</p>
+        </template>
+        <p v-if="selectedConfig?.useEffect?.type === 'EXP_BUFF'" class="wc-detail-note">每次续香 {{ selectedConfig.useEffect.durationHours }} 小时，最多累积 {{ selectedConfig.useEffect.maxHours }} 小时。混用时保留较高的修为加成。</p>
         <p v-if="selectedConfig?.useEffect?.type === 'PERMANENT_STAT'" class="wc-detail-subtitle">已服用 {{ store.player?.elixirUsage?.[selected.itemCode] ?? 0 }} / {{ selectedConfig.useEffect.maxUseCount ?? 10 }} 颗 · 剩余可服 {{ Math.max(0, (selectedConfig.useEffect.maxUseCount ?? 10) - (store.player?.elixirUsage?.[selected.itemCode] ?? 0)) }} 颗</p>
         <p v-if="selectedConfig?.learnsSkillCode" class="wc-detail-subtitle">研读后消耗 1 本书卷，领悟对应功法或神通。</p>
         <p v-if="useHint(selected, selectedConfig)" class="wc-detail-note">{{ useHint(selected, selectedConfig) }}</p>
@@ -331,7 +339,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
   <PixelModal v-if="recycleOpen" title="确认炼化回收" :dismissible="!busy" @close="closeRecycle">
     <div class="wc-recycle-dialog">
       <p class="wc-recycle-summary">
-        <img src="/assets/icons/icon_recycle_furnace.png" alt="" width="32" height="32" />
+        <img :src="assetUrl('icons/回收熔炉.png')" alt="" width="32" height="32" />
         <span>将回收 {{ recycleItems.length }} 件未穿戴法器，预计获得 <b>{{ recycleTotal }} 灵石</b><b v-if="recycledStones">、洗练灵石 ×{{ recycledStones }}</b>。回收后无法撤销。</span>
       </p>
       <p v-if="recycleHasHighTier" class="wc-recycle-warning">包含高阶法宝：{{ recycleItems.filter(item => ['EPIC', 'LEGENDARY'].includes(rarityCode(config(item)))).map(name).join('、') }}。请再次确认是否炼化。</p>

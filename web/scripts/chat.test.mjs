@@ -78,6 +78,18 @@ async function setup(t, sectId = null, rows = []) {
   return h
 }
 
+test('广告实时出现在世界频道提示和只读系统频道，重复推送只保留一条', async t => {
+  const h = await setup(t)
+  const ad = { ...message(91, undefined, 'SYSTEM', null), content: '【广告】<b>新春集市</b>' }
+  h.receive('SYSTEM_BROADCAST', ad)
+  h.receive('SYSTEM_BROADCAST', ad)
+  assert.equal(h.store.latestBroadcast.content, ad.content)
+  assert.deepEqual(ids(h, 'SYSTEM'), [91])
+  assert.deepEqual(ids(h, 'WORLD'), [])
+  h.store.selected = 'SYSTEM'
+  assert.equal(h.store.send('回复'), false)
+})
+
 test('入宗后仅合并同宗历史与实时消息，宗门讣告不进入系统频道', async t => {
   const h = await setup(t)
   h.store.selected = 'SECT'

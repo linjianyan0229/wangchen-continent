@@ -133,7 +133,7 @@ public class BreakthroughService {
         result.put("expLost", success ? 0L : spent); result.put("expSpent", success ? spent : 0L);
         result.put("pillsUsed", pills); result.put("successRate", rate); result.put("unlockedRegions", unlocked);
         result.put("message", success ? "破境成功，已踏入" + next.path("name").asText() + "。"
-                : "破境未成，损失修为 " + spent + "，服用的破境丹已消耗。");
+                : "破境未成，损失修为 " + spent + (pills > 0 ? "，消耗破境丹 " + pills + " 颗。" : "。"));
         result.put("player", players.me());
         return result;
     }

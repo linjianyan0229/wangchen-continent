@@ -3,12 +3,20 @@ import { readFile } from 'node:fs/promises'
 import ts from 'typescript'
 
 async function sourceModule(path) {
-  const code = await readFile(new URL(path, import.meta.url), 'utf8')
+  let code = await readFile(new URL(path, import.meta.url), 'utf8')
+  code = code.replace(/^import \{ hasVfxAsset \} from ['"]\.\.\/\.\.\/utils\/assets['"];?\s*$/m,
+    'const hasVfxAsset = () => true')
+  code = code.replace(/^import \{ preloadVfx \} from ['"]\.\.\/\.\.\/utils\/vfxPreload['"];?\s*$/m,
+    'const preloadVfx = () => {}')
+  code = code.replace(/^import \{ assetUrl \} from ['"]\.\.\/\.\.\/utils\/assets['"];?\s*$/m,
+    "const assetUrl = path => '/assets/' + path")
   const js = ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
   return import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))
 }
 const { actionVfx, applyImpact, impactCues, turnEvents, choreography, phaseDurations, hitStopMs } = await sourceModule('../src/components/battle/battleChoreography.ts')
 const { normalizeBattle } = await sourceModule('../src/components/battle/battleSnapshot.ts')
+const guide = await readFile(new URL('../../docs/ASSET_RENAME_GUIDE.md', import.meta.url), 'utf8')
+const assetNames = new Map([...guide.matchAll(/^\| `([^`]+)` \| `([^`]+)` \|/gm)].map(([, from, to]) => [from, to]))
 const unit = name => ({ name, unitId: name, hp: 100, maxHp: 100, mp: 100, maxMp: 100, shield: 0, buffs: [] })
 const before = normalizeBattle({ battleId: 'test', revision: 1, round: 1, player: unit('修士'), enemy: unit('妖兽'), recentLogs: [{ round: 1, text: '开战' }] }, 'test')
 const event = { seq: 1, actor: 'player', target: 'enemy', kind: 'CAST_SKILL', actionCode: 'skill_thunder', actionName: '九霄引雷诀', dodged: false, crit: false, damage: 30, shieldAbsorbed: 10, shieldBroken: true, healHp: 0, restoreMp: 0, buffCode: null, fleeSuccess: false, killed: false }
@@ -18,8 +26,13 @@ assert.equal(normalizeBattle({ ...after, revision: 3, lastTurnEvents: undefined 
 assert.equal(normalizeBattle({ battleId: 'test', revision: 3, status: 'ACTIVE' }, 'test', after).lastTurnEvents, undefined)
 assert.deepEqual(turnEvents({ ...after, lastTurnEvents: [] }, before), [])
 assert.equal(choreography(event).shake, 'heavy')
-assert.equal(Object.keys(actionVfx).length, 48)
-for (const code of ['skill_metal_sword_array', 'skill_wind_blade', 'skill_earth_bastion', 'skill_water_mirror', 'skill_wood_vine_bloom', 'skill_void_sword_fall', 'elixir_battle_shield', 'elixir_battle_fury']) {
+assert.equal(Object.keys(actionVfx).length, 54)
+for (const code of ['elixir_dual_small', 'elixir_dual_medium', 'elixir_dual_supreme']) {
+  assert.equal(actionVfx[code].move, 'self')
+  assert.equal(actionVfx[code].cast, 'vfx_elixir_great_heal')
+  assert.equal(actionVfx[code].release, 'vfx_elixir_great_mana')
+}
+for (const code of ['skill_metal_sword_array', 'skill_wind_blade', 'skill_earth_bastion', 'skill_water_mirror', 'skill_wood_vine_bloom', 'skill_void_sword_fall', 'elixir_battle_shield', 'elixir_battle_fury', 'elixir_battle_atk_mid', 'elixir_battle_def_mid', 'elixir_battle_spd_high']) {
   assert.ok(actionVfx[code], `${code} must have a choreography mapping`)
 }
 assert.equal(actionVfx.elixir_raid_immortal_tea.move, 'self')
@@ -38,7 +51,9 @@ for (const [code, expected] of Object.entries({
 })) assert.equal(actionVfx[code]?.cast, expected, `${code} must use its v0.2.6 VFX`)
 for (const [code, mapping] of Object.entries(actionVfx)) {
   for (const name of [mapping.cast, mapping.release, mapping.impact, mapping.end].filter(Boolean)) {
-    await readFile(new URL('../public/assets/vfx/' + name + '.png', import.meta.url))
+    const filename = assetNames.get(name + '.png')
+    assert.ok(filename, `Rename guide must include ${name}.png`)
+    await readFile(new URL('../public/assets/vfx/' + filename, import.meta.url))
   }
   assert.ok(['self', 'melee', 'projectile', 'thunder', 'flee'].includes(mapping.move), code)
 }
@@ -74,6 +89,11 @@ assert.equal(healed.player.hp, 90, 'heal is visible before the counterattack')
 const legacy = { ...after, lastTurnEvents: undefined, recentLogs: [...before.recentLogs,
   { round: 1, text: '修士施展/服用【回春丹】，恢复气血 +30' },
   { round: 1, text: '妖兽使出【扑击】，修士气血 -20（护盾吸收 8）' }] }
+const [dual] = turnEvents({ ...legacy, recentLogs: [...before.recentLogs,
+  { round: 1, text: '服用【九天清源丹】，恢复气血 +10，灵力 +5' }] }, before)
+assert.equal(dual.actionCode, 'elixir_dual_supreme')
+assert.equal(dual.healHp, 10)
+assert.equal(dual.restoreMp, 5)
 const fallback = turnEvents(legacy, before)
 assert.equal(fallback[0].actionCode, 'elixir_hp_small'); assert.equal(fallback[0].healHp, 30)
 assert.equal(fallback[1].actionCode, 'ENEMY_ATTACK'); assert.equal(fallback[1].shieldAbsorbed, 8)
@@ -84,4 +104,4 @@ const flee = turnEvents({ ...before, lastTurnEvents: undefined, recentLogs: [...
 assert.equal(flee[0].fleeSuccess, true)
 assert.equal(hitStopMs, 65)
 assert.deepEqual(phaseDurations, { CAST: 200, RELEASE: 240, IMPACT: 220, FINISH: 160 })
-console.log('PASS choreography: 48 action mappings, VFX inventory, event ownership, ordered legacy fallback, rolling logs, impact HP/MP/shields, immutability, flee and timing')
+console.log('PASS choreography: 54 action mappings, VFX inventory, event ownership, ordered legacy fallback, rolling logs, impact HP/MP/shields, immutability, flee and timing')

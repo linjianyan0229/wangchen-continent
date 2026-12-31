@@ -185,8 +185,7 @@ UPDATE players SET stamina=?,stamina_updated_at=?,flags=jsonb_set(flags,'{active
                     + " status='BAG' GROUP BY item_code ORDER BY item_code",
                 r -> {
                     var cfg = view.require("items", r.getString(1));
-                    if ((cfg.path("usableInBattle").asBoolean()
-                                    || cfg.path("usableInRaid").asBoolean())
+                    if (cfg.path("usableInRaid").asBoolean(cfg.path("usableInBattle").asBoolean())
                             && p.getRealmOrder() >= cfg.path("requiredRealmOrder").asInt(1)) {
                         var v = new Slot();
                         v.config = cfg;

@@ -18,6 +18,7 @@ export interface BossData {
   name: string
   title: string
   portrait: string
+  skills: { vfxCode: string }[]
   recommendedRealmOrder: number
   rewards: { drops: { itemCode: string; chance: number }[] }
 }
@@ -30,6 +31,7 @@ export type Slot = Omit<Required<ApiSchema<'Slot'>>, 'config'> & {
     slot?: number
     mpCost?: number
     combatUseLimit?: number
+    useEffect?: { type: string }
   }
 }
 export type Ally = Omit<Required<ApiSchema<'Combatant'>>, 'skills' | 'items'> & { skills: Slot[]; items: Slot[] }

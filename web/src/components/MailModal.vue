@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { assetUrl } from '../utils/assets'
 import { api } from '../api'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
 import PixelModal from './pixel/PixelModal.vue'
@@ -94,8 +95,8 @@ function collect(action: 'claim' | 'all' | 'cleanup') {
               </span>
               <strong>{{ m.title }}</strong>
               <span v-if="attached(m)" class="previews">
-                <img v-if="m.attachments.spiritStones" src="/assets/icons/icon_spirit_stone.png" alt="灵石" width="23" />
-                <img v-for="(item,i) in m.attachments.items.slice(0, 3)" :key="i" :src="'/assets/icons/' + (config(item.itemCode)?.icon ?? 'icon_storage_bag.png')" :alt="config(item.itemCode)?.name ?? item.itemCode" width="23" />
+                <img v-if="m.attachments.spiritStones" :src="assetUrl('icons/灵石.png')" alt="灵石" width="23" />
+                <img v-for="(item,i) in m.attachments.items.slice(0, 3)" :key="i" :src="assetUrl('icons/' + (config(item.itemCode)?.icon ?? '储物袋.png'))" :alt="config(item.itemCode)?.name ?? item.itemCode" width="23" />
                 <span v-if="m.attachments.items.length > 3">+{{ m.attachments.items.length - 3 }}</span>
               </span>
               <span>{{ remaining(m.expiresAt, now) }}{{ Date.parse(m.expiresAt) > now ? '后到期' : '' }}</span>
@@ -117,7 +118,7 @@ function collect(action: 'claim' | 'all' | 'cleanup') {
             <section v-if="attached(selected)" class="sc-box gifts">
               <b>随信附件</b>
               <div v-if="selected.attachments.spiritStones" class="sc-row">
-                <img src="/assets/icons/icon_spirit_stone.png" alt="" width="32" />灵石 ×{{ amount(selected.attachments.spiritStones) }}
+                <img :src="assetUrl('icons/灵石.png')" alt="" width="32" />灵石 ×{{ amount(selected.attachments.spiritStones) }}
               </div>
               <Treasure v-for="(item, i) in selected.attachments.items" :key="i" :code="item.itemCode" :quantity="item.quantity" :extra="item.extraData" />
               <button class="sc-btn main" :disabled="pending || selected.isClaimed || Date.parse(selected.expiresAt) <= now" @click="collect('claim')">
@@ -126,7 +127,7 @@ function collect(action: 'claim' | 'all' | 'cleanup') {
             </section>
             <div class="date">有效期至 {{ stamp(selected.expiresAt) }} · {{ remaining(selected.expiresAt, now) }}</div>
           </template>
-          <div v-else class="sc-empty"><img src="/assets/icons/icon_mail_scroll.png" width="72" alt="" />选择左侧飞书，展开阅读</div>
+          <div v-else class="sc-empty"><img :src="assetUrl('icons/山门飞书.png')" width="72" alt="" />选择左侧飞书，展开阅读</div>
         </article>
       </div>
       <footer v-if="cleaning" class="sc-row sc-between">

@@ -1,8 +1,20 @@
 # 像素素材切图清单与定位
 
-## v0.2.5 运行时清单
+## 当前运行时资产命名
 
-浏览器通过 `/assets/` 加载 `web/public/assets/` 下的 121 个文件，共 23,727,733 字节。按[扩展计划](V02_OPTIMIZATION_PLAN.md)的统计方式，v0.2 已有 86 份，加上本次 33 张图片为 119 份，再计入落雷的两种视频格式得到 121 份。
+`web/public/assets/` 当前包含 305 个运行时素材，总计 40,536,473 字节。原有 287 个文件按
+[`ASSET_RENAME_GUIDE.md`](ASSET_RENAME_GUIDE.md) 统一映射，另有 18 张图片来自
+[v1.0.0 境界与副本扩展](V100_REALM_DUNGEON_EXPANSION_PLAN.md)。批量重命名保留了每份文件的 SHA-256，
+不改动 `assets/pixel/` 原图和 `assets/video/raw/` 源视频。前端通过 `web/src/utils/assets.ts`
+构造并 UTF-8 编码资源 URL，游戏配置中的业务 `code` 保持原样。
+
+使用 `npm --prefix web run build` 构建前端，使用 `npm --prefix web run test:assets`
+验证 305 个本地文件和 286 条 CDN 映射。生产预览可将 `STATIC_BASE_URL` 设为站点地址，再运行 `node scripts/verify-static-assets.mjs`，
+检查公开文件的 SHA-256、MIME、SPA 路由和构建资源。
+
+## v0.2.5 生成记录（历史数据）
+
+v0.2.5 归档时有 121 个运行时文件，共 23,727,733 字节。按[扩展计划](V02_OPTIMIZATION_PLAN.md)的统计方式，v0.2 已有 86 份，加上当时新增的 33 张图片为 119 份，再计入落雷的两种视频格式得到 121 份。
 
 | 生成步骤 | 产物 | 数量 |
 | --- | --- | ---: |
@@ -11,12 +23,12 @@
 
 ### 新增原图和切图位置
 
-用户提供的 7 张 JPEG 原图均为 2720×1530，保存在 `assets/pixel/`。下表按先行后列列出图集内容。图标名均在 `icons/` 下，加 `icon_` 前缀和 `.png` 后缀，例如 `icons/icon_elixir_hp_medium.png`。立绘名在 `actors/` 下，加 `.png` 后缀。
+用户提供的 7 张 JPEG 原图均为 2720×1530，保存在 `assets/pixel/`。下表按先行后列列出图集内容。表中业务 code 继续使用英文字段。运行时素材文件名采用当前映射指南中的名称。
 
 | 原图相对路径 | 产物或格位顺序 | 数量 |
 | --- | --- | ---: |
-| `scenes/scene-thunder-abyss.jpg` | `scenes/scene-thunder-abyss.webp`，落雷绝渊及紫霄雷宫预览 | 1 |
-| `scenes/scene-void-star-sea.jpg` | `scenes/scene-void-star-sea.webp`，太虚星海、赤炎龙墟及混沌仙墟预览 | 1 |
+| `scenes/scene-thunder-abyss.jpg` | `scenes/落雷绝渊.webp`，落雷绝渊及紫霄雷宫预览 | 1 |
+| `scenes/scene-void-star-sea.jpg` | `scenes/太虚星海.webp`，太虚星海、赤炎龙墟及混沌仙墟预览 | 1 |
 | `sprites/sprites-v025-monsters-1x3.jpg` | `monster_thunder_leopard`、`monster_flame_wyrm`、`monster_void_sword_spirit` | 3 |
 | `sprites/sprites-v025-elixirs-mats-2x4.jpg` | 首行 `elixir_hp_medium`、`elixir_mp_medium`、`elixir_thunder_ward`、`elixir_yuanying`<br>次行 `elixir_huashen`、`elixir_dujie`、`mat_thunder_wood`、`mat_star_sand` | 8 |
 | `sprites/sprites-v025-equips-items-2x4.jpg` | 首行 `equip_frost_armor`、`equip_thunder_spear`、`equip_tribulation_jade`、`equip_nine_nether_seal`<br>次行 `equip_chaos_lotus_lamp`、`equip_nine_heavens_sword`、`item_lightning_talisman`、`item_substitute_doll` | 8 |
@@ -83,7 +95,8 @@ node scripts/verify-static-assets.mjs
 | (1,1) | `icons/icon_book_thunder.png` | `book_thunder_skill.icon` |
 
 `items.json` 的 icon 字段只存文件名。`regions.json` 的 background 存 `scenes/...webp`：
-青石荒野保留 `scene-explore-wild.webp`，其余三区分别绑定竹林、赤炎古道、剑冢背景。
+青石荒野、幽雾竹林、赤炎古道和太虚剑冢分别使用 `青石荒野.webp`、`幽雾竹林.webp`、
+`赤炎古道.webp` 和 `太虚剑冢.webp`。
 四区 `exploreStaminaCost` 均为 1，由素材任务统一写入，避免并行覆盖。
 
 ### 处理规则与旧素材保护
@@ -127,7 +140,7 @@ JPEG 碎点，保留八向相连轮廓与封闭内部暗纹。透明像素隐藏
 
 ### 前端贴图定位建议
 
-洞府使用 `/assets/actors/${player.avatarCode}_meditate.png`，加载失败时回退原站姿。
+洞府通过 `actorMeditatePath(player.avatarCode)` 读取打坐立绘，加载失败时回退原站姿。
 透明画布已底部居中，可用 `transform: translate(-50%, -100%)` 将底部中点对齐蒲团。
 在完整 1280×720 洞府背景内建议底部中点 `(794,520)`，即 `left:62.03%`、`top:72.22%`，
 画布边长约 176px（背景宽度的 13.75%）；三名角色的合成参考均在预览目录。
@@ -135,7 +148,6 @@ JPEG 碎点，保留八向相连轮廓与封闭内部暗纹。透明像素隐藏
 `s=max(W/1280,H/720)`，`dx=(W-1280*s)/2`、`dy=(H-720*s)/2`，
 底部中点为 `(dx+794*s,dy+520*s)`，画布边长为 `176*s`。
 
-剑冢使用完整场景预览；天骄榜使用 `/assets/icons/icon_rank_trophy.png` 和
-`/assets/scenes/scene-ranking-hall.webp`。榜单横幅建议 `object-position:50% 43%`，
+剑冢使用完整场景预览；天骄榜图标和场景由 `assetUrl()` 按映射指南解析。榜单横幅建议 `object-position:50% 43%`，
 以保留中央仙碑；标题/数据宜在独立信息层，避免覆盖碑身。上述为素材接入建议，
-本任务不修改 Vue、Java 或工作流。
+图标与场景 URL 不应直接拼接旧文件名。

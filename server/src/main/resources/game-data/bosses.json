@@ -4,7 +4,7 @@
     "regionCode": "secret_sword_tomb",
     "name": "太虚剑尊残魂",
     "title": "一剑镇虚空",
-    "portrait": "actors/boss_sword_sovereign.png",
+    "portrait": "actors/太虚剑尊残魂.png",
     "recommendedRealmOrder": 4,
     "baseStats": {
       "maxHp": 2400,
@@ -167,7 +167,7 @@
     "regionCode": "secret_thunder_palace",
     "name": "紫霄雷帝法相",
     "title": "司掌雷罚",
-    "portrait": "actors/boss_thunder_emperor.png",
+    "portrait": "actors/紫霄雷帝法相.png",
     "recommendedRealmOrder": 7,
     "baseStats": {
       "maxHp": 7800,
@@ -348,7 +348,7 @@
     "regionCode": "secret_dragon_ruin",
     "name": "焚天古龙残躯",
     "title": "余烬不灭",
-    "portrait": "actors/boss_ancient_flame_dragon.png",
+    "portrait": "actors/焚天古龙残躯.png",
     "recommendedRealmOrder": 10,
     "baseStats": {
       "maxHp": 24000,
@@ -557,7 +557,7 @@
     "regionCode": "secret_chaos_gate",
     "name": "混沌天魔投影",
     "title": "吞星噬界",
-    "portrait": "actors/boss_chaos_demon_lord.png",
+    "portrait": "actors/混沌天魔投影.png",
     "recommendedRealmOrder": 13,
     "baseStats": {
       "maxHp": 62000,
@@ -764,6 +764,498 @@
         {
           "itemCode": "equip_phoenix_mirror",
           "chance": 0.06,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_nether_emperor",
+    "regionCode": "secret_nether_abyss",
+    "name": "九幽冥帝",
+    "title": "黄泉镇狱主",
+    "portrait": "actors/九幽冥帝.png",
+    "recommendedRealmOrder": 15,
+    "baseStats": {
+      "maxHp": 135000,
+      "atk": 1620,
+      "def": 640,
+      "spd": 124
+    },
+    "sizeHpScale": {
+      "2": 1.0,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "冥河翻涌，幽火骤炽",
+        "attackBonus": 0.12
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "九幽尽启，冥戟噬魂",
+        "attackBonus": 0.25
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_nether_emperor_0",
+        "name": "冥戟断魂",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.0,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_nether_emperor_1",
+        "name": "黄泉锁魄",
+        "targetType": "HIGHEST_ATK",
+        "damageMultiplier": 1.15,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.12,
+          "durationRounds": 1
+        }
+      },
+      {
+        "code": "boss_nether_emperor_2",
+        "name": "九幽鬼门开",
+        "targetType": "ALL",
+        "damageMultiplier": 1.85,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_chaos_annihilation",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        55000,
+        75000
+      ],
+      "spiritStonesRange": [
+        7500,
+        10500
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_chaos_crystal",
+          "chance": 1.0,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_immortal_jade",
+          "chance": 0.85,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_reforge_stone",
+          "chance": 0.45,
+          "quantityRange": [
+            1,
+            2
+          ]
+        },
+        {
+          "itemCode": "item_lightning_talisman",
+          "chance": 0.35,
+          "quantityRange": [
+            1,
+            2
+          ]
+        },
+        {
+          "itemCode": "elixir_dujie_ascend",
+          "chance": 0.14,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "item_substitute_doll",
+          "chance": 0.1,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "token_key_jade_palace",
+          "chance": 0.18,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_dao_breaker_sword",
+          "chance": 0.08,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_immortal_aegis",
+          "chance": 0.08,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_creation_jade_disc",
+          "chance": 0.04,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_jade_empress",
+    "regionCode": "secret_jade_palace",
+    "name": "瑶池玄后残魂",
+    "title": "碧落仙仪",
+    "portrait": "actors/瑶池玄后残魂.png",
+    "recommendedRealmOrder": 18,
+    "baseStats": {
+      "maxHp": 310000,
+      "atk": 3450,
+      "def": 1380,
+      "spd": 162
+    },
+    "sizeHpScale": {
+      "2": 1.0,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "云海震荡，莲华化刃",
+        "attackBonus": 0.12
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "天瀑倒悬，仙仪临世",
+        "attackBonus": 0.25
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_jade_empress_0",
+        "name": "碧落莲华",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.0,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_jade_empress_1",
+        "name": "寒玉玄丝",
+        "targetType": "TWO_RANDOM",
+        "damageMultiplier": 1.15,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.12,
+          "durationRounds": 1
+        }
+      },
+      {
+        "code": "boss_jade_empress_2",
+        "name": "瑶池天瀑倾",
+        "targetType": "ALL",
+        "damageMultiplier": 1.85,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_purple_tribulation",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        160000,
+        220000
+      ],
+      "spiritStonesRange": [
+        18000,
+        26000
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_chaos_crystal",
+          "chance": 1.0,
+          "quantityRange": [
+            3,
+            5
+          ]
+        },
+        {
+          "itemCode": "mat_immortal_jade",
+          "chance": 1.0,
+          "quantityRange": [
+            3,
+            5
+          ]
+        },
+        {
+          "itemCode": "mat_phoenix_feather",
+          "chance": 0.8,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "elixir_revive_supreme",
+          "chance": 0.3,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_dujie_ascend",
+          "chance": 0.22,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "elixir_feisheng_supreme",
+          "chance": 0.08,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "token_key_primordial_hall",
+          "chance": 0.16,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "token_solo_trial_pass",
+          "chance": 0.35,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "equip_phoenix_mirror",
+          "chance": 0.1,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_dao_source_crown",
+          "chance": 0.1,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_creation_jade_disc",
+          "chance": 0.06,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_primordial_sovereign",
+    "regionCode": "secret_primordial_hall",
+    "name": "鸿蒙太初道尊",
+    "title": "万星执令",
+    "portrait": "actors/鸿蒙太初道尊.png",
+    "recommendedRealmOrder": 21,
+    "baseStats": {
+      "maxHp": 720000,
+      "atk": 7600,
+      "def": 3100,
+      "spd": 218
+    },
+    "sizeHpScale": {
+      "2": 1.0,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "星轮倒转，太初道鸣",
+        "attackBonus": 0.12
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "万界归寂，道尊现真",
+        "attackBonus": 0.25
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_primordial_sovereign_0",
+        "name": "星辰印落",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.0,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_primordial_sovereign_1",
+        "name": "太初禁律",
+        "targetType": "TWO_RANDOM",
+        "damageMultiplier": 1.15,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.12,
+          "durationRounds": 1
+        }
+      },
+      {
+        "code": "boss_primordial_sovereign_2",
+        "name": "鸿蒙万界灭",
+        "targetType": "ALL",
+        "damageMultiplier": 1.85,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_ten_thousand_swords",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        480000,
+        650000
+      ],
+      "spiritStonesRange": [
+        45000,
+        65000
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_chaos_crystal",
+          "chance": 1.0,
+          "quantityRange": [
+            5,
+            8
+          ]
+        },
+        {
+          "itemCode": "mat_immortal_jade",
+          "chance": 1.0,
+          "quantityRange": [
+            4,
+            6
+          ]
+        },
+        {
+          "itemCode": "mat_reforge_stone",
+          "chance": 0.7,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "elixir_feisheng_supreme",
+          "chance": 0.2,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "elixir_saint_all_stat",
+          "chance": 0.14,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "elixir_saint_incense",
+          "chance": 0.18,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "item_substitute_doll",
+          "chance": 0.16,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_creation_jade_disc",
+          "chance": 0.1,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_primordial_sword",
+          "chance": 0.12,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "equip_immortal_aegis",
+          "chance": 0.12,
           "quantityRange": [
             1,
             1

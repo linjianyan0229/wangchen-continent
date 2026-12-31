@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +36,8 @@ class GameDataRegistryTest {
     @BeforeEach
     void loadRealConfiguration() throws IOException {
         files = new LinkedHashMap<>();
-        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines", "bosses", "sets")) {
+        for (String collection : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs",
+                "story_lines", "bosses", "sets", "solo_dungeons")) {
             try (var input = new ClassPathResource("game-data/" + collection + ".json").getInputStream()) {
                 files.put("classpath:game-data/" + collection + ".json", input.readAllBytes());
             }
@@ -94,22 +97,78 @@ class GameDataRegistryTest {
     }
 
     @Test
+    void tribulationNamesMatchTheirWaveCounts() {
+        Map<Integer, String> counts = Map.of(4, "四", 6, "六", 7, "七", 9, "九", 12, "十二");
+        for (JsonNode realm : registry.readView().collection("realms")) {
+            if (!realm.has("tribulation")) continue;
+            JsonNode gate = realm.path("tribulation");
+            int waves = gate.path("totalWaves").asInt();
+            assertThat(gate.path("name").asText()).as(realm.path("code").asText()).startsWith(counts.get(waves) + "道");
+        }
+    }
+
+    @Test
     void realConfigurationIsCompleteAndVersionIsStable() {
         Map<String, Object> bundle = registry.bundle();
-        assertThat((JsonNode) bundle.get("realms")).hasSize(15);
-        assertThat((JsonNode) bundle.get("regions")).hasSize(10);
+        assertThat((JsonNode) bundle.get("realms")).hasSize(24);
+        assertThat((JsonNode) bundle.get("regions")).hasSize(13);
         assertThat((JsonNode) bundle.get("events")).hasSize(94);
         assertThat((JsonNode) bundle.get("npcs")).hasSize(6);
         assertThat(((JsonNode) bundle.get("storyLines")).at("/0/chapters")).hasSize(3);
-        assertThat((JsonNode) bundle.get("items")).hasSize(109);
+        assertThat((JsonNode) bundle.get("items")).hasSize(127);
         assertThat((JsonNode) bundle.get("sets")).hasSize(4);
+        assertThat((JsonNode) bundle.get("bosses")).hasSize(7);
+        assertThat((JsonNode) bundle.get("soloDungeons")).hasSize(3);
+        Path projectRoot = Path.of("").toAbsolutePath();
+        if (!Files.isDirectory(projectRoot.resolve("web/public/assets/icons")))
+            projectRoot = projectRoot.resolve("..").normalize();
+        Path iconDirectory = projectRoot.resolve("web/public/assets/icons");
+        Path assetDirectory = iconDirectory.getParent();
+        for (JsonNode region : (JsonNode) bundle.get("regions")) {
+            assertLocalAsset(assetDirectory, region, "/background");
+        }
+        for (JsonNode boss : (JsonNode) bundle.get("bosses")) {
+            assertLocalAsset(assetDirectory, boss, "/portrait");
+        }
+        for (JsonNode dungeon : (JsonNode) bundle.get("soloDungeons")) {
+            assertLocalAsset(assetDirectory, dungeon, "/background");
+            assertLocalAsset(assetDirectory, dungeon, "/boss/portrait");
+        }
+        for (JsonNode asset : (JsonNode) bundle.get("items")) {
+            assertThat(asset.path("name").asText("")).as(asset.path("code").asText()).isNotBlank();
+            String icon = asset.path("icon").asText();
+            assertThat(icon).as(asset.path("code").asText()).matches("[\\p{L}\\p{N}_-]+\\.png");
+            assertThat(Files.isRegularFile(iconDirectory.resolve(icon))).as(asset.path("code").asText()).isTrue();
+        }
+        for (JsonNode asset : (JsonNode) bundle.get("skills")) {
+            String icon = asset.path("icon").asText();
+            assertThat(icon).as(asset.path("code").asText()).matches("[\\p{L}\\p{N}_-]+\\.png");
+            assertThat(Files.isRegularFile(iconDirectory.resolve(icon))).as(asset.path("code").asText()).isTrue();
+        }
         for (String code : java.util.List.of("mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
                 "equip_azure_jade", "equip_ember_orb", "equip_sword_box")) {
-            assertThat(registry.require("items", code).path("icon").asText()).isEqualTo("icon_" + code + ".png");
+            assertThat(registry.require("items", code).path("icon").asText()).isNotBlank();
             assertThat(bundle.get("monsters").toString() + bundle.get("events")).contains(code);
         }
         assertThat(bundle.get("versionHash").toString()).matches("[a-f0-9]{64}");
         assertThat(registry.reload()).isEqualTo(bundle.get("versionHash"));
+    }
+
+    @Test
+    void dualRecoveryAndIncenseUseBoundedParameters() throws IOException {
+        String dual = "elixir_dual_small", incense = "elixir_saint_incense";
+        for (String field : List.of("flatHp", "flatMp")) {
+            assertFieldRejected("items", dual, "/useEffect", field, "-1");
+            assertFieldRejected("items", dual, "/useEffect", field, "1.5");
+        }
+        for (String field : List.of("maxHpRatio", "maxMpRatio"))
+            assertFieldRejected("items", dual, "/useEffect", field, "1.01");
+        assertFieldRejected("items", dual, "", "useEffect", """
+                {"type":"DUAL_RECOVERY","flatHp":0,"flatMp":0,"maxHpRatio":0,"maxMpRatio":0}
+                """);
+        for (String ratio : List.of("0", "2.01")) assertFieldRejected("items", incense, "/useEffect", "ratio", ratio);
+        for (String duration : List.of("0", "13")) assertFieldRejected("items", incense, "/useEffect", "durationHours", duration);
+        for (String cap : List.of("2", "49")) assertFieldRejected("items", incense, "/useEffect", "maxHours", cap);
     }
 
     @Test
@@ -148,9 +207,10 @@ class GameDataRegistryTest {
     }
 
     @Test
-    void endgameBundleHasFourScalableGuardiansAndFourteenRuinEvents() {
+    void endgameBundleHasSevenScalableGuardiansAndFourteenRuinEvents() {
         JsonNode bosses = registry.readView().collection("bosses");
-        assertThat(bosses).extracting(b -> b.at("/baseStats/maxHp").asInt()).containsExactly(2400, 7800, 24000, 62000);
+        assertThat(bosses).extracting(b -> b.at("/baseStats/maxHp").asInt())
+                .containsExactly(2400, 7800, 24000, 62000, 135000, 310000, 720000);
         for (JsonNode boss : bosses) {
             assertThat(boss.at("/sizeHpScale/2").asDouble()).isEqualTo(1.0);
             assertThat(boss.at("/sizeHpScale/3").asDouble()).isEqualTo(1.4);
@@ -183,14 +243,18 @@ class GameDataRegistryTest {
                 }
             }
         }
+        Set<String> bookIcons = new java.util.HashSet<>();
         for (String suffix : List.of("metal_sword_array", "wind_blade", "earth_bastion", "water_mirror",
                 "wood_vine_bloom", "void_sword_fall", "blazing_yang", "xuanwu_breath", "wind_cloud",
                 "azure_lotus_heart", "immortal_ascension")) {
             var book = view.require("items", "book_" + suffix);
-            assertThat(book.path("icon").asText()).isEqualTo("icon_book_" + suffix + ".png");
+            String icon = book.path("icon").asText();
+            assertThat(icon).matches("[\\p{L}\\p{N}_-]+\\.png");
+            bookIcons.add(icon);
             assertThat(book.path("learnsSkillCode").asText()).isIn("skill_" + suffix, "cult_" + suffix);
             assertThat(loot).contains("book_" + suffix);
         }
+        assertThat(bookIcons).hasSize(11);
         assertThat(loot).contains("equip_crimson_saber", "equip_earth_jade_pendant", "equip_iron_bagua_disc",
                 "equip_thunder_silk_armor", "equip_mountain_halberd", "equip_star_river_pendant",
                 "equip_lotus_whisk", "equip_xuanwu_armor", "equip_primordial_sword", "equip_creation_jade_disc");
@@ -198,6 +262,12 @@ class GameDataRegistryTest {
 
     @ParameterizedTest
     @CsvSource({
+            "monster_demon_wolf,elixir_hp_small,.12,1",
+            "monster_demon_wolf,elixir_mp_small,.08,1",
+            "monster_stone_golem,elixir_hp_small,.10,1",
+            "monster_stone_golem,elixir_mp_small,.08,1",
+            "monster_spirit_deer,elixir_hp_small,.12,1",
+            "monster_spirit_deer,elixir_mp_small,.10,1",
             "monster_stone_golem,mat_jade_marrow,.28,2",
             "monster_spirit_deer,mat_jade_marrow,.40,2",
             "monster_thunder_leopard,mat_frost_lotus,.36,2",
@@ -207,7 +277,7 @@ class GameDataRegistryTest {
             "monster_void_phoenix,mat_immortal_jade,.65,2",
             "boss_chaos_demon_lord,mat_immortal_jade,.90,3"
     })
-    void newMaterialsDropAtTheDesignedRate(String source, String code, double chance, int maximum) {
+    void itemsDropAtTheDesignedRate(String source, String code, double chance, int maximum) {
         boolean boss = source.startsWith("boss_");
         var drops = registry.require(boss ? "bosses" : "monsters", source).at(boss ? "/rewards/drops" : "/drops");
         assertThat(drops).filteredOn(drop -> code.equals(drop.path("itemCode").asText()))
@@ -221,9 +291,9 @@ class GameDataRegistryTest {
     @Test
     void permanentPillDefaultsAndLifetimeCapMatchTheProfile() {
         var usage = registry.readView().initialElixirUsage();
-        assertThat(usage).hasSize(7).containsEntry("elixir_perm_yuanying", 0);
+        assertThat(usage).hasSize(9).containsEntry("elixir_perm_yuanying", 0);
         assertThat(usage.keySet().stream().mapToInt(code ->
-                registry.require("items", code).at("/useEffect/maxUseCount").asInt()).sum()).isEqualTo(63);
+                registry.require("items", code).at("/useEffect/maxUseCount").asInt()).sum()).isEqualTo(72);
         JsonNode effect = registry.require("items", "elixir_perm_yuanying").path("useEffect");
         assertThat(effect.path("maxUseCount").asInt()).isEqualTo(8);
         assertThat(effect.at("/stats/maxHp").asInt() * 8).isEqualTo(280);
@@ -236,7 +306,10 @@ class GameDataRegistryTest {
         Map.of("secret_sword_tomb", "token_secret_key",
                 "secret_thunder_palace", "token_key_thunder_palace",
                 "secret_dragon_ruin", "token_key_dragon_ruin",
-                "secret_chaos_gate", "token_key_chaos_gate").forEach((region, key) ->
+                "secret_chaos_gate", "token_key_chaos_gate",
+                "secret_nether_abyss", "token_key_nether_abyss",
+                "secret_jade_palace", "token_key_jade_palace",
+                "secret_primordial_hall", "token_key_primordial_hall").forEach((region, key) ->
                 assertThat(registry.require("regions", region).at("/teamUnlockRule/keyItemCode").asText())
                         .as(region).isEqualTo(key));
     }
@@ -311,7 +384,7 @@ class GameDataRegistryTest {
         ((ArrayNode) registry.bundle().get("regions")).removeAll();
 
         assertThat(registry.require("realms", "LIANQI_1").path("order").asInt()).isEqualTo(1);
-        assertThat((JsonNode) registry.bundle().get("regions")).hasSize(10);
+        assertThat((JsonNode) registry.bundle().get("regions")).hasSize(13);
     }
 
     @Test
@@ -543,6 +616,11 @@ class GameDataRegistryTest {
         assertThat(registry.require("skills", "skill_sword_qi").path("mpCost").intValue()).isZero();
         assertThat(registry.require("monsters", "monster_spirit_deer").at("/drops/0/quantityRange/0").intValue()).isEqualTo(2);
         assertThat(pinned.bundle()).isEqualTo(previous);
+    }
+
+    private static void assertLocalAsset(Path root, JsonNode entry, String pointer) {
+        String path = entry.at(pointer).asText();
+        assertThat(Files.isRegularFile(root.resolve(path))).as("%s %s", entry.path("code").asText(), path).isTrue();
     }
 
     private void assertFieldRejected(String collection, String code, String path, String field, String invalidJson)

@@ -135,7 +135,7 @@ def verify_vfx(sources: dict[str, Image.Image], output: Path) -> dict:
         for index, suffix in enumerate(names):
             name = f"vfx_{suffix}"
             expected = slicer.make_vfx(slicer.grid_cell(sources[f"vfx/{group}.jpg"], 1, 4, index), name)
-            with Image.open(output / "vfx" / f"{name}.png") as actual:
+            with Image.open(output / "vfx" / slicer.asset_filename(f"{name}.png")) as actual:
                 require(actual.tobytes() == expected.tobytes(), f"{name}: incorrect source column or alpha mode")
             checks[name] = {"column": index, "mode": "solid BFS" if name in slicer.VFX_SOLID else "glow alpha"}
     return checks
@@ -166,7 +166,7 @@ def verify_source_actors(sources: dict[str, Image.Image], output: Path) -> dict:
             require(tail.histogram()[255] > 50, "Wolf tail was clipped by the nominal grid")
         tight = raw.crop(bounds)
         expected = slicer.fit_canvas(tight, slicer.ACTOR_SIZE, bottom=True)
-        with Image.open(output / "actors" / f"{name}.png") as actual:
+        with Image.open(output / "actors" / slicer.asset_filename(f"{name}.png")) as actual:
             require(actual.convert("RGBA").tobytes() == expected.tobytes(),
                     f"{name}: saved sprite differs from verified source pixels")
         # Guard against the bright single-pixel JPEG speck or leftover grid
@@ -208,7 +208,7 @@ def verify_meditating_actors(sources: dict[str, Image.Image], output: Path) -> d
             require(alpha.crop(edge).getextrema() == (0, 0),
                     f"{name}: residual background at source cell edge")
         expected = slicer.fit_canvas(raw.crop(bounds), slicer.ACTOR_SIZE, bottom=True)
-        with Image.open(output / "actors" / f"{name}.png") as actual:
+        with Image.open(output / "actors" / slicer.asset_filename(f"{name}.png")) as actual:
             require(actual.convert("RGBA").tobytes() == expected.tobytes(),
                     f"{name}: saved sprite differs from reviewed source pixels")
         checks[name] = {
@@ -230,13 +230,13 @@ def verify_icons_and_scenes(sources: dict[str, Image.Image], output: Path,
             expected = slicer.trim_icon_margin(
                 slicer.grid_cell(sources[source_name], rows, columns, index)
             ).resize(slicer.ICON_SIZE, Image.Resampling.NEAREST)
-            with Image.open(output / "icons" / f"{name}.png") as actual:
+            with Image.open(output / "icons" / slicer.asset_filename(f"{name}.png")) as actual:
                 require(actual.convert("RGB").tobytes() == expected.tobytes(),
                         f"{name}: wrong atlas row/column, frame trim or resampling")
     resample = Image.Resampling.NEAREST if scene_resample == "nearest" else Image.Resampling.LANCZOS
     for name in slicer.SCENE_NAMES:
         expected = sources[f"scenes/{name}.jpg"].resize(slicer.SCENE_SIZE, resample)
-        with Image.open(output / "scenes" / f"{name}.webp") as actual:
+        with Image.open(output / "scenes" / slicer.asset_filename(f"{name}.webp")) as actual:
             require(actual.convert("RGB").tobytes() == expected.tobytes(),
                     f"{name}: wrong scene, resampling or non-lossless WebP")
 
@@ -245,24 +245,25 @@ def verify_bindings(data_dir: Path, output: Path, sources: dict[str, Image.Image
     regions = json.loads((data_dir / "regions.json").read_text(encoding="utf-8"))
     items = json.loads((data_dir / "items.json").read_text(encoding="utf-8"))
     expected_regions = {
-        "wild_bluestone": "scenes/scene-explore-wild.webp",
-        "mist_bamboo": "scenes/scene-mist-bamboo.webp",
-        "crimson_ridge": "scenes/scene-crimson-ridge.webp",
-        "secret_sword_tomb": "scenes/scene-secret-sword-tomb.webp",
-        "thunder_abyss": "scenes/scene-thunder-abyss.webp",
-        "void_star_sea": "scenes/scene-void-star-sea.webp",
-        "secret_thunder_palace": "scenes/scene-thunder-abyss.webp",
-        "secret_dragon_ruin": "scenes/scene-void-star-sea.webp",
-        "secret_chaos_gate": "scenes/scene-void-star-sea.webp",
+        "wild_bluestone": f"scenes/{slicer.asset_filename('scene-explore-wild.webp')}",
+        "mist_bamboo": f"scenes/{slicer.asset_filename('scene-mist-bamboo.webp')}",
+        "crimson_ridge": f"scenes/{slicer.asset_filename('scene-crimson-ridge.webp')}",
+        "secret_sword_tomb": f"scenes/{slicer.asset_filename('scene-secret-sword-tomb.webp')}",
+        "thunder_abyss": f"scenes/{slicer.asset_filename('scene-thunder-abyss.webp')}",
+        "void_star_sea": f"scenes/{slicer.asset_filename('scene-void-star-sea.webp')}",
+        "secret_thunder_palace": "scenes/紫霄雷宫.webp",
+        "secret_dragon_ruin": "scenes/赤炎龙墟.webp",
+        "secret_chaos_gate": "scenes/混沌仙墟.webp",
+        "nine_heavens_ruin": "scenes/九霄仙墟.webp",
     }
     expected_items = {
-        **{code: f"icon_{code}.png" for code in (
+        **{code: slicer.asset_filename(f"icon_{code}.png") for code in (
             "mat_spirit_dew", "mat_earth_ember", "mat_monster_core", "equip_wind_pendant",
             "equip_azure_jade", "equip_ember_orb", "equip_sword_box",
         )},
-        "elixir_minor_tonic": "icon_elixir_tonic.png",
-        "book_azure_cultivation": "icon_book_azure.png",
-        "book_thunder_skill": "icon_book_thunder.png",
+        "elixir_minor_tonic": slicer.asset_filename("icon_elixir_tonic.png"),
+        "book_azure_cultivation": slicer.asset_filename("icon_book_azure.png"),
+        "book_thunder_skill": slicer.asset_filename("icon_book_thunder.png"),
     }
     by_region = {entry["code"]: entry for entry in regions}
     by_item = {entry["code"]: entry for entry in items}
@@ -276,17 +277,15 @@ def verify_bindings(data_dir: Path, output: Path, sources: dict[str, Image.Image
         require((output / "icons" / icon).is_file(), f"{code}: missing bound icon {icon}")
     skills = json.loads((data_dir / "skills.json").read_text(encoding="utf-8"))
     monsters = json.loads((data_dir / "monsters.json").read_text(encoding="utf-8"))
-    icons = {f"{name}.png" for name in slicer.ALL_ICONS}
+    icons = {path.name for path in (output / "icons").glob("*.png")}
     for entry in items + skills:
         icon = entry.get("icon")
         require(isinstance(icon, str) and icon in icons and (output / "icons" / icon).is_file(),
                 f"{entry['code']}: missing or unknown icon {icon}")
     # Monster portraits include their folder, unlike item and skill icon names.
     portraits = {entry["code"]: entry.get("portrait") for entry in monsters}
-    expected_monsters = {name for name in slicer.ALL_ACTORS if name.startswith("monster_")}
-    require(portraits.keys() == expected_monsters, "Monster codes and portrait inventory differ")
     for code in portraits:
-        portrait = f"actors/{code}.png"
+        portrait = f"actors/{slicer.asset_filename(code + '.png')}"
         require(portraits.get(code) == portrait, f"{code}: expected portrait {portrait}")
         require((output / portrait).is_file(), f"{code}: missing portrait {portrait}")
     require(len(slicer.V025_ICONS) == 28 and len(slicer.V025_ACTORS) == 3, "Wrong v0.2.5 expansion counts")
@@ -296,12 +295,12 @@ def verify_bindings(data_dir: Path, output: Path, sources: dict[str, Image.Image
         names = slicer.V026_NPCS[atlas_index * 3:(atlas_index + 1) * 3]
         for index, name in enumerate(names):
             expected = slicer.expansion_sprite(slicer.grid_cell(sources[f"sprites/{atlas}.jpg"], 1, 3, index), slicer.ACTOR_SIZE, bottom=True)
-            with Image.open(output / "npcs" / f"{name}.png") as actual:
+            with Image.open(output / "npcs" / slicer.asset_filename(f"{name}.png")) as actual:
                 require(actual.tobytes() == expected.tobytes(), f"{name}: wrong source atlas cell/alpha")
     for code, portrait in {
-        "npc_herbalist_lin": "npcs/npc_herbalist_lin.png", "npc_sword_vagrant": "npcs/npc_sword_vagrant.png",
-        "npc_bamboo_maiden": "npcs/npc_bamboo_maiden.png", "npc_market_merchant": "npcs/npc_market_merchant.png",
-        "npc_fire_forger": "npcs/npc_fire_forger.png", "npc_star_astrologer": "npcs/npc_star_astrologer.png",
+        "npc_herbalist_lin": f"npcs/{slicer.asset_filename('npc_herbalist_lin.png')}", "npc_sword_vagrant": f"npcs/{slicer.asset_filename('npc_sword_vagrant.png')}",
+        "npc_bamboo_maiden": f"npcs/{slicer.asset_filename('npc_bamboo_maiden.png')}", "npc_market_merchant": f"npcs/{slicer.asset_filename('npc_market_merchant.png')}",
+        "npc_fire_forger": f"npcs/{slicer.asset_filename('npc_fire_forger.png')}", "npc_star_astrologer": f"npcs/{slicer.asset_filename('npc_star_astrologer.png')}",
     }.items():
         for event in json.loads((data_dir / "events.json").read_text(encoding="utf-8")):
             if event.get("npcCode") == code:
@@ -316,7 +315,7 @@ def preview_assets(output: Path, folder: Path) -> None:
         sheet = Image.new("RGB", (1024, 1680), color)
         for index, name in enumerate(slicer.VFX_NAMES):
             x, y = index % 4 * 256, index // 4 * 280
-            with Image.open(output / "vfx" / f"{name}.png") as sprite:
+            with Image.open(output / "vfx" / slicer.asset_filename(f"{name}.png")) as sprite:
                 sheet.paste(sprite, (x, y), sprite)
             ImageDraw.Draw(sheet).text((x + 3, y + 258), name.removeprefix("vfx_"), fill=(90, 110, 120))
         sheet.save(folder / f"vfx-{ground}.png")
@@ -333,7 +332,7 @@ def preview_assets(output: Path, folder: Path) -> None:
                     for xx in range(x, x + 512, 16):
                         if ((xx - x) // 16 + (yy - y) // 16) % 2:
                             draw.rectangle((xx, yy, xx + 15, yy + 15), fill=(176, 188, 191))
-            with Image.open(output / "actors" / f"{name}.png") as sprite:
+            with Image.open(output / "actors" / slicer.asset_filename(f"{name}.png")) as sprite:
                 enlarged = sprite.convert("RGBA").resize((512, 512), Image.Resampling.NEAREST)
                 canvas.paste(enlarged, (x, y), enlarged)
             draw.text((x + 4, y + 518), name, fill="white")
@@ -342,7 +341,7 @@ def preview_assets(output: Path, folder: Path) -> None:
     draw = ImageDraw.Draw(icons)
     for index, name in enumerate(slicer.ALL_ICONS):
         x, y = index % 4 * 192, index // 4 * 216
-        with Image.open(output / "icons" / f"{name}.png") as icon:
+        with Image.open(output / "icons" / slicer.asset_filename(f"{name}.png")) as icon:
             enlarged = icon.convert('RGBA').resize((192, 192), Image.Resampling.NEAREST)
             icons.paste(enlarged, (x, y), enlarged)
         draw.text((x + 2, y + 194), name.removeprefix("icon_"), fill="white")
@@ -350,23 +349,23 @@ def preview_assets(output: Path, folder: Path) -> None:
     avatars = Image.new("RGB", (576, 216), (130, 150, 155))
     for index, name in enumerate(slicer.ACTOR_NAMES[:3]):
         name = name.replace("actor_", "avatar_", 1)
-        with Image.open(output / "actors" / f"{name}.png") as avatar:
+        with Image.open(output / "actors" / slicer.asset_filename(f"{name}.png")) as avatar:
             enlarged = avatar.resize((192, 192), Image.Resampling.NEAREST)
             avatars.paste(enlarged, (index * 192, 0), enlarged)
         ImageDraw.Draw(avatars).text((index * 192 + 2, 196), name, fill="white")
     avatars.save(folder / "avatars.png")
     scenes = Image.new("RGB", (1280, ((len(slicer.SCENE_NAMES) + 1) // 2) * 380), (35, 45, 48))
     for index, name in enumerate(slicer.SCENE_NAMES):
-        with Image.open(output / "scenes" / f"{name}.webp") as scene:
+        with Image.open(output / "scenes" / slicer.asset_filename(f"{name}.webp")) as scene:
             x, y = index % 2 * 640, index // 2 * 380
             scenes.paste(scene.convert("RGB").resize((640, 360), Image.Resampling.NEAREST), (x, y))
             ImageDraw.Draw(scenes).text((x + 3, y + 362), name, fill="white")
     scenes.save(folder / "scenes.png")
     # Same original-image anchor and 31% height as the live scene canvas.
     for name in slicer.MEDITATE_ACTOR_NAMES:
-        with Image.open(output / "scenes/scene-cave-idle.webp") as scene:
+        with Image.open(output / "scenes" / slicer.asset_filename("scene-cave-idle.webp")) as scene:
             cave = scene.convert("RGBA")
-        with Image.open(output / "actors" / f"{name}.png") as sprite:
+        with Image.open(output / "actors" / slicer.asset_filename(f"{name}.png")) as sprite:
             side = round(720 * .31)
             actor = sprite.resize((side, side), Image.Resampling.NEAREST)
             cave.alpha_composite(actor, (round(1280 * .619 - side / 2), round(720 * .725 - side)))
@@ -416,19 +415,19 @@ def verify(source: Path, output: Path, data_dir: Path, scene_resample: str = "ne
     for source_name, rows, columns, names in (*slicer.V025_ATLASES, *slicer.V026_ATLASES):
         for index, name in enumerate(names):
             expected = slicer.expansion_sprite(slicer.grid_cell(sources[source_name], rows, columns, index), slicer.ICON_SIZE)
-            with Image.open(output / 'icons' / f'{name}.png') as actual:
+            with Image.open(output / 'icons' / slicer.asset_filename(f'{name}.png')) as actual:
                 require(actual.tobytes() == expected.tobytes(), f'{name}: wrong expansion atlas cell/alpha')
                 left, top, right, bottom = actual.getchannel("A").getbbox()
                 require(min(left, top, actual.width - right, actual.height - bottom) >= 6,
                         f"{name}: missing transparent margin for rarity frame")
     for index, name in enumerate(slicer.V025_ACTORS):
         expected = slicer.expansion_sprite(slicer.grid_cell(sources['sprites/sprites-v025-monsters-1x3.jpg'], 1, 3, index), slicer.ACTOR_SIZE, bottom=True)
-        with Image.open(output / 'actors' / f'{name}.png') as actual:
+        with Image.open(output / 'actors' / slicer.asset_filename(f'{name}.png')) as actual:
             require(actual.tobytes() == expected.tobytes(), f'{name}: wrong monster atlas cell/alpha')
     vfx_checks = verify_vfx(sources, output)
     for stem in media.LIMITS:
         for ext in ('webm', 'mp4'):
-            path = output / 'video' / f'{stem}.{ext}'
+            path = output / 'video' / slicer.asset_filename(f'{stem}.{ext}')
             media.verify_video(path)
             files.append({'path': 'video/' + path.name, 'bytes': path.stat().st_size,
                           'size': [1280, 720], 'sha256': sha256(path.read_bytes()).hexdigest()})

@@ -16,6 +16,10 @@ async function submit() {
   try {
     if (mode.value === 'register') await api('/auth/register', { username: username.value, password: password.value })
     const result = await auth.login(username.value, password.value)
+    if (result.role === 'ADMIN') {
+      await router.replace('/admin')
+      return
+    }
     await useGameDataStore().load()
     await router.push(result.hasPlayer ? '/idle' : '/create-role')
   } catch (e) { error.value = e instanceof Error ? e.message : '叩门未果，请稍后再试。' }
@@ -27,7 +31,7 @@ async function submit() {
     <div class="welcome-scenery"></div><div class="welcome-shade"></div>
     <div class="welcome-mark"><span>山海无垠 · 问道有期</span><h1>望尘大陆</h1><p>一念入山海，千载问长生。</p></div>
     <PixelPanel class="auth-card">
-      <div class="eyebrow">v0.8.0 · 仙门互通</div><h2>{{ mode === 'login' ? '道友，别来无恙' : '落名仙册' }}</h2>
+      <div class="eyebrow">v1.0.0 · 境界飞升</div><h2>{{ mode === 'login' ? '道友，别来无恙' : '落名仙册' }}</h2>
       <p class="muted">{{ mode === 'login' ? '执一盏清茶，续一程仙缘。' : '此去山高路远，愿君道心常明。' }}</p>
       <p v-if="route.query.reincarnated === '1'" class="reincarnation-note" role="status">前世道消身陨，旧号已销。当前 IP 已可重开新号，再踏仙途。</p>
       <form @submit.prevent="submit">

@@ -36,6 +36,10 @@ public class WsAuthenticator {
         if (!Integer.valueOf(1).equals(user.getStatus())) {
             throw new BusinessException(40300, "账号已停用");
         }
+        var session = StpUtil.getSessionByLoginId(userId, false);
+        if ("ADMIN".equals(user.getRole()) || (session != null && "ADMIN".equals(session.get("role")))) {
+            throw new BusinessException(40300, "管理账号无法进入游戏");
+        }
         PlayerEntity player = players.selectByUserId(userId);
         if (player == null || player.getId() == null) {
             throw new BusinessException(40400, "尚未创建角色");

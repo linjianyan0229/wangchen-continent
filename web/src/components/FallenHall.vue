@@ -4,7 +4,7 @@ import { api, ApiError } from '../api'
 import type { FallenEntry, FallenRanking, TributeResult } from '../types'
 import { roots } from '../utils/spiritRoots'
 import { sectIdentity } from '../utils/sectIdentity'
-import { battleAsset } from './battle/battleSnapshot'
+import { actorAvatarPath } from '../utils/assets'
 import PixelPanel from './pixel/PixelPanel.vue'
 
 const emit = defineEmits<{ total: [count: number] }>()
@@ -53,7 +53,7 @@ onMounted(() => load())
     <p v-if="!result && busy">正在拓印碑文…</p>
     <p v-else-if="result?.totalFallen === 0">山海安澜，至今尚无道友身陨于此碑。</p>
     <article v-for="entry in result?.entries" :key="entry.id">
-      <img :src="battleAsset(entry.avatarCode.replace(/^actor_/, 'avatar_') + '.png', 'actors', 'avatar_cultivator_cyan.png')" alt="" />
+      <img :src="actorAvatarPath(entry.avatarCode)" alt="" />
       <div class="fallen-identity"><strong>{{ entry.daoName }}</strong> <span>{{ roots[entry.spiritRoot] ?? entry.spiritRoot }}灵根</span>
         <div>{{ entry.realmName }} · {{ sectIdentity(entry) }}</div>
       </div>

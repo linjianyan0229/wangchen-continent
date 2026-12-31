@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wangchen.battle.BattleRoll;
 import com.wangchen.chat.SystemMessageService;
 import com.wangchen.common.TimeProvider;
+import com.wangchen.dungeon.SoloDungeonService;
 import com.wangchen.idle.IdleService;
+import com.wangchen.idle.StaminaSettings;
 import com.wangchen.forge.ForgeService;
 import com.wangchen.gamedata.GameDataRegistry;
 import com.wangchen.item.ItemGrantService;
@@ -69,7 +71,7 @@ public abstract class ProgressionITSupport {
             SectBossBattle.class, SectWeeklyService.class, ForgeService.class,
             com.wangchen.battle.BattleSnapshotSimulator.class, com.wangchen.tower.TowerService.class,
             com.wangchen.duel.DuelService.class, com.wangchen.sect.SectSermonService.class,
-            com.wangchen.item.ItemService.class})
+            com.wangchen.item.ItemService.class, SoloDungeonService.class, StaminaSettings.class})
     static class Config implements DisposableBean {
         private final String schema = "progress_it_" + UUID.randomUUID().toString().replace("-", "");
         private JdbcTemplate base;

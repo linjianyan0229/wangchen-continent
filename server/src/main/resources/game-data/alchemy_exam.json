@@ -1220,5 +1220,673 @@
       "answerIndex": 1,
       "explanation": "产物共二十个氧原子，甘油中已有六个，需七分子氧气。"
     }
+  ],
+  "masterGeneralChemistry": [
+    {
+      "question": "25 ℃ 时，将 0.1 mol/L 醋酸溶液加水稀释 10 倍，溶液的 pH 如何变化？",
+      "options": [
+        "减小 1",
+        "增大 1",
+        "增大但小于 1",
+        "不变"
+      ],
+      "answerIndex": 2,
+      "explanation": "弱酸稀释促进电离，氢离子浓度降低倍数小于 10 倍。"
+    },
+    {
+      "question": "下列哪一对物质的水溶液混合可构成酸性缓冲溶液？",
+      "options": [
+        "HCl 与 NaCl",
+        "CH₃COOH 与 CH₃COONa",
+        "NaOH 与 Na₂CO₃",
+        "NH₃·H₂O 与 NaOH"
+      ],
+      "answerIndex": 1,
+      "explanation": "弱酸与其共轭碱组成的体系具有抗酸碱缓冲能力。"
+    },
+    {
+      "question": "难溶电解质 AgCl 在含大量 Cl⁻ 的溶液中溶解度降低，这属于什么效应？",
+      "options": [
+        "盐效应",
+        "同离子效应",
+        "稀释效应",
+        "屏蔽效应"
+      ],
+      "answerIndex": 1,
+      "explanation": "增大沉淀离子的浓度会使溶解平衡逆向移动。"
+    },
+    {
+      "question": "对于 ΔH > 0 且 ΔS > 0 的化学反应，在什么条件下更容易自发进行？",
+      "options": [
+        "低温",
+        "高温",
+        "任何温度",
+        "绝不自发"
+      ],
+      "answerIndex": 1,
+      "explanation": "由 ΔG = ΔH − TΔS 可知，高温时 TΔS 超过 ΔH 使 ΔG < 0。"
+    },
+    {
+      "question": "若某反应为一级反应，其半衰期与反应物初始浓度的关系是？",
+      "options": [
+        "与初始浓度无关",
+        "与初始浓度成正比",
+        "与初始浓度成反比",
+        "与浓度平方成正比"
+      ],
+      "answerIndex": 0,
+      "explanation": "一级反应半衰期 t₁/₂ = ln2 / k，仅与速率常数有关。"
+    },
+    {
+      "question": "配合物 [Cu(NH₃)₄]SO₄ 中，中心离子铜的配位数是多少？",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "四个氨分子作为单齿配体直接配位到 Cu²⁺ 上。"
+    },
+    {
+      "question": "配离子 [Fe(CN)₆]³⁻ 中，中心铁离子的氧化数为？",
+      "options": [
+        "+2",
+        "+3",
+        "+6",
+        "−3"
+      ],
+      "answerIndex": 1,
+      "explanation": "六个氰根共 −6，整体为 −3，故铁为 +3 价。"
+    },
+    {
+      "question": "已知 25 ℃ 下 AgCl 的 Ksp = 1.8×10⁻¹⁰，其在纯水中的摩尔溶解度约与下列哪项最接近？",
+      "options": [
+        "1.8×10⁻¹⁰ mol/L",
+        "9.0×10⁻¹¹ mol/L",
+        "1.3×10⁻⁵ mol/L",
+        "1.3×10⁻³ mol/L"
+      ],
+      "answerIndex": 2,
+      "explanation": "AgCl 为 AB 型沉淀，s = √Ksp ≈ 1.34×10⁻⁵ mol/L。"
+    },
+    {
+      "question": "在恒温恒容下，反应 2NO₂(g) ⇌ N₂O₄(g) 达到平衡后通入少量惰性氦气，平衡如何移动？",
+      "options": [
+        "正向移动",
+        "逆向移动",
+        "不移动",
+        "先正向后逆向"
+      ],
+      "answerIndex": 2,
+      "explanation": "恒容通入惰性气体不改变各反应物和产物的分压或浓度。"
+    },
+    {
+      "question": "阿伦尼乌斯方程表明，升高温度使反应速率常数显著增大的主要原因是？",
+      "options": [
+        "活化分子百分数增大",
+        "活化能大幅升高",
+        "反应焓变减小",
+        "分子质量变小"
+      ],
+      "answerIndex": 0,
+      "explanation": "温度升高使超过活化能阈值的分子比例急剧增加。"
+    },
+    {
+      "question": "同周期主族元素从左到右，其第一电离能总体呈什么趋势？",
+      "options": [
+        "明显增大",
+        "明显减小",
+        "保持不变",
+        "周期性归零"
+      ],
+      "answerIndex": 0,
+      "explanation": "核电荷增加且原子半径缩小，原子核对外层电子吸引力增强。"
+    },
+    {
+      "question": "下列共价键中，键能最大的是哪一种？",
+      "options": [
+        "C−C",
+        "C=C",
+        "C≡C",
+        "C−I"
+      ],
+      "answerIndex": 2,
+      "explanation": "碳碳三键含一个 σ 键与两个 π 键，键级最高、键能最大。"
+    },
+    {
+      "question": "已知弱酸 HA 的 pKa = 4.76，当溶液中 [A⁻] = [HA] 时，pH 等于多少？",
+      "options": [
+        "2.38",
+        "4.76",
+        "7.00",
+        "9.24"
+      ],
+      "answerIndex": 1,
+      "explanation": "由亨德森-哈塞尔巴赫方程 pH = pKa + lg([A⁻]/[HA]) 可得。"
+    },
+    {
+      "question": "胶体区别于真溶液的经典光学现象是什么？",
+      "options": [
+        "焰色反应",
+        "丁达尔效应",
+        "旋光性",
+        "荧光猝灭"
+      ],
+      "answerIndex": 1,
+      "explanation": "胶体粒子尺寸与可见光波长相近，会产生明显散射光路。"
+    },
+    {
+      "question": "苯分子中六个碳原子采用的杂化方式是？",
+      "options": [
+        "sp",
+        "sp²",
+        "sp³",
+        "dsp²"
+      ],
+      "answerIndex": 1,
+      "explanation": "每个碳原子与三个原子成 σ 键，剩余 p 轨道参与大 π 键离域。"
+    }
+  ],
+  "masterChemicalEquations": [
+    {
+      "question": "碱性溶液中 2Al + 2OH⁻ + aH₂O → 2AlO₂⁻ + 3H₂↑，系数 a 为多少？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "按氢原子守恒，右侧共 6 个氢，左侧已有 2 个，需 2 个水分子。"
+    },
+    {
+      "question": "歧化反应 Cl₂ + 2OH⁻ → Cl⁻ + X + H₂O 中，产物 X 是什么？",
+      "options": [
+        "ClO₃⁻",
+        "ClO⁻",
+        "ClO₄⁻",
+        "HCl"
+      ],
+      "answerIndex": 1,
+      "explanation": "冷稀碱液中氯气歧化为氯离子与次氯酸根。"
+    },
+    {
+      "question": "铜与稀硝酸反应 3Cu + 8HNO₃ → 3Cu(NO₃)₂ + aNO↑ + 4H₂O，a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "3 个铜失 6 电子，需 2 个 +5 价氮降至 +2 价生成 NO。"
+    },
+    {
+      "question": "铜与浓硝酸反应 Cu + 4HNO₃ → Cu(NO₃)₂ + aNO₂↑ + 2H₂O，a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "按氮原子守恒，硝酸铜占 2 个氮，其余 2 个生成 NO₂。"
+    },
+    {
+      "question": "硫代硫酸钠与酸反应 S₂O₃²⁻ + 2H⁺ → S↓ + X↑ + H₂O，X 为？",
+      "options": [
+        "H₂S",
+        "SO₃",
+        "SO₂",
+        "O₂"
+      ],
+      "answerIndex": 2,
+      "explanation": "硫代硫酸根在酸性条件下歧化为单质硫和二氧化硫。"
+    },
+    {
+      "question": "Al³⁺ + 3HCO₃⁻ → Al(OH)₃↓ + aCO₂↑（双水解），a 为多少？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "按碳原子守恒，3 个碳酸氢根生成 3 个二氧化碳分子。"
+    },
+    {
+      "question": "已知热化学反应总式 A → C（ΔH₃），若 A → B（ΔH₁）且 B → C（ΔH₂），依据盖斯定律 ΔH₃ 等于？",
+      "options": [
+        "ΔH₁ − ΔH₂",
+        "ΔH₂ − ΔH₁",
+        "ΔH₁ + ΔH₂",
+        "ΔH₁ × ΔH₂"
+      ],
+      "answerIndex": 2,
+      "explanation": "焓为状态函数，反应路径相加时焓变直接相加。"
+    },
+    {
+      "question": "2NO(g) + O₂(g) ⇌ 2NO₂(g) 的平衡常数 K 表达式为？",
+      "options": [
+        "[NO₂]²/([NO]²[O₂])",
+        "[NO]²[O₂]/[NO₂]²",
+        "[NO₂]/([NO][O₂])",
+        "2[NO₂]/([NO][O₂])"
+      ],
+      "answerIndex": 0,
+      "explanation": "产物浓度幂除以反应物浓度幂，指数为化学计量数。"
+    },
+    {
+      "question": "硫化氢与二氧化硫归中反应：2H₂S + SO₂ → aS↓ + 2H₂O，a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 2,
+      "explanation": "左侧共有 3 个硫原子，全部生成单质硫。"
+    },
+    {
+      "question": "过氧化钠与水反应 2Na₂O₂ + 2H₂O → 4NaOH + X↑，X 是什么？",
+      "options": [
+        "H₂",
+        "O₂",
+        "O₃",
+        "CO₂"
+      ],
+      "answerIndex": 1,
+      "explanation": "过氧根发生歧化，生成氢氧化钠和氧气。"
+    },
+    {
+      "question": "铁与水蒸气高温反应 3Fe + 4H₂O(g) → Fe₃O₄ + aH₂↑，a 为？",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "8"
+      ],
+      "answerIndex": 2,
+      "explanation": "左侧共有 8 个氢原子，生成 4 分子氢气。"
+    },
+    {
+      "question": "酸性溶液中常见半反应：PbO₂ + 4H⁺ + ae⁻ → Pb²⁺ + 2H₂O，a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "铅由 +4 价降至 +2 价，得到 2 个电子。"
+    },
+    {
+      "question": "银镜反应中，1 mol 乙醛（CH₃CHO）完全被银氨溶液氧化最多生成多少 mol Ag？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "每个醛基氧化为羧基时失去 2 电子，可还原 2 mol Ag⁺。"
+    },
+    {
+      "question": "苯与液溴在 FeBr₃ 催化下发生取代反应，除溴苯（C₆H₅Br）外还生成什么？",
+      "options": [
+        "H₂",
+        "HBr",
+        "Br₂O",
+        "C₆H₆Br₆"
+      ],
+      "answerIndex": 1,
+      "explanation": "苯环上一个氢原子被溴原子取代，结合另一溴原子形成 HBr。"
+    },
+    {
+      "question": "已知 Ca(OH)₂ + 2NH₄Cl → CaCl₂ + aNH₃↑ + 2H₂O（加热），a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "按氮原子守恒，2 mol 氯化铵生成 2 mol 氨气。"
+    }
+  ],
+  "grandmasterGeneralChemistry": [
+    {
+      "question": "某温度下可逆反应的标准摩尔吉布斯自由能变 ΔᵣG° = −RT ln K，若 K = 1，则 ΔᵣG° 为？",
+      "options": [
+        "0",
+        "+RT",
+        "−RT",
+        "无穷大"
+      ],
+      "answerIndex": 0,
+      "explanation": "因为 ln(1) = 0，此时 ΔᵣG° 恰为零。"
+    },
+    {
+      "question": "能斯特方程 E = E° − (0.0592/n) lg Q（25 ℃），当反应商 Q 增大 10 倍且 n = 2 时，电池电动势变化多少？",
+      "options": [
+        "升高 0.0296 V",
+        "降低 0.0296 V",
+        "降低 0.0592 V",
+        "不变"
+      ],
+      "answerIndex": 1,
+      "explanation": "lg Q 增加 1，代入得 ΔE = −0.0592/2 = −0.0296 V。"
+    },
+    {
+      "question": "二级反应 2A → P 的速率方程为 v = k[A]²，若将 A 的浓度加倍，初速率变为原来的几倍？",
+      "options": [
+        "2 倍",
+        "3 倍",
+        "4 倍",
+        "8 倍"
+      ],
+      "answerIndex": 2,
+      "explanation": "速率与浓度平方成正比，2² = 4 倍。"
+    },
+    {
+      "question": "泡利不相容原理指出，同一原子中不可能有两个电子完全相同的参数个数是？",
+      "options": [
+        "2 个量子数",
+        "3 个量子数",
+        "4 个量子数",
+        "自旋方向"
+      ],
+      "answerIndex": 2,
+      "explanation": "任意两个电子至少在 n、l、m、ms 四个量子数中有一项不同。"
+    },
+    {
+      "question": "基态 Fe³⁺（原子序数 26）的 3d 轨道上有几个未成对电子？",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "Fe³⁺ 外层构型为 3d⁵，按洪特规则呈现半满五单电子稳定构型。"
+    },
+    {
+      "question": "下列配位构型中，中心原子采取 sp³d²（或 d²sp³）杂化的是？",
+      "options": [
+        "直线形",
+        "平面三角形",
+        "四面体",
+        "正八面体"
+      ],
+      "answerIndex": 3,
+      "explanation": "六配位正八面体需要六个等效杂化轨道。"
+    },
+    {
+      "question": "在晶胞结构分析中，面心立方（FCC）最密堆积晶胞内包含多少个等效原子？",
+      "options": [
+        "1",
+        "2",
+        "4",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "8 个顶点各占 1/8 共 1 个，6 个面心各占 1/2 共 3 个，合计 4 个。"
+    },
+    {
+      "question": "判断手性碳原子（Chiral Center）的基本标准是？",
+      "options": [
+        "连有两个双键",
+        "位于苯环上",
+        "连有四个互不相同的基团",
+        "只连氢和碳"
+      ],
+      "answerIndex": 2,
+      "explanation": "sp³ 杂化且连接四个不同原子或基团的碳原子具有光学对映异构。"
+    },
+    {
+      "question": "在 Sₙ2 亲核取代反应中，典型手性底物发生的主要立体化学结果是？",
+      "options": [
+        "构型完全保持",
+        "外消旋化",
+        "构型翻转（瓦尔登反转）",
+        "双键生成"
+      ],
+      "answerIndex": 2,
+      "explanation": "亲核试剂从离去基团背面进攻，导致手性中心构型翻转。"
+    },
+    {
+      "question": "根据马尔科夫尼科夫规则，HBr 与丙烯（CH₃CH=CH₂）发生亲电加成的主产物是？",
+      "options": [
+        "1-溴丙烷",
+        "2-溴丙烷",
+        "1,2-二溴丙烷",
+        "丙烯基溴"
+      ],
+      "answerIndex": 1,
+      "explanation": "质子优先加在含氢较多的双键碳上，生成更稳定的仲碳正离子。"
+    },
+    {
+      "question": "依据休克尔规则，环状共轭平面体系具有芳香性时，π 电子数应满足哪个通式？",
+      "options": [
+        "4n",
+        "4n + 2",
+        "2n + 1",
+        "3n"
+      ],
+      "answerIndex": 1,
+      "explanation": "当 n 为非负整数时，4n+2（如苯的 6 个）对应闭壳层芳香稳定体系。"
+    },
+    {
+      "question": "在紫外-可见分光光度法中，比尔-朗伯定律 A = εbc 里，ε 表示什么？",
+      "options": [
+        "吸光度",
+        "光程长度",
+        "摩尔吸光系数",
+        "溶液温度"
+      ],
+      "answerIndex": 2,
+      "explanation": "ε 反映物质在特定波长下吸收光的能力，是特征常数。"
+    },
+    {
+      "question": "已知理想气体在恒温可逆膨胀过程中，其内能变化 ΔU 等于多少？",
+      "options": [
+        "大于 0",
+        "小于 0",
+        "等于 0",
+        "取决于压强"
+      ],
+      "answerIndex": 2,
+      "explanation": "理想气体内能仅为温度的函数，恒温过程 ΔU = 0。"
+    },
+    {
+      "question": "催化剂降低反应活化能的本质是？",
+      "options": [
+        "增大反应 ΔH",
+        "改变终态熵变",
+        "提供活化能更低的新反应途径",
+        "提高反应温度"
+      ],
+      "answerIndex": 2,
+      "explanation": "催化剂参与形成中间态，改变反应机理但不改变热力学始末态。"
+    },
+    {
+      "question": "已知 CaF₂ 溶度积为 Ksp，在纯水中摩尔溶解度为 s，则 Ksp 与 s 的关系为？",
+      "options": [
+        "Ksp = s²",
+        "Ksp = 2s³",
+        "Ksp = 4s³",
+        "Ksp = 27s⁴"
+      ],
+      "answerIndex": 2,
+      "explanation": "CaF₂ ⇌ Ca²⁺ + 2F⁻，故 Ksp = s·(2s)² = 4s³。"
+    }
+  ],
+  "grandmasterChemicalEquations": [
+    {
+      "question": "歧化反应：3I₂ + 6OH⁻ → 5I⁻ + X + 3H₂O（加热），产物 X 是？",
+      "options": [
+        "IO⁻",
+        "IO₂⁻",
+        "IO₃⁻",
+        "IO₄⁻"
+      ],
+      "answerIndex": 2,
+      "explanation": "加热浓碱中碘单质歧化为 5 个 −1 价与 1 个 +5 价（碘酸根）。"
+    },
+    {
+      "question": "热浓硫酸与碳反应：C + 2H₂SO₄(浓) → CO₂↑ + aSO₂↑ + 2H₂O，a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "按硫原子守恒，2 mol 硫酸生成 2 mol 二氧化硫。"
+    },
+    {
+      "question": "高锰酸钾与双氧水（酸性）：2MnO₄⁻ + 5H₂O₂ + 6H⁺ → 2Mn²⁺ + aO₂↑ + 8H₂O，a 为？",
+      "options": [
+        "2",
+        "3",
+        "5",
+        "10"
+      ],
+      "answerIndex": 2,
+      "explanation": "每个 H₂O₂ 失去 2 电子生成 1 个 O₂，5 个 H₂O₂ 产生 5 个 O₂。"
+    },
+    {
+      "question": "重铬酸钾氧化乙醇（酸性）：2Cr₂O₇²⁻ + 3CH₃CH₂OH + 16H⁺ → 4Cr³⁺ + 3CH₃COOH + aH₂O，a 为？",
+      "options": [
+        "8",
+        "10",
+        "11",
+        "14"
+      ],
+      "answerIndex": 2,
+      "explanation": "左侧氧共 14+3=17，右侧羧酸占 6 个，故水分子为 11。"
+    },
+    {
+      "question": "铅蓄电池总反应：Pb + PbO₂ + 2H₂SO₄ ⇌ aPbSO₄ + 2H₂O，a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "左右两侧各含 2 个铅原子，放电生成 2 mol 硫酸铅。"
+    },
+    {
+      "question": "铜与硫代/硝酸体系中，Na₂S₂O₃ 溶解 AgBr 的配位反应：AgBr + 2S₂O₃²⁻ → X + Br⁻，X 为？",
+      "options": [
+        "[Ag(S₂O₃)₂]³⁻",
+        "[Ag(S₂O₃)₂]⁻",
+        "[Ag(S₂O₃)]⁺",
+        "AgS₂O₃"
+      ],
+      "answerIndex": 0,
+      "explanation": "两个 −2 价硫代硫酸根配位一个 +1 价银离子，总电荷为 −3。"
+    },
+    {
+      "question": "氢氧燃料电池（酸性电解质）正极半反应为 O₂ + 4H⁺ + ae⁻ → 2H₂O，a 为？",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "8"
+      ],
+      "answerIndex": 2,
+      "explanation": "氧分子由 0 价还原为 2 个 −2 价氧，需 4 摩尔电子。"
+    },
+    {
+      "question": "氮氧化合歧化：3NO₂ + H₂O → aHNO₃ + NO，a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "按氮原子守恒，右侧 NO 占 1 个，其余 2 个生成硝酸。"
+    },
+    {
+      "question": "配平 Cu₂S 与硝酸反应的简式：3Cu₂S + 16H⁺ + 10NO₃⁻ → 6Cu²⁺ + 3SO₄²⁻ + aNO↑ + 8H₂O，a 为？",
+      "options": [
+        "5",
+        "8",
+        "10",
+        "12"
+      ],
+      "answerIndex": 2,
+      "explanation": "左侧共 10 个硝酸根，全部被还原为 10 个一氧化氮（同时验证电荷 +6）。"
+    },
+    {
+      "question": "碘量法测定溶解氧时，2Mn(OH)₂ + O₂ → 2X（沉淀，再酸化），X 是？",
+      "options": [
+        "MnO",
+        "MnO(OH)₂",
+        "MnO₂",
+        "Mn₂O₇"
+      ],
+      "answerIndex": 1,
+      "explanation": "传统 Winkler 法中 Mn²⁺ 被氧化为 +4 价羟基氧化锰沉淀 MnO(OH)₂（与 2Mn(OH)₂ + O₂ 原子完全守恒）。"
+    },
+    {
+      "question": "酯化与皂化计量：1 mol 三硬脂酸甘油酯完全皂化，需要消耗多少 mol NaOH？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "甘油三酯含有 3 个酯键，完全水解需 3 mol 氢氧化钠。"
+    },
+    {
+      "question": "反应 N₂H₄ + 2H₂O₂ → N₂↑ + aH₂O（火箭推进剂），a 为？",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "左侧共有 8 个氢和 4 个氧，生成 4 分子水。"
+    },
+    {
+      "question": "已知热反应 Fe₂O₃ + 2Al → 2Fe + Al₂O₃（铝热反应），生成 2 mol Fe 时转移多少 mol 电子？",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "6"
+      ],
+      "answerIndex": 3,
+      "explanation": "2 mol Al 从 0 价升至 +3 价，共转移 6 mol 电子。"
+    },
+    {
+      "question": "氯化铁水解配位显色：Fe³⁺ + 3H₂O ⇌ Fe(OH)₃ + aH⁺，a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "电荷守恒：右侧需 3 个 H⁺ 维持 +3 总电荷。"
+    },
+    {
+      "question": "高价态氯酸钾热分解：2KClO₃ → 2KCl + aO₂↑（MnO₂ 催化），a 为？",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "6"
+      ],
+      "answerIndex": 2,
+      "explanation": "左侧共有 6 个氧原子，完全转化为 3 mol 氧气。"
+    }
   ]
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl, actorAvatarPath, actorPortraitPath } from '../utils/assets'
 import { tabStorage } from '../services/authSession'
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
@@ -15,7 +16,7 @@ import { gameSocket } from '../services/gameSocket'
 import { useChatStore } from '../stores/chat'
 import ChatRoom from '../components/chat/ChatRoom.vue'
 import { roots } from '../utils/spiritRoots'
-import { sectIdentity } from '../utils/sectIdentity'
+import { alchemist, sectIdentity } from '../utils/sectIdentity'
 import TribulationPanel from '../components/TribulationPanel.vue'
 import StoryCodexModal from '../components/StoryCodexModal.vue'
 import MailModal from '../components/MailModal.vue'
@@ -26,6 +27,7 @@ import { provideActiveBattle } from '../composables/useActiveBattle'
 import { capturePlayerDeath, forgetBattle, hasPlayerDied, holdBattleForDeath, isDeathSnapshot, playerDeath, rememberBattle, rememberDeathContext, resetPlayerDeath } from '../services/playerDeath'
 import { nextStaminaSeconds, recoveredStamina } from '../utils/stamina'
 const store = usePlayerStore(), auth = useAuthStore(), router = useRouter()
+const badge = computed(() => alchemist(store.player?.alchemyRank))
 const raids = useRaidStore()
 const chat = useChatStore(), journal = useExploreStore()
 const chatOpen = ref(false), gmOpen = ref(false)
@@ -214,7 +216,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', resize)
 })
 const gameData = useGameDataStore()
-const avatar = computed(() => store.player?.avatarCode.replace('actor_', 'avatar_'))
+const avatar = computed(() => actorAvatarPath(store.player?.avatarCode ?? ''))
 const statLabels: Record<string, string> = { maxHp: '气血', maxMp: '灵力', atk: '攻击', def: '防御', spd: '身法' }
 const elixirs = computed(() => (gameData.bundle?.items ?? []).filter(i => i.useEffect?.type === 'PERMANENT_STAT').map(item => {
   const count = store.player?.elixirUsage?.[item.code] ?? 0, limit = item.useEffect?.maxUseCount ?? 10
@@ -229,11 +231,16 @@ const totalGains = computed(() => Object.keys(statLabels).map(key => {
 const totalUsed = computed(() => elixirs.value.reduce((n, e) => n + e.count, 0))
 const totalLimit = computed(() => elixirs.value.reduce((n, e) => n + e.limit, 0))
 const navs = [
-  { path: 'idle', label: '洞府修行', icon: 'alchemy_furnace' }, { path: 'explore', label: '外出历练', icon: 'skill_sword_qi' },
-  { path: 'bag', label: '储物袋', icon: 'storage_bag' }, { path: 'skills', label: '功法神通', icon: 'skill_scroll' },
-  { path: 'ranking', label: '天骄榜', icon: 'rank_trophy' },
-  { path: 'secret', label: '秘境组队', icon: 'secret_key' }, { path: 'market', label: '坊市', icon: 'market_scale' }, { path: 'sect', label: '宗门', icon: 'sect_token' },
+  { path: 'idle', label: '洞府修行', icon: '炼丹炉.png' }, { path: 'explore', label: '外出历练', icon: '青锋剑气.png' },
+  { path: 'bag', label: '储物袋', icon: '储物袋.png' }, { path: 'skills', label: '功法神通', icon: '功法书卷.png' },
+  { path: 'ranking', label: '天骄榜', icon: '天骄玉碑.png' },
+  { path: 'secret', label: '秘境组队', icon: '秘境古钥.png' }, { path: 'market', label: '坊市', icon: '坊市秤砣.png' }, { path: 'sect', label: '宗门', icon: '宗门令牌.png' },
+  { path: 'solo-dungeon', label: '单人副本', icon: '孤星试炼令.png' },
 ]
+const moreDescriptions: Record<string, string> = {
+  ranking: '在世天骄 · 英灵碑', secret: '组队远征 · 共讨首领', market: '寄售珍宝 · 一口价',
+  sect: '同门共修 · 灵脉供奉', 'solo-dungeon': '单人闯关 · 首通扫荡',
+}
 async function logout() { if (hasPlayerDied() || waitingForFinalBattle.value) return; stopConnection(); await auth.logout().catch(() => {}); await router.push('/login') }
 async function reincarnate() {
   if (!hasPlayerDied()) return
@@ -249,31 +256,31 @@ async function reincarnate() {
   <TribulationPanel v-if="store.player && !playerDeath" /><main v-if="store.player" class="game-layout">
   <header class="topbar pixel-panel">
     <div class="identity">
-      <button class="avatar-frame" aria-label="查看修士详情" title="查看修士详情" @click="profileOpen = true"><img :src="'/assets/actors/' + avatar + '.png'" alt="修士头像" /></button>
+      <button class="avatar-frame" aria-label="查看修士详情" title="查看修士详情" @click="profileOpen = true"><img :src="avatar" alt="修士头像" /></button>
       <div><strong>{{ store.player.daoName }}</strong><div class="identity-meta"><span class="realm-badge">{{ store.realm?.name }}</span><small>{{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</small></div></div>
     </div>
     <div class="top-bars"><PixelBar label="气血" kind="hp" :value="store.player.hp" :max="store.player.maxHp" /><PixelBar label="灵力" kind="mp" :value="store.player.mp" :max="store.player.maxMp" /><PixelBar label="修为" kind="exp" :value="store.player.exp" :max="store.realm?.expRequired ?? 1" /></div>
-    <div class="top-resources"><div><img src="/assets/icons/icon_spirit_stone.png" alt="" /><span>灵石 <strong>{{ store.player.spiritStones.toLocaleString() }}</strong></span></div><div :title="staminaHint"><span class="stamina-symbol">◇</span><span>精力 <strong>{{ displayedStamina }}<small> / {{ store.player.maxStamina }}</small></strong></span></div></div>
+    <div class="top-resources"><div><img :src="assetUrl('icons/灵石.png')" alt="" /><span>灵石 <strong>{{ store.player.spiritStones.toLocaleString() }}</strong></span></div><div :title="staminaHint"><span class="stamina-symbol">◇</span><span>精力 <strong>{{ displayedStamina }}<small> / {{ store.player.maxStamina }}</small></strong></span></div></div>
     <div class="topbar-actions">
       <button ref="chatTrigger" class="mobile-chat pixel-button" aria-label="打开传音" aria-controls="game-chat" :aria-expanded="chatOpen" :title="'在线道友 ' + chat.online.count" @click="chatOpen = true">传音 {{ chat.online.count > 99 ? '99+' : chat.online.count }}</button>
-      <button class="utility-button mail-entry" :class="{ 'has-mail': mailPending }" :aria-label="mailPending ? '山门飞书，有新信或附件' : '山门飞书'" title="山门飞书" @click="mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /></button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
+      <button class="utility-button mail-entry" :class="{ 'has-mail': mailPending }" :aria-label="mailPending ? '山门飞书，有新信或附件' : '山门飞书'" title="山门飞书" @click="mailOpen = true"><img :src="assetUrl('icons/山门飞书.png')" alt="" /></button><button class="utility-button sound-entry" :aria-pressed="preferences.sound" :aria-label="preferences.sound ? '关闭音效' : '开启音效'" :title="preferences.sound ? '音效已开' : '音效已关'" @click="preferences.sound = !preferences.sound">{{ preferences.sound ? '♪' : '♩' }}</button><button class="utility-button" aria-label="打开设置" title="设置" @click="settingsOpen = true">⚙</button><button v-if="auth.role === 'GM'" class="gm-entry text-button" aria-label="打开 GM 调试" @click="gmOpen = true">天机阁</button><button class="logout text-button" @click="logout">离山</button>
     </div>
   </header>
-  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="`/assets/icons/icon_${nav.icon}.png`" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v0.8.0 · 仙门互通</small></div></aside>
+  <aside class="navigation"><RouterLink to="/idle" class="game-wordmark"><strong>望尘</strong><small>问道山海</small></RouterLink><nav><RouterLink v-for="nav in navs" :key="nav.path" :to="'/' + nav.path"><img :src="assetUrl('icons/' + nav.icon)" alt="" /><span>{{ nav.label }}</span><small v-if="nav.path === 'market' || nav.path === 'sect'">Ⅱ</small></RouterLink></nav><div class="navigation-bottom"><span>同修之章</span><small>v1.0.0 · 境界飞升</small></div></aside>
   <section ref="mainStage" class="main-stage"><div v-if="!playerDeath && chat.connection === 'unauthenticated'" class="error-banner" role="alert"><template v-if="waitingForFinalBattle">会话已中断，正在等候最终战况，请留在此处。</template><template v-else>会话已失效，请重新登录。<button @click="logout">返回山门</button></template></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><button v-if="raids.active && !raids.open" class="battle-return pixel-button" @click="raids.open = true">正在秘境激战 · 点击返回战阵</button><RouterView v-if="!playerDeath" /></section>
   <div v-if="chatOpen" class="chat-drawer-backdrop" aria-hidden="true" @click="chatOpen = false"></div>
   <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :role="compact && chatOpen ? 'dialog' : undefined" :aria-modal="compact && chatOpen ? true : undefined" aria-label="山海传音"><ChatRoom :open="chatOpen" @close="chatOpen = false" /><PixelPanel class="journey-note"><div class="eyebrow">修行手札</div><h3>道心如水，静待潮生。</h3><p>洞府所得可收功领取；修为积累，仙途渐进。</p><button class="codex-link" @click="journal.codexOpen = true">翻阅山海奇缘录 →</button></PixelPanel></aside>
   <button class="mobile-more" aria-label="打开山海行囊" @click="moreOpen = true"><span aria-hidden="true">◇</span>山海</button>
-  <PixelModal v-if="moreOpen" title="山海行囊" dismissible @close="moreOpen = false"><p class="detail-muted">卷中山海，随心前往。</p><nav class="more-links" aria-label="更多山海入口"><RouterLink v-for="nav in navs.slice(4)" :key="nav.path" :to="'/' + nav.path"><img :src="'/assets/icons/icon_' + nav.icon + '.png'" alt="" /><span>{{ nav.label }}</span><small>{{ nav.path === 'ranking' ? '在世天骄 · 英灵碑' : nav.path === 'secret' ? '组队远征 · 共讨首领' : nav.path === 'market' ? '寄售珍宝 · 一口价' : '同门共修 · 灵脉供奉' }}</small></RouterLink><button class="more-mail-link" @click="moreOpen = false; journal.codexOpen = true"><img src="/assets/icons/icon_skill_scroll.png" alt="" /><span>山海奇缘录</span><small>人物图鉴 {{ journal.met }} · 连续奇缘</small></button><button class="more-mail-link" :class="{ 'has-mail': mailPending }" @click="moreOpen = false; mailOpen = true"><img src="/assets/icons/icon_mail_scroll.png" alt="" /><span>山门飞书</span><small>{{ mailPending ? '有新信或待领附件' : '查看来信与附件' }}</small></button></nav><button class="pixel-button more-settings" @click="moreOpen = false; settingsOpen = true">修行设置</button></PixelModal>
+  <PixelModal v-if="moreOpen" title="山海行囊" dismissible @close="moreOpen = false"><p class="detail-muted">卷中山海，随心前往。</p><nav class="more-links" aria-label="更多山海入口"><RouterLink v-for="nav in navs.slice(4)" :key="nav.path" :to="'/' + nav.path"><img :src="assetUrl('icons/' + nav.icon)" alt="" /><span>{{ nav.label }}</span><small>{{ moreDescriptions[nav.path] }}</small></RouterLink><button class="more-mail-link" @click="moreOpen = false; journal.codexOpen = true"><img :src="assetUrl('icons/功法书卷.png')" alt="" /><span>山海奇缘录</span><small>人物图鉴 {{ journal.met }} · 连续奇缘</small></button><button class="more-mail-link" :class="{ 'has-mail': mailPending }" @click="moreOpen = false; mailOpen = true"><img :src="assetUrl('icons/山门飞书.png')" alt="" /><span>山门飞书</span><small>{{ mailPending ? '有新信或待领附件' : '查看来信与附件' }}</small></button></nav><button class="pixel-button more-settings" @click="moreOpen = false; settingsOpen = true">修行设置</button></PixelModal>
   <StoryCodexModal v-if="journal.codexOpen" @close="journal.codexOpen = false" />
-  <PixelModal v-if="profileOpen" title="修士命簿" dismissible @close="profileOpen = false"><div class="profile-heading"><img :src="'/assets/actors/' + store.player.avatarCode + '.png'" alt="修士形象" /><div><h3>{{ store.player.daoName }}</h3><p>{{ store.realm?.name }} · {{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</p><p>{{ sectIdentity(store.player) }}</p><small>身在 {{ store.player.unlockedRegions.find(region => region.code === store.player!.idleRegionCode)?.name ?? '灵泉洞府' }} 修行</small></div></div><dl class="profile-stats"><div v-for="entry in [{label:'气血',value:store.player.hp + ' / ' + store.player.maxHp},{label:'灵力',value:store.player.mp + ' / ' + store.player.maxMp},{label:'攻击',value:store.player.atk},{label:'防御',value:store.player.def},{label:'身法',value:store.player.spd},{label:'精力',value:displayedStamina + ' / ' + store.player.maxStamina}]" :key="entry.label"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl>
+  <PixelModal v-if="profileOpen" title="修士命簿" dismissible @close="profileOpen = false"><div class="profile-heading"><img :src="actorPortraitPath(store.player.avatarCode)" alt="修士形象" /><div><h3>{{ store.player.daoName }}</h3><p>{{ store.realm?.name }} · {{ roots[store.player.spiritRoot] ?? store.player.spiritRoot }}灵根</p><p><img v-if="badge" class="profile-badge" :src="assetUrl('icons/' + badge.icon)" alt="" width="24" height="24" />{{ sectIdentity(store.player) }}</p><small>身在 {{ store.player.unlockedRegions.find(region => region.code === store.player!.idleRegionCode)?.name ?? '灵泉洞府' }} 修行</small></div></div><dl class="profile-stats"><div v-for="entry in [{label:'气血',value:store.player.hp + ' / ' + store.player.maxHp},{label:'灵力',value:store.player.mp + ' / ' + store.player.maxMp},{label:'攻击',value:store.player.atk},{label:'防御',value:store.player.def},{label:'身法',value:store.player.spd},{label:'精力',value:displayedStamina + ' / ' + store.player.maxStamina}]" :key="entry.label"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl>
     <section class="elixir-summary">
       <header><strong>丹药淬体 · 永久加成</strong><span>共服 {{ totalUsed }} / {{ totalLimit }} 颗</span></header>
       <div v-if="totalUsed" class="elixir-gains"><span v-for="gain in totalGains" :key="gain">{{ gain }}</span></div>
       <p v-else class="detail-muted">尚未服用永久属性丹，可于炼丹炉炼制或山海奇遇获取</p>
       <div class="elixir-grid">
         <div v-for="e in elixirs" :key="e.item.code" class="elixir-progress">
-          <img :src="'/assets/icons/' + e.item.icon" alt="" width="24" height="24" />{{ e.item.name }}
+          <img :src="assetUrl('icons/' + e.item.icon)" alt="" width="24" height="24" />{{ e.item.name }}
           <div>{{ e.count }} / {{ e.limit }}<progress :value="e.count" :max="e.limit" :aria-label="e.item.name" /></div>
           <div>{{ e.gain }}<button v-if="e.available" @click="profileOpen = false; router.push('/bag')">背包有存 →</button></div>
         </div>
@@ -286,7 +293,7 @@ async function reincarnate() {
   <RaidBattlePanel v-if="raids.open && raids.raid" :key="raids.raid.raidId" :raid="raids.raid" @close="leaveRaidPanel" />
   <PixelModal v-if="raids.invitation && !raids.team && !playerDeath" title="秘境邀战" dismissible @close="raids.invitation = null">
     <div class="raid-invite">
-      <img width="54" src="/assets/icons/icon_team_banner.png" alt="" />
+      <img width="54" :src="assetUrl('icons/组队战旗.png')" alt="" />
       <strong>{{ raids.invitation.leaderName }} · {{ raids.invitation.leaderRealm }}</strong>
       <p>邀你共讨{{ raids.invitation.regionName }} · 房号 {{ raids.invitation.teamCode }}</p>
       <p>{{ raids.invitation.title }}</p>

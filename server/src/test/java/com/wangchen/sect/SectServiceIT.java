@@ -221,6 +221,18 @@ class SectServiceIT {
     }
 
     @Test
+    void saintKeepsCertificationAcrossSectChanges() {
+        long id = create("OPEN");
+        jdbc.update("UPDATE players SET alchemy_rank='GRANDMASTER_ALCHEMIST' WHERE id=?", member.id());
+        as(member, () -> service.apply(id, null));
+        as(leader, () -> service.role(member.id(), "ELDER"));
+        as(leader, () -> service.settings("云海宗", "OPEN", null));
+        identity(member, "云海宗", "长老·丹圣");
+        as(member, service::leave);
+        identity(member, "散修", "散修 - 丹圣");
+    }
+
+    @Test
     void roleLimitsTransferRenamingRemovalAndDisbandSyncEveryAffectedIdentity() {
         long id = create("OPEN");
         var second = account("月白");

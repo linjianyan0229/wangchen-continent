@@ -1,11 +1,22 @@
 param(
     [switch]$DatabaseOnly,
+    [switch]$UseSystemPostgres,
     [ValidateRange(1024,65535)][int]$DatabasePort = 55432,
     [ValidateRange(1024,65535)][int]$ServerPort = 18080
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $localRoot = Join-Path $projectRoot '.local'
+if ($UseSystemPostgres) {
+    if ($DatabaseOnly -or $PSBoundParameters.ContainsKey('DatabasePort')) {
+        throw 'DatabaseOnly and DatabasePort are only for the portable PostgreSQL instance.'
+    }
+    & (Join-Path $PSScriptRoot 'with-local-postgres.ps1') -Action {
+        $env:SERVER_PORT = "$ServerPort"
+        & (Join-Path $PSScriptRoot 'mvn.ps1') spring-boot:run
+    }
+    exit $LASTEXITCODE
+}
 $toolchainPath = Join-Path $localRoot 'toolchain.json'
 $runtimeConfigPath = Join-Path $localRoot 'runtime.json'
 if (-not (Test-Path $toolchainPath) -or -not (Test-Path $runtimeConfigPath)) {

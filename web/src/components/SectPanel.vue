@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
+import { assetUrl, sectBossPortraitPath, videoAsset } from '../utils/assets'
 import type { SermonStatus, SermonResult } from '../types'
 import { api } from '../api'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
@@ -183,9 +184,9 @@ function offer(paid: boolean) {
 <template>
   <PixelPanel class="wc-social sect">
     <header ref="header" class="sc-hero">
-      <PixelSceneMedia class="sc-media" poster="/assets/scenes/scene-sect-hall.webp" video-base="/assets/video/scene-sect-hall-loop" />
+      <PixelSceneMedia class="sc-media" :poster="assetUrl('scenes/宗门大殿.webp')"  :video-base="videoAsset('scene-sect-hall-loop', 'webm').replace(/\.webm$/, '')" />
       <div class="sc-hero-copy">
-        <div class="sc-row sc-gold"><img src="/assets/icons/icon_sect_token.png" alt="" width="26" />{{ home ? '仙门大殿 · ' + home.level + ' 级' : '仙门名册' }}</div>
+        <div class="sc-row sc-gold"><img :src="assetUrl('icons/宗门令牌.png')" alt="" width="26" />{{ home ? '仙门大殿 · ' + home.level + ' 级' : '仙门名册' }}</div>
         <h2>{{ home?.name ?? '天下宗门' }}</h2>
         <p v-if="home">宗主 {{ home.leaderName }} · 同门 {{ home.memberCount }}/{{ home.memberCap }} · {{ home.joinMode === 'OPEN' ? '免审直入' : '需审批' }}</p>
         <p v-else-if="me">炼气中期可建宗 · 需 500 灵石</p>
@@ -218,13 +219,13 @@ function offer(paid: boolean) {
       <button v-if="sectTab === 'overview'" type="button" class="edict" :aria-expanded="announcementOpen" @click="announcementOpen = !announcementOpen"><b>宗门公告</b><span>{{ me.notice || '暂无公告' }}</span><small>{{ announcementOpen ? '收起' : '展开' }}</small></button>
       <nav class="sect-subtabs" role="tablist" aria-label="宗门信息">
         <button type="button" role="tab" :aria-selected="sectTab === 'overview'" @click="selectSectTab('overview')">宗门总览</button>
-        <button type="button" role="tab" :aria-selected="sectTab === 'shop'" @click="selectSectTab('shop')"><img src="/assets/icons/icon_sect_treasury.png" width="22" alt="" />藏宝阁</button>
-        <button type="button" role="tab" :aria-selected="sectTab === 'boss'" @click="selectSectTab('boss')"><img src="/assets/icons/icon_sect_boss_horn.png" width="22" alt="" />镇宗妖兽</button>
+        <button type="button" role="tab" :aria-selected="sectTab === 'shop'" @click="selectSectTab('shop')"><img :src="assetUrl('icons/宗门藏宝阁.png')" width="22" alt="" />藏宝阁</button>
+        <button type="button" role="tab" :aria-selected="sectTab === 'boss'" @click="selectSectTab('boss')"><img :src="assetUrl('icons/镇宗号角.png')" width="22" alt="" />镇宗妖兽</button>
         <button type="button" role="tab" :aria-selected="sectTab === 'members'" @click="selectSectTab('members')">同门名录 <b v-if="manager && me.applications.length" class="application-count">{{ me.applications.length }}</b></button>
       </nav>
       <div v-if="sectTab === 'overview'" class="sc-grid overview-grid">
         <section class="sc-card school">
-          <h3 class="sc-row"><img src="/assets/icons/icon_sect_vein.png" alt="" width="32" />灵脉 {{ home.spiritVeinLevel }} 级</h3>
+          <h3 class="sc-row"><img :src="assetUrl('icons/宗门灵脉.png')" alt="" width="32" />灵脉 {{ home.spiritVeinLevel }} 级</h3>
           <div class="sc-row"><span class="boon">挂机修为 +{{ home.expPercent }}%</span><span class="boon">自然调息 +{{ home.recoveryPercent }}%</span></div>
           <div>宗门资金 <b class="sc-gold">{{ amount(me.funds) }}</b></div>
           <template v-if="home.nextUpgradeCost != null">
@@ -265,7 +266,7 @@ function offer(paid: boolean) {
       </section>
       <section v-if="sectTab === 'boss' && boss">
         <article class="sc-card beast">
-          <img :key="boss.bossCode" :src="'/assets/actors/' + boss.bossCode + '.png'" :alt="boss.name" />
+          <img :key="boss.bossCode" :src="sectBossPortraitPath(boss.bossCode)" :alt="boss.name" />
           <div>
             <div class="sc-row sc-between"><h3>{{ boss.name }}</h3><small>本周余 {{ remaining(boss.resetsAt, now) }}</small></div>
             <progress :max="boss.maxHp" :value="boss.currentHp" aria-label="镇宗妖兽气血" />
@@ -309,7 +310,7 @@ function offer(paid: boolean) {
           <div>
             <div class="sc-row"><b>{{ m.daoName }}{{ m.playerId === me.playerId ? '（我）' : '' }}</b>
               <span class="sc-gold">{{ roleName(m.role) }}</span>
-              <span v-if="alchemist(m.alchemyRank)" class="badge" :title="alchemist(m.alchemyRank)?.title"><img :src="'/assets/icons/' + alchemist(m.alchemyRank)?.icon" width="22" :alt="alchemist(m.alchemyRank)?.title" /><span>{{ alchemist(m.alchemyRank)?.title }}</span></span>
+              <span v-if="alchemist(m.alchemyRank)" class="badge" :title="alchemist(m.alchemyRank)?.title"><img :src="assetUrl('icons/' + alchemist(m.alchemyRank)?.icon)" width="22" :alt="alchemist(m.alchemyRank)?.title" /><span>{{ alchemist(m.alchemyRank)?.title }}</span></span>
             </div>
             <div class="sc-muted">{{ realm(m.realmCode) }} · 贡献 {{ amount(m.contribution) }} · 累计功勋 {{ amount(m.lifetimeContribution) }}</div>
           </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { assetUrl, videoAsset } from '../utils/assets'
 import { rarityCode, rarityLabel, rarityStyle } from '../utils/rarity'
 import { api } from '../api'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
@@ -115,11 +116,11 @@ function trade() {
 <template>
   <PixelPanel class="wc-social bazaar">
     <header class="sc-hero">
-      <PixelSceneMedia class="sc-media" poster="/assets/scenes/scene-market-street.webp" video-base="/assets/video/scene-market-street-loop" />
-      <div class="sc-hero-copy"><div class="sc-row sc-gold"><img src="/assets/icons/icon_market_scale.png" alt="" width="24" />我的在售 {{ mine.length }}/10</div>
+      <PixelSceneMedia class="sc-media" :poster="assetUrl('scenes/坊市长街.webp')"  :video-base="videoAsset('scene-market-street-loop', 'webm').replace(/\.webm$/, '')" />
+      <div class="sc-hero-copy"><div class="sc-row sc-gold"><img :src="assetUrl('icons/坊市秤砣.png')" alt="" width="24" />我的在售 {{ mine.length }}/10</div>
         <h2>山下坊市</h2>
       </div>
-      <div class="sc-hero-actions"><div class="sc-row purse"><img src="/assets/icons/icon_spirit_stone.png" alt="" width="22" />灵石 <b>{{ amount(balance) }}</b></div><button class="sc-btn gold" :disabled="pending || mine.length >= 10" @click="sell">{{ mine.length >= 10 ? '摊位已满' : '上架寄售' }}</button></div>
+      <div class="sc-hero-actions"><div class="sc-row purse"><img :src="assetUrl('icons/灵石.png')" alt="" width="22" />灵石 <b>{{ amount(balance) }}</b></div><button class="sc-btn gold" :disabled="pending || mine.length >= 10" @click="sell">{{ mine.length >= 10 ? '摊位已满' : '上架寄售' }}</button></div>
     </header>
     <div ref="toolbar" class="sc-tabs">
       <button v-for="(title, index) in tabs" :key="title" class="sc-btn" :aria-pressed="index === tab" :disabled="pending" @click="navigate(index)">{{ title }}</button>

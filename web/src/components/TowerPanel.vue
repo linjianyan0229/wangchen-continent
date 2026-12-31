@@ -7,10 +7,13 @@ import PixelButton from './pixel/PixelButton.vue'
 import PixelModal from './pixel/PixelModal.vue'
 import SnapshotReplay from './SnapshotReplay.vue'
 import { battleAsset } from './battle/battleSnapshot'
+import { assetUrl } from '../utils/assets'
+import { useSceneBackground } from '../composables/useSceneBackground'
 import { usePlayerAction } from '../composables/usePlayerAction'
 import { usePlayerStore, useGameDataStore } from '../stores/game'
 
 const player = usePlayerStore()
+const towerBackground = useSceneBackground(() => assetUrl('scenes/锁妖塔.webp'))
 const status = ref<TowerStatus>()
 const logs = ref<TowerLog[]>([])
 const result = ref<TowerResult>()
@@ -49,7 +52,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
 <template>
   <div class="tower-page">
-    <PixelPanel class="tower-hero">
+    <PixelPanel class="tower-hero" :style="{ backgroundImage: 'linear-gradient(120deg,#061c1bf5 0%,#102921a8 50%,#13252433),url(' + JSON.stringify(towerBackground) + ')' }">
       <span class="eyebrow">锁妖问道 · 百层试锋</span>
       <h1>锁妖塔</h1>
       <p>每周一重登百层，历史最高层永久留名。限 20 回合，不损气血、灵力和精力。</p>
@@ -60,7 +63,7 @@ onBeforeUnmount(() => clearInterval(timer))
       <p v-if="error" class="tower-error" role="alert">{{ error }} <button :disabled="busy" @click="run(load)">刷新</button></p>
     </PixelPanel>
     <PixelPanel v-if="status" class="tower-guard">
-      <img v-if="status.nextGuardPreview" class="guard" :src="battleAsset(status.nextGuardPreview.portrait, 'actors', 'monster_demon_wolf.png')" alt="" />
+      <img v-if="status.nextGuardPreview" class="guard" :src="battleAsset(status.nextGuardPreview.portrait, 'actors', '赤眼妖狼.png')" alt="" />
       <div class="tower-section-heading"><div><span class="eyebrow">下一关</span><h2>{{ status.nextGuardPreview?.name ?? '百层登顶' }}</h2></div><span v-if="status.nextGuardPreview" class="guard-badge">{{ status.nextGuardPreview.greatBoss ? '大首领' : status.nextGuardPreview.boss ? '首领层' : '守卫层' }}</span></div>
       <p v-if="status.nextGuardPreview">第 {{ status.nextGuardPreview.floor }} 层 · 每 5 层首领，每 10 层大首领。</p>
       <p v-else>你已完成本周锁妖塔登临。</p>
@@ -79,7 +82,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </template>
 
 <style scoped>
-.tower-page{display:flex;flex-direction:column;gap:16px;min-width:0}.tower-hero{padding:28px;background:linear-gradient(120deg,#061c1bf5 0%,#102921a8 50%,#13252433),url('/assets/scenes/scene-demon-tower.webp') center/cover}.tower-hero h1{margin:8px 0;color:#f4d995;font-size:30px;letter-spacing:5px}.tower-hero p,.tower-guard p{color:#c5d0b5;line-height:1.8;font-size:12px}.tower-stats{display:flex;flex-wrap:wrap;gap:8px 20px;margin:18px 0;color:#ead7a4;font-size:12px}.tower-stats b{font-size:18px;color:#ffe39a}.tower-error{color:#ffc3a6!important}.tower-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.tower-section-heading h2{margin:5px 0;color:#e9d39b;font-size:18px}.tower-section-heading small{color:#9fb59a}.tower-guard,.tower-logs{padding:20px}.guard-badge{padding:5px 9px;border:1px solid #bd9c5c;color:#f5d58e;background:#3a3c25}.tower-week-rank{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;margin-top:18px;color:#c4d0b4;font-size:11px}.tower-week-rank strong{color:#f1d493}.tower-log-row{display:grid;grid-template-columns:100px 44px minmax(0,1fr);gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #71826655;color:#dcd4b5;font-size:12px}.tower-log-row small{color:#9fb29b}.win{color:#9ddd9c}.lose{color:#e89c82}.tower-empty{padding:22px 0;color:#9aa88f;text-align:center}.tower-result{padding:14px;border:1px solid #a8874e;background:#3a3824;color:#ead6a0;line-height:1.8}.tower-result strong{font-size:18px}.guard { float:right; width:86px; height:86px; object-fit:contain; image-rendering:pixelated; margin-left:8px; }
+.tower-page{display:flex;flex-direction:column;gap:16px;min-width:0}.tower-hero{padding:28px;background-position:center;background-size:cover}.tower-hero h1{margin:8px 0;color:#f4d995;font-size:30px;letter-spacing:5px}.tower-hero p,.tower-guard p{color:#c5d0b5;line-height:1.8;font-size:12px}.tower-stats{display:flex;flex-wrap:wrap;gap:8px 20px;margin:18px 0;color:#ead7a4;font-size:12px}.tower-stats b{font-size:18px;color:#ffe39a}.tower-error{color:#ffc3a6!important}.tower-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.tower-section-heading h2{margin:5px 0;color:#e9d39b;font-size:18px}.tower-section-heading small{color:#9fb59a}.tower-guard,.tower-logs{padding:20px}.guard-badge{padding:5px 9px;border:1px solid #bd9c5c;color:#f5d58e;background:#3a3c25}.tower-week-rank{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;margin-top:18px;color:#c4d0b4;font-size:11px}.tower-week-rank strong{color:#f1d493}.tower-log-row{display:grid;grid-template-columns:100px 44px minmax(0,1fr);gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #71826655;color:#dcd4b5;font-size:12px}.tower-log-row small{color:#9fb29b}.win{color:#9ddd9c}.lose{color:#e89c82}.tower-empty{padding:22px 0;color:#9aa88f;text-align:center}.tower-result{padding:14px;border:1px solid #a8874e;background:#3a3824;color:#ead6a0;line-height:1.8}.tower-result strong{font-size:18px}.guard { float:right; width:86px; height:86px; object-fit:contain; image-rendering:pixelated; margin-left:8px; }
 .tower-week-rank { clear:both; padding-top:14px; } .tower-section-heading { flex-wrap:wrap; }
 .tower-result p { color:#f1d8ae; }
 @media(max-width:640px){.tower-hero{padding:22px 18px}.guard{width:64px;height:64px}.tower-log-row{grid-template-columns:70px 36px minmax(0,1fr);font-size:11px}.tower-log-row small{font-size:9px}}

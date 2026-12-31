@@ -4,7 +4,7 @@ const systemMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-red
 const connection = typeof navigator === 'undefined' ? undefined :
   (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection
 const reduced = ref(systemMotion?.matches ?? false)
-const savingData = ref(connection?.saveData ?? false)
+export const savingData = ref(connection?.saveData ?? false)
 const preferences = reactive({ sound: false, reduceMotion: false,
   dynamicVideo: typeof matchMedia === 'function' && !matchMedia('(max-width: 767px), (pointer: coarse)').matches })
 export const sceneVideoEnabled = computed(() => preferences.dynamicVideo && !preferences.reduceMotion && !reduced.value && !savingData.value)

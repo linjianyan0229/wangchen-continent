@@ -3,7 +3,7 @@
     "code": "npc_herbalist_lin",
     "name": "林悬壶",
     "title": "青囊老药师",
-    "portrait": "npcs/npc_herbalist_lin.png",
+    "portrait": "npcs/林悬壶.png",
     "regionCodes": [
       "wild_bluestone",
       "mist_bamboo"
@@ -15,7 +15,7 @@
     "code": "npc_sword_vagrant",
     "name": "沈沧澜",
     "title": "孤峰剑客",
-    "portrait": "npcs/npc_sword_vagrant.png",
+    "portrait": "npcs/沈沧澜.png",
     "regionCodes": [
       "wild_bluestone",
       "mist_bamboo",
@@ -29,7 +29,7 @@
     "code": "npc_bamboo_maiden",
     "name": "苏清音",
     "title": "竹海琴仙",
-    "portrait": "npcs/npc_bamboo_maiden.png",
+    "portrait": "npcs/苏清音.png",
     "regionCodes": [
       "mist_bamboo",
       "void_star_sea"
@@ -41,7 +41,7 @@
     "code": "npc_market_merchant",
     "name": "钱多宝",
     "title": "万宝行商",
-    "portrait": "npcs/npc_market_merchant.png",
+    "portrait": "npcs/钱多宝.png",
     "regionCodes": [
       "wild_bluestone",
       "crimson_ridge",
@@ -54,7 +54,7 @@
     "code": "npc_fire_forger",
     "name": "炎无极",
     "title": "赤炎铸师",
-    "portrait": "npcs/npc_fire_forger.png",
+    "portrait": "npcs/炎无极.png",
     "regionCodes": [
       "crimson_ridge",
       "nine_heavens_ruin"
@@ -66,7 +66,7 @@
     "code": "npc_star_astrologer",
     "name": "玄微子",
     "title": "星海道姑",
-    "portrait": "npcs/npc_star_astrologer.png",
+    "portrait": "npcs/玄微子.png",
     "regionCodes": [
       "thunder_abyss",
       "void_star_sea",

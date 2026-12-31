@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.wangchen.battle.BattleRoll;
 import com.wangchen.battle.DamageSkillEffects;
 import com.wangchen.common.BusinessException;
+import com.wangchen.item.ElixirRecovery;
 
 import org.springframework.stereotype.Component;
 
@@ -56,6 +57,8 @@ public class SecretRaidEngine {
                             "本场丹药已用尽");
                 else check(p.mp >= v.config.path("mpCost").asInt(), "灵力不足");
                 JsonNode effect = v.config.path(item ? "useEffect" : "effect");
+                if ("DUAL_RECOVERY".equals(effect.path("type").asText()))
+                    check(p.hp < p.maxHp || p.mp < p.maxMp, "气血与灵力已满，无需服用丹药");
                 boolean revive = "RAID_REVIVE".equals(effect.path("type").asText());
                 if (revive || "skill_talisman_heal".equals(v.code())) {
                     var target = target(s, p, a, revive);
@@ -233,6 +236,12 @@ public class SecretRaidEngine {
                             e.path("maxHpRatio").asDouble() * wood,
                             e.path("flatAmount").asInt(),
                             false);
+            }
+            case "DUAL_RECOVERY" -> {
+                var gain = ElixirRecovery.dual(e, p.hp, p.maxHp, p.mp, p.maxMp, p.spiritRoot);
+                if (gain.hp() > 0) heal(s, p, p, 0, gain.hp(), false);
+                p.mp += gain.mp();
+                if (gain.mp() > 0) s.log(p.daoName + "恢复灵力 +" + gain.mp());
             }
             case "RAID_IMMORTAL_TEA" -> {
                 heal(s, p, p, 0, (int) (p.maxHp * e.path("maxHpRatio").asDouble()), false);

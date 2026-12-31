@@ -11,6 +11,7 @@ import com.wangchen.idle.IdleService;
 import com.wangchen.player.PlayerAccess;
 import com.wangchen.player.PlayerEntity;
 import com.wangchen.player.PlayerStatCalculator;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -77,6 +78,7 @@ public class ItemService {
             if ("BREAKTHROUGH_RATE_BONUS".equals(type)) throw new BusinessException(400, "破境丹请在突破境界时使用");
             Map<String, Integer> statChanges = new java.util.LinkedHashMap<>();
             Instant buffUntil = null;
+            BigDecimal buffRatio = null;
             if ("PERMANENT_STAT".equals(type)) {
                 JsonNode statConfig = effect.path("stats");
                 if (!statConfig.isObject() || statConfig.isEmpty()) throw new IllegalStateException("永久属性丹配置无效");
@@ -97,7 +99,7 @@ public class ItemService {
                     statChanges.put(field.getKey(), field.getValue().intValue());
                 });
                 stats.recalculate(player, false);
-            } else if ("HEAL".equals(type) || "RESTORE_MP".equals(type)) {
+            } else if ("HEAL".equals(type) || "RESTORE_MP".equals(type) || "DUAL_RECOVERY".equals(type)) {
                 int hp = player.getHp(), mp = player.getMp();
                 ElixirRecovery.apply(player, effect);
                 consume(item, now);
@@ -107,25 +109,27 @@ public class ItemService {
                 if (player.getMp() != mp) statChanges.put("mp", player.getMp() - mp);
             } else if ("EXP_BUFF".equals(type)) {
                 Instant current = player.getExpBuffUntil();
-                if (current != null && !current.isAfter(now) && player.getIdleSettledAt().isBefore(current)) {
-                    idle.settle(); // Credit the previous incense window before starting another one.
-                }
                 boolean active = current != null && current.isAfter(now);
-                Instant start = active ? player.getExpBuffStartedAt() : now;
-                Instant cap = now.plusSeconds(effect.path("maxHours").asLong() * 3600);
+                int maxHours = effect.path("maxHours").asInt();
+                Instant cap = now.plusSeconds(maxHours * 3600L);
                 buffUntil = (active ? current : now).plusSeconds(effect.path("durationHours").asLong() * 3600);
-                if (buffUntil.isAfter(cap)) throw new BusinessException(409, "续香将超过十二小时上限，请稍后再用");
+                if (buffUntil.isAfter(cap)) throw new BusinessException(409, "续香将超过 " + maxHours + " 小时上限，请稍后再用");
+                // Account for elapsed time at the previous rate before changing the remaining window.
+                if (current != null && player.getIdleSettledAt().isBefore(current)) idle.settle();
+                buffRatio = effect.path("ratio").decimalValue();
+                if (active) buffRatio = buffRatio.max(player.getExpBuffRatio());
                 jdbc.update("UPDATE players SET exp_buff_started_at=?,exp_buff_until=?,exp_buff_ratio=?,version=version+1 WHERE id=?",
-                        Timestamp.from(start),Timestamp.from(buffUntil),effect.path("ratio").decimalValue(),player.getId());
+                        Timestamp.from(now), Timestamp.from(buffUntil), buffRatio, player.getId());
                 consume(item, now);
             } else throw new BusinessException(400, "该丹药只能在突破或战斗中使用");
             message = "服用了【" + config.path("name").asText(item.code()) + "】";
             Map<String, Object> result = new java.util.LinkedHashMap<>();
             if (buffUntil != null) {
-                message = "燃起悟道灵香，挂机修为提升 50%，持续至 " + java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm")
+                String pct = buffRatio.movePointRight(2).stripTrailingZeros().toPlainString();
+                message = "燃起" + config.path("name").asText() + "，挂机修为提升 " + pct + "%，持续至 " + java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm")
                         .withZone(java.time.ZoneId.of("Asia/Shanghai")).format(buffUntil) + "（北京时间）";
                 result.put("expBuffUntil", buffUntil);
-                result.put("expBuffRatio", effect.path("ratio").decimalValue());
+                result.put("expBuffRatio", buffRatio);
             }
             result.put("message", message); result.put("itemCode", item.code()); result.put("useEffect", effect);
             result.put("statChanges", statChanges); result.put("elixirUsage", elixirUsage(player.getId()));

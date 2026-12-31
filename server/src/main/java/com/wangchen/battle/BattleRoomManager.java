@@ -305,7 +305,7 @@ public class BattleRoomManager implements BattleActionHandler {
                 .put("updatedAt", time.now().toString());
         ObjectNode player = state.putObject("player").put("unitId", "player").put("name", p.getDaoName())
                 .put("spiritRoot", p.getSpiritRoot())
-                .put("portrait", "actors/" + p.getAvatarCode() + ".png").put("hp", p.getHp()).put("maxHp", p.getMaxHp())
+                .put("portrait", AvatarAssets.portraitPath(p.getAvatarCode())).put("hp", p.getHp()).put("maxHp", p.getMaxHp())
                 .put("mp", p.getMp()).put("maxMp", p.getMaxMp()).put("atk", p.getAtk()).put("def", p.getDef()).put("spd", p.getSpd()).put("shield", 0);
         player.putArray("buffs");
         var effects = EquipmentEffects.worn(jdbc, p.getId(),

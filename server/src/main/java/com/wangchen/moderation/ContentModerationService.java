@@ -60,6 +60,9 @@ public class ContentModerationService {
         ModerationRules.Match hit = rules.match(text);
         if (hit == null) return;
         audit.record(userId, playerId, scene, hit, text, time.now());
+        if (scene == ModerationScene.ADMIN_AD) {
+            throw new BusinessException(40020, "广告未通过审核，请移除联系方式、外链或其他违规内容。");
+        }
         throw new BusinessException(40020, REJECTED);
     }
 }

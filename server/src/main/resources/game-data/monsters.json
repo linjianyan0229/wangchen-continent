@@ -3,7 +3,7 @@
     "code": "monster_demon_wolf",
     "name": "赤眼妖狼",
     "title": "荒野掠食者",
-    "portrait": "actors/monster_demon_wolf.png",
+    "portrait": "actors/赤眼妖狼.png",
     "regionCodes": [
       "wild_bluestone",
       "mist_bamboo"
@@ -45,7 +45,7 @@
       },
       {
         "itemCode": "elixir_hp_small",
-        "chance": 0.08,
+        "chance": 0.12,
         "quantityRange": [
           1,
           1
@@ -100,6 +100,14 @@
           1,
           1
         ]
+      },
+      {
+        "itemCode": "elixir_mp_small",
+        "chance": 0.08,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -107,7 +115,7 @@
     "code": "monster_stone_golem",
     "name": "青苔石傀",
     "title": "古碑守卫",
-    "portrait": "actors/monster_stone_golem.png",
+    "portrait": "actors/青苔石傀.png",
     "regionCodes": [
       "wild_bluestone",
       "mist_bamboo",
@@ -253,6 +261,22 @@
           1,
           1
         ]
+      },
+      {
+        "itemCode": "elixir_hp_small",
+        "chance": 0.1,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "elixir_mp_small",
+        "chance": 0.08,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -260,7 +284,7 @@
     "code": "monster_spirit_deer",
     "name": "幽林灵鹿",
     "title": "剑冢守关灵兽",
-    "portrait": "actors/monster_spirit_deer.png",
+    "portrait": "actors/幽林灵鹿.png",
     "regionCodes": [
       "mist_bamboo",
       "crimson_ridge",
@@ -434,6 +458,22 @@
           1,
           1
         ]
+      },
+      {
+        "itemCode": "elixir_hp_small",
+        "chance": 0.12,
+        "quantityRange": [
+          1,
+          1
+        ]
+      },
+      {
+        "itemCode": "elixir_mp_small",
+        "chance": 0.1,
+        "quantityRange": [
+          1,
+          1
+        ]
       }
     ]
   },
@@ -441,7 +481,7 @@
     "code": "monster_thunder_leopard",
     "name": "雷纹玄豹",
     "title": "绝渊逐电者",
-    "portrait": "actors/monster_thunder_leopard.png",
+    "portrait": "actors/雷纹玄豹.png",
     "regionCodes": [
       "thunder_abyss"
     ],
@@ -588,7 +628,7 @@
     "code": "monster_flame_wyrm",
     "name": "赤炎蛟蛇",
     "title": "龙墟遗脉",
-    "portrait": "actors/monster_flame_wyrm.png",
+    "portrait": "actors/赤炎蛟蛇.png",
     "regionCodes": [
       "thunder_abyss",
       "void_star_sea"
@@ -736,7 +776,7 @@
     "code": "monster_void_sword_spirit",
     "name": "太虚剑灵",
     "title": "星海精英",
-    "portrait": "actors/monster_void_sword_spirit.png",
+    "portrait": "actors/太虚剑灵.png",
     "regionCodes": [
       "void_star_sea"
     ],
@@ -895,7 +935,7 @@
     "code": "monster_celestial_puppet",
     "name": "九霄镇天傀",
     "title": "天门遗卫",
-    "portrait": "actors/monster_celestial_puppet.png",
+    "portrait": "actors/九霄镇天傀.png",
     "regionCodes": [
       "nine_heavens_ruin"
     ],
@@ -1028,7 +1068,7 @@
     "code": "monster_void_phoenix",
     "name": "太初焚天凰",
     "title": "星火不息",
-    "portrait": "actors/monster_void_phoenix.png",
+    "portrait": "actors/太初焚天凰.png",
     "regionCodes": [
       "nine_heavens_ruin"
     ],

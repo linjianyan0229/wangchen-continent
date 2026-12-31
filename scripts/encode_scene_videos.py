@@ -5,10 +5,12 @@ import re
 import shutil
 import subprocess
 
+from asset_names import asset_filename
+
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / 'assets/video/raw'
 OUT = ROOT / 'web/public/assets'
-POSTER = 'scenes/scene-cave-idle-loop-poster.webp'
+POSTER = 'scenes/' + asset_filename('scene-cave-idle-loop-poster.webp')
 LIMITS = {'scene-cave-idle-loop': 1500000, 'scene-market-street-loop': 1500000,
           'scene-sect-hall-loop': 1500000, 'fx-breakthrough-ascend': 1000000,
           'fx-tribulation-lightning': 1000000}
@@ -29,7 +31,8 @@ def ffmpeg(*args):
 
 
 def verify_video(path):
-    if not 0 < path.stat().st_size <= LIMITS[path.stem]:
+    logical_name = next((name for name in LIMITS if asset_filename(name + path.suffix) == path.name), None)
+    if logical_name is None or not 0 < path.stat().st_size <= LIMITS[logical_name]:
         raise ValueError(f'{path}: exceeds size limit or empty')
     info = ffmpeg('-xerror', '-i', path, '-f', 'null', '-').stderr.decode(errors='replace').split('Stream mapping:')[0]
     codec = 'vp9' if path.suffix == '.webm' else 'h264'
@@ -62,7 +65,7 @@ def main():
             ('mp4', 26, ['-c:v', 'libx264', '-movflags', '+faststart']),
             ('webm', 34, ['-c:v', 'libvpx-vp9', '-b:v', '0', '-row-mt', '1', '-cpu-used', '3'])
         ]:
-            path = OUT / 'video' / f'{name}.{ext}'
+            path = OUT / 'video' / asset_filename(f'{name}.{ext}')
             while True:
                 ffmpeg('-i', source, '-an', '-vf', 'fps=18,scale=1280:720', '-pix_fmt', 'yuv420p',
                        *options, '-threads', '4', '-crf', str(quality), path)

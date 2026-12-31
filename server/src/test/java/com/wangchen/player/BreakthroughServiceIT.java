@@ -145,23 +145,34 @@ class BreakthroughServiceIT {
 
     @Test
     void failureUsesTierLossAndConsumesSelectedPills() throws Exception {
-        jdbc.update("UPDATE players SET realm_code='DUJIE_1',realm_order=15,exp=999999 WHERE id=?", playerId);
+        jdbc.update("UPDATE players SET realm_code='FEISHENG_1',realm_order=24,exp=99999999 WHERE id=?", playerId);
         // Highest realm rejects before consuming anything.
-        assertThatThrownBy(() -> logged(() -> service.breakthrough(1))).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> logged(() -> service.breakthrough(1))).isInstanceOf(BusinessException.class)
+                .hasMessageContaining("最高境界");
         assertThat(pills()).isEqualTo(1);
-        jdbc.update("UPDATE players SET realm_code='JINDAN_1',realm_order=7,exp=16000,spirit_stones=200 WHERE id=?", playerId);
+        jdbc.update("UPDATE players SET realm_code='JINDAN_1',realm_order=7,exp=19500,spirit_stones=300 WHERE id=?", playerId);
         random.set(0.99);
         var result = logged(() -> service.breakthrough(1));
         assertThat(result.get("success")).isEqualTo(false);
-        assertThat(result.get("expLost")).isEqualTo(2400L);
-        assertThat(balance("exp")).isEqualTo(13600); assertThat(balance("realm_order")).isEqualTo(7);
+        assertThat(result.get("expLost")).isEqualTo(3705L);
+        assertThat(result.get("message")).isEqualTo("破境未成，损失修为 3705，消耗破境丹 1 颗。");
+        assertThat(balance("exp")).isEqualTo(15795); assertThat(balance("realm_order")).isEqualTo(7);
         assertThat(balance("hp")).isEqualTo(25); assertThat(pills()).isZero();
         assertThat(audits()).isEqualTo(1);
     }
 
     @Test
+    void failureWithoutPillsOnlyReportsTheLostExperience() throws Exception {
+        jdbc.update("UPDATE players SET realm_code='ZHUJI_1',realm_order=5,exp=4200,spirit_stones=90 WHERE id=?", playerId);
+        random.set(0.99);
+        var result = logged(() -> service.breakthrough(0));
+        assertThat(result.get("message")).isEqualTo("破境未成，损失修为 672。");
+        assertThat(pills()).isOne();
+    }
+
+    @Test
     void newRegionUnlocksAtTheRequiredRealmOnly() throws Exception {
-        jdbc.update("UPDATE players SET realm_code='LIANQI_2',realm_order=2,exp=300 WHERE id=?", playerId);
+        jdbc.update("UPDATE players SET realm_code='LIANQI_2',realm_order=2,exp=320,spirit_stones=10 WHERE id=?", playerId);
         var result = logged(() -> service.breakthrough(1));
         assertThat(result.get("unlockedRegions")).isEqualTo(List.of(Map.of("code","mist_bamboo","name","幽雾竹林")));
         assertThat(balance("realm_order")).isEqualTo(3);

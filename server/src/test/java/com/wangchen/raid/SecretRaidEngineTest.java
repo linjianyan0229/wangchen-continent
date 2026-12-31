@@ -246,6 +246,52 @@ class SecretRaidEngineTest {
     }
 
     @Test
+    void dualRecoveryRestoresOnlyTheOwnerAndTracksHealing() throws Exception {
+        var s = start(2);
+        var p = s.member(1);
+        var dose = equip(p, "elixir_dual_small", null);
+        assertThatThrownBy(() -> engine.submit(s, 1, dose, 110)).hasMessageContaining("气血与灵力已满");
+        p.hp = 100;
+        p.mp = 0;
+        engine.submit(s, 1, dose, 111);
+        engine.submit(s, 2, HIT, 115);
+        assertThat(p.healing).isEqualTo(275);
+        assertThat(p.mp).isEqualTo(71);
+        assertThat(p.items.getFirst().quantity).isOne();
+        assertThatThrownBy(() -> engine.submit(s, 1, dose, 120)).hasMessageContaining("冷却");
+    }
+
+    @Test
+    void dualRecoveryOmitsSpiritLogWhenManaWasAlreadyFull() throws Exception {
+        var s = start(2);
+        var p = s.member(1);
+        p.hp = 100;
+        var dose = equip(p, "elixir_dual_small", null);
+
+        engine.submit(s, 1, dose, 110);
+        engine.submit(s, 2, HIT, 115);
+
+        assertThat(p.hp).isGreaterThan(100);
+        assertThat(p.mp).isEqualTo(p.maxMp);
+        assertThat(s.roundLogs).noneMatch(line -> line.contains("恢复灵力 +0"));
+    }
+
+    @Test
+    void supremeReviveRescuesOrHealsOneAlly() throws Exception {
+        for (boolean down : List.of(true, false)) {
+            var s = start(3);
+            s.round = 3;
+            s.member(2).hp = down ? 0 : 100;
+            var dose = equip(s.member(1), "elixir_revive_supreme", 2L);
+            engine.submit(s, 1, dose, 110);
+            if (!down) engine.submit(s, 2, HIT, 115);
+            engine.submit(s, 3, HIT, 120);
+            assertThat(s.member(1).healing).isEqualTo(down ? 700 : 650);
+            assertThat(s.member(2).revived).isEqualTo(down);
+        }
+    }
+
+    @Test
     void dewPrioritizesDownedAlliesAndEnforcesBothReviveAndItemLimits() throws Exception {
         var s = start(3);
         s.round = 3;

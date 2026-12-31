@@ -20,13 +20,17 @@ import org.springframework.stereotype.Component;
 public final class AlchemyCatalog {
     record Bank(List<Question> generalChemistry, List<Question> chemicalEquations,
                 List<Question> intermediateGeneralChemistry, List<Question> intermediateChemicalEquations,
-                List<Question> seniorGeneralChemistry, List<Question> seniorChemicalEquations) {
+                List<Question> seniorGeneralChemistry, List<Question> seniorChemicalEquations,
+                List<Question> masterGeneralChemistry, List<Question> masterChemicalEquations,
+                List<Question> grandmasterGeneralChemistry, List<Question> grandmasterChemicalEquations) {
         List<List<Question>> sections(AlchemyRank target) {
             return switch (target) {
                 case JUNIOR_ALCHEMIST -> List.of(generalChemistry, chemicalEquations);
                 case INTERMEDIATE_ALCHEMIST -> List.of(intermediateGeneralChemistry, intermediateChemicalEquations);
                 case SENIOR_ALCHEMIST -> List.of(seniorGeneralChemistry, seniorChemicalEquations);
-                default -> throw new IllegalArgumentException("无效考核阶位");
+                case MASTER_ALCHEMIST -> List.of(masterGeneralChemistry, masterChemicalEquations);
+                case GRANDMASTER_ALCHEMIST -> List.of(grandmasterGeneralChemistry, grandmasterChemicalEquations);
+                case NONE -> throw new IllegalArgumentException("无效考核阶位");
             };
         }
     }

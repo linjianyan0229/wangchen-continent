@@ -1,0 +1,387 @@
+[
+  {
+    "code": "solo_sword_trial",
+    "name": "古剑试炼台",
+    "description": "云崖石台上残剑林立，连战两波试剑傀儡以锤炼筑基战力。",
+    "requiredRealmOrder": 5,
+    "staminaCost": 5,
+    "dailyFreeAttempts": 2,
+    "dailyExtraLimit": 3,
+    "extraPassItemCode": "token_solo_trial_pass",
+    "maxRoundsPerWave": 25,
+    "background": "scenes/古剑试炼台.webp",
+    "boss": {
+      "name": "试剑傀儡统领",
+      "title": "剑台守将",
+      "portrait": "actors/试剑傀儡统领.png",
+      "baseStats": {
+        "maxHp": 1650,
+        "atk": 88,
+        "def": 48,
+        "spd": 32
+      }
+    },
+    "waves": [
+      {
+        "name": "精锐剑傀",
+        "scale": 0.45
+      },
+      {
+        "name": "试剑傀儡统领",
+        "scale": 1.0
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        1200,
+        1800
+      ],
+      "spiritStonesRange": [
+        160,
+        260
+      ],
+      "drops": [
+        {
+          "itemCode": "elixir_hp_small",
+          "chance": 1.0,
+          "quantityRange": [
+            2,
+            2
+          ]
+        },
+        {
+          "itemCode": "elixir_mp_small",
+          "chance": 1.0,
+          "quantityRange": [
+            2,
+            2
+          ]
+        },
+        {
+          "itemCode": "mat_monster_core",
+          "chance": 1.0,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_jade_marrow",
+          "chance": 0.75,
+          "quantityRange": [
+            1,
+            2
+          ]
+        },
+        {
+          "itemCode": "mat_thunder_wood",
+          "chance": 0.4,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_breakthrough",
+          "chance": 0.18,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "token_secret_key",
+          "chance": 0.15,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "firstClearMail": {
+      "spiritStones": 500,
+      "items": [
+        {
+          "itemCode": "elixir_breakthrough",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_reforge_stone",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_solo_trial_pass",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "solo_alchemy_heart",
+    "name": "丹火心魔塔",
+    "description": "地心丹炉烈焰不熄，直面心魔幻象与焚心丹魔，稳产中阶炼丹与渡劫物资。",
+    "requiredRealmOrder": 10,
+    "staminaCost": 5,
+    "dailyFreeAttempts": 2,
+    "dailyExtraLimit": 3,
+    "extraPassItemCode": "token_solo_trial_pass",
+    "maxRoundsPerWave": 25,
+    "background": "scenes/丹火心魔塔.webp",
+    "boss": {
+      "name": "焚心丹魔",
+      "title": "丹塔心魔",
+      "portrait": "actors/焚心丹魔.png",
+      "baseStats": {
+        "maxHp": 14500,
+        "atk": 345,
+        "def": 190,
+        "spd": 68
+      }
+    },
+    "waves": [
+      {
+        "name": "心魔幻象",
+        "scale": 0.5
+      },
+      {
+        "name": "焚心丹魔",
+        "scale": 1.0
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        8500,
+        12000
+      ],
+      "spiritStonesRange": [
+        950,
+        1450
+      ],
+      "drops": [
+        {
+          "itemCode": "elixir_hp_medium",
+          "chance": 1.0,
+          "quantityRange": [
+            2,
+            2
+          ]
+        },
+        {
+          "itemCode": "elixir_mp_medium",
+          "chance": 1.0,
+          "quantityRange": [
+            2,
+            2
+          ]
+        },
+        {
+          "itemCode": "mat_frost_lotus",
+          "chance": 0.9,
+          "quantityRange": [
+            1,
+            3
+          ]
+        },
+        {
+          "itemCode": "mat_star_sand",
+          "chance": 0.7,
+          "quantityRange": [
+            1,
+            2
+          ]
+        },
+        {
+          "itemCode": "mat_phoenix_feather",
+          "chance": 0.35,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "item_lightning_talisman",
+          "chance": 0.25,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_perm_yuanying",
+          "chance": 0.1,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "token_key_dragon_ruin",
+          "chance": 0.12,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "firstClearMail": {
+      "spiritStones": 2000,
+      "items": [
+        {
+          "itemCode": "elixir_yuanying",
+          "quantity": 2
+        },
+        {
+          "itemCode": "item_lightning_talisman",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_reforge_stone",
+          "quantity": 3
+        },
+        {
+          "itemCode": "token_solo_trial_pass",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "solo_lone_star_prison",
+    "name": "太虚孤星狱",
+    "description": "玄铁锁链横贯碎星孤岛，连破两波星傀后迎战孤星狱主，产渡劫与大乘秘境核心物资。",
+    "requiredRealmOrder": 16,
+    "staminaCost": 5,
+    "dailyFreeAttempts": 2,
+    "dailyExtraLimit": 3,
+    "extraPassItemCode": "token_solo_trial_pass",
+    "maxRoundsPerWave": 25,
+    "background": "scenes/太虚孤星狱.webp",
+    "boss": {
+      "name": "孤星狱主",
+      "title": "镇星守狱人",
+      "portrait": "actors/孤星狱主.png",
+      "baseStats": {
+        "maxHp": 92000,
+        "atk": 1480,
+        "def": 840,
+        "spd": 132
+      }
+    },
+    "waves": [
+      {
+        "name": "镇狱星傀",
+        "scale": 0.45
+      },
+      {
+        "name": "封魔星将",
+        "scale": 0.65
+      },
+      {
+        "name": "孤星狱主",
+        "scale": 1.0
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        65000,
+        92000
+      ],
+      "spiritStonesRange": [
+        6500,
+        9500
+      ],
+      "drops": [
+        {
+          "itemCode": "elixir_dual_supreme",
+          "chance": 0.6,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "mat_immortal_jade",
+          "chance": 0.95,
+          "quantityRange": [
+            1,
+            3
+          ]
+        },
+        {
+          "itemCode": "mat_chaos_crystal",
+          "chance": 0.8,
+          "quantityRange": [
+            1,
+            2
+          ]
+        },
+        {
+          "itemCode": "mat_reforge_stone",
+          "chance": 0.55,
+          "quantityRange": [
+            1,
+            2
+          ]
+        },
+        {
+          "itemCode": "token_key_nether_abyss",
+          "chance": 0.28,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "token_key_jade_palace",
+          "chance": 0.1,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "elixir_dujie_ascend",
+          "chance": 0.14,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "item_substitute_doll",
+          "chance": 0.06,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        }
+      ]
+    },
+    "firstClearMail": {
+      "spiritStones": 12000,
+      "items": [
+        {
+          "itemCode": "elixir_dujie_ascend",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_key_nether_abyss",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_chaos_crystal",
+          "quantity": 3
+        },
+        {
+          "itemCode": "token_solo_trial_pass",
+          "quantity": 2
+        }
+      ]
+    }
+  }
+]

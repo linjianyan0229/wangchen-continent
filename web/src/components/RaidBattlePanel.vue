@@ -5,12 +5,16 @@ import { gameRequestId, gameSocket } from '../services/gameSocket'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
 import { useRaidStore } from '../stores/raid'
 import { sceneVideoEnabled, usePreferences } from '../composables/usePreferences'
+import { useSceneBackground } from '../composables/useSceneBackground'
 import { roots } from '../utils/spiritRoots'
-import { actionVfx, isSupportVfx } from './battle/battleChoreography'
+import { resolveRaidVfx } from './battle/battleChoreography'
+import { actorPortraitPath, assetUrl, videoAsset } from '../utils/assets'
+import { ensureVfxReady, isVfxReady, preloadVfx, resolvedVfxUrl } from '../utils/vfxPreload'
 import type { Raid, Slot } from '../types/raid'
 import PixelModal from './pixel/PixelModal.vue'
 
 const props = defineProps<{ raid: Raid }>()
+const raidBackground = useSceneBackground(() => assetUrl(props.raid.background))
 const emit = defineEmits<{ close: [] }>()
 const player = usePlayerStore(),
   data = useGameDataStore(),
@@ -56,7 +60,7 @@ const locked = computed(
 )
 const targets = computed(() => {
   const fallen = props.raid.members.filter((m) => m.downed && !m.revived)
-  return picking.value?.config.code === 'elixir_revive_dew' && fallen.length
+  return picking.value?.config.useEffect?.type === 'RAID_REVIVE' && fallen.length
     ? fallen
     : [...alive.value].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)
 })
@@ -65,21 +69,27 @@ const skills = computed(() =>
 )
 const medicines = computed(() => [...me.value.items].sort((a, b) => priority(a) - priority(b)))
 function priority(v: Slot) {
-  const code = v.config.code
-  return code === 'elixir_revive_dew' ? 0 : code.startsWith('elixir_hp') ? 1 : code.startsWith('elixir_mp') ? 2 : 3
+  switch (v.config.useEffect?.type) {
+    case 'RAID_REVIVE': return 0
+    case 'DUAL_RECOVERY': return 1
+    case 'HEAL': return 2
+    case 'RESTORE_MP': return 3
+    default: return 4
+  }
 }
 const page = ref(0)
 const potions = computed(() => Array.from({ length: 3 }, (_, i) => medicines.value[page.value * 3 + i]))
 function unavailable(v: Slot) {
   return (
     v.availableRound > props.raid.round ||
+    (v.config.useEffect?.type === 'DUAL_RECOVERY' && me.value.hp >= me.value.maxHp && me.value.mp >= me.value.maxMp) ||
     (v.config.mpCost ?? 0) > me.value.mp ||
     (v.config.combatUseLimit != null && (!v.quantity || v.used >= v.config.combatUseLimit))
   )
 }
 function select(v?: Slot) {
   if (!v || unavailable(v) || locked.value) return
-  if (['skill_talisman_heal', 'elixir_revive_dew'].includes(v.config.code)) {
+  if (v.config.code === 'skill_talisman_heal' || v.config.useEffect?.type === 'RAID_REVIVE') {
     picking.value = v
     chosen.value = targets.value[0]?.playerId
   } else send(v.config.mpCost == null ? 'ITEM' : 'SKILL', v)
@@ -132,16 +142,69 @@ function key(e: KeyboardEvent) {
   if ('1234'.includes(k)) select(skills.value[Number(k) - 1])
   if ('QWE'.includes(k)) select(potions.value['QWE'.indexOf(k)])
 }
-const frames = computed(() =>
-  props.raid.effects.flatMap((code, n) => {
-    const move = actionVfx[code]
-    return (move ? [move.cast, move.release, move.impact, move.end] : [code]).filter(Boolean).map((frame, i) => ({
-      frame,
-      ally: !move || move.move === 'self' || frame === move.cast || isSupportVfx(frame),
+interface RaidFrame {
+  id: string
+  frame: string
+  ally: boolean
+  delay: string
+  url: string
+  loaded: boolean
+}
+const frames = ref<RaidFrame[]>([])
+const warningVfx = 'vfx_boss_warning_sigil'
+const warningUrl = ref('')
+const batchKey = computed(() => JSON.stringify([props.raid.round, props.raid.status, props.raid.effects]))
+let batchId = 0
+
+function prepareEffects() {
+  const batch = ++batchId
+  const next = props.raid.effects.flatMap((code, n) =>
+    resolveRaidVfx(code).map((fx, i) => ({
+      ...fx,
+      id: [batch, n, i].join('-'),
       delay: i * 125 + n * 190 + 'ms',
-    }))
-  }),
-)
+      url: isVfxReady(fx.frame) ? resolvedVfxUrl(fx.frame) : '',
+      loaded: false,
+    })),
+  )
+  void preloadVfx(next.map(fx => fx.frame))
+  if (!next.length) {
+    // Let visible frames finish, but never start a late image from an expired round.
+    frames.value = frames.value.filter(fx => fx.loaded && !intro.value)
+    return
+  }
+  frames.value = next
+  for (const fx of frames.value) {
+    if (fx.url) continue
+    void ensureVfxReady(fx.frame).then(url => {
+      if (batch === batchId) fx.url = url
+    })
+  }
+}
+
+async function onFrameLoad(event: Event, fx: RaidFrame) {
+  const image = event.currentTarget as HTMLImageElement
+  const source = image.currentSrc
+  // Even a warm probe can be evicted. Check the actual element before starting its clock.
+  try { await image.decode?.() } catch { /* Older browsers can still display a loaded PNG. */ }
+  if (image.isConnected && image.currentSrc === source && image.complete && image.naturalWidth) fx.loaded = true
+}
+function removeFrame(fx: RaidFrame) {
+  frames.value = frames.value.filter(entry => entry !== fx)
+}
+function onFrameError(event: Event, fx: RaidFrame) {
+  // The global capture handler consumes CDN failures before this handler runs.
+  const image = event.currentTarget as HTMLImageElement
+  if (image.dataset.vfxFallback || fx.frame === 'vfx_hit_spark') return removeFrame(fx)
+  image.dataset.vfxFallback = 'true'
+  fx.loaded = false
+  fx.frame = 'vfx_hit_spark'
+  fx.url = resolvedVfxUrl(fx.frame)
+}
+watch(batchKey, prepareEffects)
+watch([sceneVideoEnabled, active], ([enabled, playing]) => {
+  if (!enabled || !playing) intro.value = false
+})
 watch(
   () => props.raid.revision,
   () => {
@@ -156,12 +219,13 @@ watch(
     picking.value = undefined
     label.value = ''
     error.value = ''
-    intro.value = false
   },
 )
 let tick: ReturnType<typeof setInterval>, skip: ReturnType<typeof setTimeout>, ack: ReturnType<typeof setTimeout>
 let unsubscribe: (() => void) | undefined
 onMounted(() => {
+  void ensureVfxReady(warningVfx).then(url => { warningUrl.value = url })
+  prepareEffects()
   tabStorage.setItem(introKey, props.raid.raidId)
   skip = setTimeout(() => {
     intro.value = false
@@ -179,6 +243,7 @@ onMounted(() => {
   })
 })
 onBeforeUnmount(() => {
+  batchId++
   clearInterval(tick)
   clearTimeout(skip)
   clearTimeout(ack)
@@ -194,7 +259,7 @@ onBeforeUnmount(() => {
           autoplay
           muted
           playsinline
-          src="/assets/video/fx-boss-encounter.mp4"
+          :src="videoAsset('fx-boss-encounter', 'mp4')"
           @ended="intro = false"
           @error="intro = false"
         ></video>
@@ -211,11 +276,11 @@ onBeforeUnmount(() => {
       <div
         class="field"
         :class="{ finished: !active }"
-        :style="{ backgroundImage: 'linear-gradient(#10182555,#06171999),url(/assets/' + raid.background + ')' }"
+        :style="{ backgroundImage: 'linear-gradient(#10182555,#06171999),url(' + JSON.stringify(raidBackground) + ')' }"
       >
         <div class="boss">
           <strong
-            ><img width="25" src="/assets/icons/icon_boss_skull.png" alt="" /> {{ boss.config.name }} ·
+            ><img width="25" :src="assetUrl('icons/首领骷髅.png')" alt="" /> {{ boss.config.name }} ·
             {{ ['初阵', '变阵', '绝阵'][boss.phase] }}</strong
           >
           <div class="meter health"><i :style="{ width: (boss.hp / boss.maxHp) * 100 + '%' }"></i></div>
@@ -224,8 +289,8 @@ onBeforeUnmount(() => {
             <b v-if="boss.attackBonus">攻 +{{ Math.round(boss.attackBonus * 100) }}%</b>
             <b v-if="boss.weakUntil >= raid.round">霜禁 ↓</b></small
           >
-          <img class="beast" :src="'/assets/' + boss.config.portrait" alt="" />
-          <img v-if="raid.telegraph" class="sigil" src="/assets/vfx/vfx_boss_warning_sigil.png" alt="蓄力" />
+          <img class="beast" :src="assetUrl(boss.config.portrait)" alt="" />
+          <img v-if="raid.telegraph && warningUrl" class="sigil" :src="warningUrl" alt="蓄力" />
         </div>
         <div v-if="active" class="allies">
           <article
@@ -233,7 +298,7 @@ onBeforeUnmount(() => {
             :key="m.playerId"
             :class="{ down: m.downed, own: me.playerId === m.playerId }"
           >
-            <img class="hero" :src="'/assets/actors/' + m.avatarCode + '.png'" alt="" />
+            <img class="hero" :src="actorPortraitPath(m.avatarCode)" alt="" />
             <strong>{{ m.daoName }} · {{ roots[m.spiritRoot] }}</strong>
             <div class="meter"><i :style="{ width: (m.hp / m.maxHp) * 100 + '%' }"></i></div>
             <div class="meter mp"><i :style="{ width: (m.mp / Math.max(1, m.maxMp)) * 100 + '%' }"></i></div>
@@ -247,15 +312,19 @@ onBeforeUnmount(() => {
             <b>{{ m.downed ? '重伤倒地' : m.actionSubmitted ? '✓ 已令' : '思索中' }}</b>
           </article>
         </div>
-        <div :key="raid.round + raid.status" class="effects">
-          <img
-            v-for="(fx, i) in frames"
-            :key="i"
-            :class="{ ally: fx.ally }"
-            :style="{ animationDelay: fx.delay }"
-            :src="'/assets/vfx/' + fx.frame + '.png'"
-            alt=""
-          />
+        <div class="effects" aria-hidden="true">
+          <template v-for="fx in frames" :key="fx.id">
+            <img
+              v-if="fx.url"
+              :class="{ ally: fx.ally, play: fx.loaded && !intro }"
+              :style="{ '--fx-delay': fx.delay }"
+              :src="fx.url"
+              alt=""
+              @load="onFrameLoad($event, fx)"
+              @error="onFrameError($event, fx)"
+              @animationend="removeFrame(fx)"
+            />
+          </template>
         </div>
       </div>
       <template v-if="active">
@@ -286,7 +355,7 @@ onBeforeUnmount(() => {
             >
               <small>{{ k ? 'QWE'[i] : i + 1 }}</small>
               <template v-if="slot"
-                ><img width="28" :src="'/assets/icons/' + slot.config.icon" alt="" />{{ slot.config.name }}
+                ><img width="28" :src="assetUrl('icons/' + slot.config.icon)" alt="" />{{ slot.config.name }}
                 <small>{{
                   slot.availableRound > raid.round
                     ? '冷却 ' + (slot.availableRound - raid.round)
@@ -351,7 +420,7 @@ onBeforeUnmount(() => {
             >破阵魁首额外 20% 已计入</small
           >
           <span v-for="d in reward.drops" :key="d.itemCode"
-            ><img width="28" :src="'/assets/icons/' + item(d.itemCode)?.icon" alt="" />
+            ><img width="28" :src="assetUrl('icons/' + item(d.itemCode)?.icon)" alt="" />
             {{ item(d.itemCode)?.name }} ×{{ d.quantity }}</span
           >
         </div>
@@ -590,7 +659,10 @@ article small {
   height: 95%;
   right: 0;
   opacity: 0;
-  animation: flash 0.6s ease-out both;
+  animation: none;
+}
+.effects img.play {
+  animation: flash 0.65s ease-out var(--fx-delay) both;
 }
 .effects .ally {
   left: 0;
@@ -708,9 +780,20 @@ td b {
 .reduced * {
   animation: none !important;
 }
+@keyframes vfx-static {
+  0% { opacity: 0; }
+  12%, 80% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+.raid.reduced .effects img.play {
+  animation: vfx-static 0.55s linear var(--fx-delay) both !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .raid * {
     animation: none !important;
+  }
+  .effects img.play {
+    animation: vfx-static 0.55s linear var(--fx-delay) both !important;
   }
 }
 @media (max-width: 680px) {

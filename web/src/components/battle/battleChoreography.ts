@@ -1,4 +1,6 @@
 import type { BattleSide, BattleSnapshot, BattleTurnEvent, BattleUnit } from '../../types/battle'
+import { hasVfxAsset } from '../../utils/assets'
+import { preloadVfx } from '../../utils/vfxPreload'
 
 export type BattlePhase = 'CAST' | 'RELEASE' | 'IMPACT' | 'FINISH'
 export type Shake = 'none' | 'light' | 'medium' | 'heavy'
@@ -7,6 +9,7 @@ export interface Choreography { cast?: string; release?: string; impact?: string
 export interface BattleCue { side: BattleSide; label: string; kind: 'damage' | 'dodge' | 'crit' | 'heal' | 'mp' | 'shield' | 'buff'; heavy?: boolean }
 export interface Playback { event: BattleTurnEvent; phase: BattlePhase; move: Choreography; key: number; reduced: boolean; hitStop: boolean }
 const v = (name: string) => 'vfx_' + name
+const dualRecovery: Choreography = { cast: v('elixir_great_heal'), release: v('elixir_great_mana'), move: 'self', shake: 'none' }
 export const actionVfx: Record<string, Choreography> = {
   ATTACK: { release: v('basic_slash'), impact: v('hit_spark'), move: 'melee', shake: 'light' },
   skill_sword_qi: { cast: v('sword_qi_cast'), release: v('sword_qi_release'), impact: v('sword_qi_impact'), end: v('sword_qi_end'), move: 'projectile', shake: 'medium' },
@@ -32,6 +35,12 @@ export const actionVfx: Record<string, Choreography> = {
   elixir_mp_medium: { cast: v('elixir_great_mana'), release: v('elixir_great_mana'), end: v('elixir_great_mana'), move: 'self', shake: 'none' },
   elixir_mp_large: { cast: v('elixir_great_mana'), release: v('elixir_great_mana'), end: v('elixir_great_mana'), move: 'self', shake: 'none' },
   elixir_mp_supreme: { cast: v('elixir_great_mana'), release: v('elixir_great_mana'), end: v('elixir_great_mana'), move: 'self', shake: 'none' },
+  elixir_dual_small: dualRecovery,
+  elixir_dual_medium: dualRecovery,
+  elixir_dual_supreme: dualRecovery,
+  elixir_battle_atk_mid: { cast: v('elixir_fury_aura'), release: v('buff_aura'), move: 'self', shake: 'light' },
+  elixir_battle_def_mid: { cast: v('elixir_iron_ward'), release: v('elixir_iron_ward'), move: 'self', shake: 'light' },
+  elixir_battle_spd_high: { cast: v('elixir_stat_burst'), release: v('elixir_stat_burst'), move: 'self', shake: 'light' },
   elixir_battle_shield: { cast: v('elixir_shield_ward'), release: v('elixir_shield_ward'), end: v('shield_aura'), move: 'self', shake: 'light' },
   elixir_battle_fury: { cast: v('elixir_fury_aura'), release: v('elixir_fury_aura'), end: v('elixir_fury_aura'), move: 'self', shake: 'medium' },
   elixir_battle_def: { cast: v('elixir_iron_ward'), release: v('elixir_iron_ward'), end: v('elixir_iron_ward'), move: 'self', shake: 'light' },
@@ -63,6 +72,45 @@ export const hitStopMs = 65
 export function isSupportVfx(frame?: string): boolean {
   return frame === 'vfx_heal_aura' || frame === 'vfx_shield_aura' || frame === 'vfx_mana_aura'
 }
+
+const raidCore = [
+  'vfx_boss_warning_sigil', 'vfx_hit_spark', 'vfx_basic_slash', 'vfx_heavy_hit',
+  'vfx_heal_aura', 'vfx_mana_aura', 'vfx_buff_aura',
+  'vfx_shield_aura', 'vfx_shield_block', 'vfx_shield_end', 'vfx_shield_cast',
+  'vfx_elixir_great_heal', 'vfx_elixir_great_mana', 'vfx_elixir_shield_ward',
+  'vfx_elixir_fury_aura', 'vfx_elixir_iron_ward', 'vfx_elixir_stat_burst',
+  'vfx_lotus_rain_team', 'vfx_xuanwu_array_team', 'vfx_revive_pillar',
+]
+
+export function resolveRaidVfx(code: string): { frame: string; ally: boolean }[] {
+  const frame = hasVfxAsset(code) ? code.replace(/\.png$/, '') : 'vfx_hit_spark'
+  if (code.startsWith('vfx_boss_')) return [{ frame, ally: false }]
+  const move = Object.hasOwn(actionVfx, code) ? actionVfx[code] : undefined
+  if (move) {
+    return [move.cast, move.release, move.impact, move.end]
+      .filter((frame): frame is string => !!frame)
+      .map(frame => ({
+        frame: hasVfxAsset(frame) ? frame : 'vfx_hit_spark',
+        ally: move.move === 'self' || frame === move.cast || isSupportVfx(frame),
+      }))
+  }
+  // The raid engine also emits raw frames, including team skills and item heals.
+  const ally = isSupportVfx(frame) || frame === 'vfx_revive_pillar' || frame === 'vfx_buff_aura'
+    || frame.endsWith('_team') || frame.startsWith('vfx_shield_') || frame.startsWith('vfx_elixir_')
+  return [{ frame, ally }]
+}
+
+export function collectRaidVfxCodes(bossVfxCodes: string[] = [], extraActionCodes: string[] = []): string[] {
+  const frames = new Set(raidCore)
+  for (const code of bossVfxCodes) if (hasVfxAsset(code)) frames.add(code.replace(/\.png$/, ''))
+  for (const code of extraActionCodes) {
+    if (Object.hasOwn(actionVfx, code)) {
+      for (const { frame } of resolveRaidVfx(code)) frames.add(frame)
+    }
+  }
+  return [...frames]
+}
+
 export function choreography(event: BattleTurnEvent): Choreography {
   const base = actionVfx[event.actionCode] ?? (event.actor === event.target
     ? { release: v('buff_aura'), move: 'self' as const, shake: 'none' as const } : actionVfx.ATTACK!)
@@ -91,6 +139,8 @@ const names: Record<string, string> = {
   普攻: 'ATTACK', 扑击: 'ENEMY_ATTACK', 青锋剑气: 'skill_sword_qi', 九霄引雷诀: 'skill_thunder',
   八卦护体金光: 'skill_qi_shield', 回春灵符: 'skill_talisman_heal', 回春丹: 'elixir_hp_small',
   回灵丹: 'elixir_mp_small', 大还丹: 'elixir_hp_medium', 紫元聚灵丹: 'elixir_mp_medium', 玄龟护元丹: 'elixir_battle_def',
+  青露调息丹: 'elixir_dual_small', 玉髓双生丹: 'elixir_dual_medium', 九天清源丹: 'elixir_dual_supreme',
+  赤焰焚锋丹: 'elixir_battle_atk_mid', 寒玉玄甲丹: 'elixir_battle_def_mid', 星遁流光丹: 'elixir_battle_spd_high',
   太初仙元露: 'elixir_raid_immortal_tea',
   缩地神行丹: 'elixir_battle_spd', 燃血天罡丹: 'elixir_battle_berserk', 奔雷突袭: 'leopard_thunder_pounce', 雷弧护体: 'leopard_arc_guard',
   焚海龙息: 'wyrm_sea_fire', 蛟鳞愈合: 'wyrm_scale_mend', 太虚剑雨: 'void_sword_rain', 剑意星盾: 'void_intent_aegis',
@@ -140,7 +190,7 @@ export function turnEvents(state: BattleSnapshot, previous: BattleSnapshot): Bat
     event.damage = Number(hit?.[1] ?? 0); event.shieldAbsorbed = Number(hit?.[2] ?? 0)
     event.shieldBroken = event.shieldAbsorbed > 0 && state[target].shield === 0
     event.healHp = Number(text.match(/恢复气血 [+]([0-9]+)/)?.[1] ?? 0)
-    event.restoreMp = Number(text.match(/恢复灵力 [+]([0-9]+)/)?.[1] ?? 0)
+    event.restoreMp = Number(text.match(/(?:恢复|，)灵力 [+]([0-9]+)/)?.[1] ?? 0)
     if (text.includes('加持') || code === 'azure_spirit_glow') event.buffCode = code
     event.killed = !!hit && state[target].hp <= 0
     events.push(event)
@@ -188,5 +238,5 @@ export function preloadBattleVfx(state: BattleSnapshot) {
     ...state.skills.map(skill => skill.code), ...state.items.map(item => item.itemCode)]
   const frames = new Set(['vfx_shield_aura', 'vfx_shield_block', 'vfx_shield_end', 'vfx_heavy_hit', 'vfx_hit_spark'])
   codes.forEach(code => { const row = actionVfx[code]; if (row) [row.cast, row.release, row.impact, row.end].forEach(frame => { if (frame) frames.add(frame) }) })
-  frames.forEach(frame => { const image = new Image(); image.src = '/assets/vfx/' + frame + '.png' })
+  void preloadVfx(frames)
 }

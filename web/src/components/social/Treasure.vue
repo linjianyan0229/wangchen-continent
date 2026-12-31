@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../../utils/assets'
 import { computed } from 'vue'
 import { useGameDataStore } from '../../stores/game'
 import EnhanceBadge from '../EnhanceBadge.vue'
@@ -29,7 +30,7 @@ const stats = computed(() => statLabels.flatMap(({ key, label }) => {
 
 <template>
   <div class="treasure" :title="[name, config?.description, stats, ...affixes].filter(Boolean).join('\n')">
-    <div class="treasure-image"><img :src="'/assets/icons/' + (config?.icon || 'icon_storage_bag.png')" alt="" width="44" height="44" /><EnhanceBadge :level="level" /></div>
+    <div class="treasure-image"><img :src="assetUrl('icons/' + (config?.icon || '储物袋.png'))" alt="" width="44" height="44" /><EnhanceBadge :level="level" /></div>
     <div>
       <strong>{{ name }} <span>×{{ amount(quantity) }}</span></strong>
       <div v-if="detail && config?.description" class="attributes">{{ config.description }}</div>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { assetUrl, vfxAsset } from '../utils/assets'
+import { preloadAsset } from '../utils/assetFallback'
 import { api } from '../api'
 import { usePlayerStore, useGameDataStore, useExploreStore } from '../stores/game'
 import { useActiveBattle } from '../composables/useActiveBattle'
@@ -47,7 +49,10 @@ async function refresh() {
   try { await Promise.all([load(), player.refresh()]) } catch (e) { error.value = (e as Error).message }
   finally { busy.value = false }
 }
-onMounted(() => { for (const name of effects) new Image().src = '/assets/vfx/' + name + '.png'; void refresh() })
+onMounted(() => {
+  for (const name of effects) void preloadAsset(vfxAsset(name))
+  void refresh()
+})
 async function forge(accept?: boolean) {
   if (blocked.value || !item.value || (accept == null && short.value)) return
   const itemId = item.value.itemId
@@ -71,13 +76,13 @@ async function forge(accept?: boolean) {
 <template>
   <PixelModal title="洞府器房" :dismissible="!busy" @close="$emit('close')">
     <div class="foundry">
-      <header><img src="/assets/npcs/npc_fire_forger.png" alt="" /><div><b>赤炎铸师 · 炎无极</b><p role="status">{{ message }}</p></div>
-        <img v-if="fx" :key="fx + frame" class="spark" :src="'/assets/vfx/' + fx + '.png'" alt="" @animationend="fx = ''" />
+      <header><img :src="assetUrl('npcs/炎无极.png')" alt="" /><div><b>赤炎铸师 · 炎无极</b><p role="status">{{ message }}</p></div>
+        <img v-if="fx" :key="fx + frame" class="spark" :src="vfxAsset(fx)" alt="" @animationend="fx = ''" />
       </header>
       <p v-if="error" class="error-text" role="alert">{{ error }} <button :disabled="busy" @click="refresh">重新同步</button></p>
       <ul v-if="info" class="forge-stock" aria-label="锻造材料库存">
         <li v-for="(quantity, code) in info.materials" :key="code" :class="{ needed: cost?.materials?.[code] }">
-          <img :src="'/assets/icons/' + config(String(code))?.icon" alt="" width="20" height="20" />
+          <img :src="assetUrl('icons/' + config(String(code))?.icon)" alt="" width="20" height="20" />
           <span>{{ config(String(code))?.name }}</span><b>{{ quantity }}</b>
         </li>
       </ul>
@@ -85,7 +90,7 @@ async function forge(accept?: boolean) {
       <div v-if="info && item" class="workbench">
         <aside aria-label="可淬炼法器">
           <button v-for="i in info.items" :key="i.itemId" :aria-pressed="selected === i.itemId" :disabled="busy" @click="choose(i)">
-            <span><img :src="'/assets/icons/' + config(i.itemCode)?.icon" alt="" /><EnhanceBadge :level="i.enhanceLevel" /></span>
+            <span><img :src="assetUrl('icons/' + config(i.itemCode)?.icon)" alt="" /><EnhanceBadge :level="i.enhanceLevel" /></span>
             <span>{{ i.name }}<small>{{ i.status === 'EQUIPPED' ? '在身' : '袋中' }} · +{{ i.enhanceLevel }} {{ i.pendingAffixes.length ? '待确认' : '' }}</small></span>
           </button>
         </aside>
@@ -116,7 +121,7 @@ async function forge(accept?: boolean) {
           </template>
           <footer v-if="cost && !item.pendingAffixes.length">
             <div class="stat"><span>灵石</span><b :class="{low: info.spiritStones < (cost.spiritStones ?? 0)}">{{ info.spiritStones }} / {{ cost.spiritStones }}</b></div>
-            <div v-for="(n, key) in cost.materials" :key="key" class="stat"><span><img :src="'/assets/icons/' + config(String(key))?.icon" alt="" />{{ config(String(key))?.name }}</span><b :class="{low: info.materials[key] < n}">{{ info.materials[key] }} / {{ n }}</b></div>
+            <div v-for="(n, key) in cost.materials" :key="key" class="stat"><span><img :src="assetUrl('icons/' + config(String(key))?.icon)" alt="" />{{ config(String(key))?.name }}</span><b :class="{low: info.materials[key] < n}">{{ info.materials[key] }} / {{ n }}</b></div>
             <PixelButton tone="gold" :disabled="blocked || short" @click="forge()">{{ busy ? '炉火流转…' : short ? '灵石或材料不足' : washing ? '洗练并预览' : (infusion ? '注灵至 +' : '淬炼至 +') + item.next?.targetLevel }}</PixelButton>
           </footer>
         </section>
@@ -138,7 +143,7 @@ async function forge(accept?: boolean) {
   .forge-stock img { grid-row:span 2; width:16px; height:16px }
   .forge-stock b { margin:0 }
 }
-header { position:relative; display:flex; align-items:center; gap:6px; background:linear-gradient(90deg,#201510e8,#441901b0 55%,transparent),url('/assets/scenes/scene-forge-chamber.webp') center 58% / cover; color:#ffedba; border:2px solid #a67135; text-shadow:1px 2px #271204; overflow:hidden }
+header { position:relative; display:flex; align-items:center; gap:6px; background:linear-gradient(90deg,#201510e8,#441901b0 55%,transparent),url('/assets/scenes/洞府器房.webp') center 58% / cover; color:#ffedba; border:2px solid #a67135; text-shadow:1px 2px #271204; overflow:hidden }
 header img { width:100px; align-self:end } header b { font-size:16px; color:#ffc569 } header div { position:relative; z-index:1; padding:7px }
 p,h3 { margin:6px 0 } img { image-rendering:pixelated }
 .spark { position:absolute; right:3%; width:140px; top:50%; mix-blend-mode:screen; animation:burst .88s both }

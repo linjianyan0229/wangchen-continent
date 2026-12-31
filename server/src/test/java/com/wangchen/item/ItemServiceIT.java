@@ -98,6 +98,32 @@ class ItemServiceIT {
     }
 
     @Test
+    void dualRecoveryRequiresRealmAndConsumesOnlyForMissingVitals() {
+        long dose = item("elixir_dual_small", 3);
+        assertThatThrownBy(() -> asUser(() -> service.use(dose))).hasMessageContaining("境界不足");
+        jdbc.update("UPDATE players SET realm_order=3, max_hp=1000, max_mp=500 WHERE id=?", playerId);
+        assertThat(asUser(() -> service.use(dose))).containsEntry("statChanges", Map.of("hp", 275, "mp", 135));
+        jdbc.update("UPDATE players SET hp=max_hp, mp=max_mp-1 WHERE id=?", playerId);
+        assertThat(asUser(() -> service.use(dose))).containsEntry("statChanges", Map.of("mp", 1));
+        assertThatThrownBy(() -> asUser(() -> service.use(dose))).isInstanceOfSatisfying(BusinessException.class,
+                e -> assertThat(e.getCode()).isEqualTo(409)).hasMessage("气血与灵力已满，无需服用丹药");
+        assertThat(row(dose)).containsEntry("quantity", 1);
+        assertThat(logs()).isEqualTo(2);
+    }
+
+    @Test
+    void highRankPermanentPillsHaveSeparateLifetimeCaps() {
+        jdbc.update("UPDATE players SET realm_order=14,realm_code='HUASHEN_2' WHERE id=?", playerId);
+        for (var dose : Map.of("elixir_perm_huashen", 6, "elixir_saint_all_stat", 3).entrySet()) {
+            long id = item(dose.getKey(), dose.getValue() + 1);
+            for (int i = 0; i < dose.getValue(); i++) asUser(() -> service.use(id));
+            assertThatThrownBy(() -> asUser(() -> service.use(id))).hasMessageContaining("终生");
+            assertThat(row(id)).containsEntry("quantity", 1);
+        }
+        assertThat(player()).containsEntry("hp", 10 + 45 * 6 + 120 * 3).containsEntry("mp", 5 + 40 * 6 + 90 * 3);
+    }
+
+    @Test
     void fullVitalsAndUnsupportedItemsDoNotConsumeOrAudit() {
         jdbc.update("UPDATE players SET hp = max_hp, mp = max_mp WHERE id = ?", playerId);
         for (String code : List.of("elixir_hp_small", "elixir_mp_small", "elixir_breakthrough",
@@ -171,7 +197,7 @@ class ItemServiceIT {
         assertThat(player()).containsEntry("max_hp", expectedMaximum).containsEntry("hp", 28);
         assertThat(result).containsEntry("elixirUsage", Map.of("elixir_perm_hp", 1, "elixir_perm_mp", 0,
                 "elixir_perm_atk", 0, "elixir_perm_def", 0, "elixir_perm_spd", 0,
-                "elixir_perm_yuanying", 0, "elixir_chaos_all_stat", 0));
+                "elixir_perm_yuanying", 0, "elixir_chaos_all_stat", 0, "elixir_perm_huashen", 0, "elixir_saint_all_stat", 0));
     }
 
     @Test

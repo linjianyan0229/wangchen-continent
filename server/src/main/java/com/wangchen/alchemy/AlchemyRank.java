@@ -6,7 +6,9 @@ enum AlchemyRank {
     NONE("丹道初识", 0, 0, 0, 0),
     JUNIOR_ALCHEMIST("初级炼丹师", 1, 0, 0, 0),
     INTERMEDIATE_ALCHEMIST("中级炼丹师", 5, 5, 4, 15),
-    SENIOR_ALCHEMIST("高级炼丹师", 10, 10, 8, 25);
+    SENIOR_ALCHEMIST("高级炼丹师", 10, 10, 8, 25),
+    MASTER_ALCHEMIST("丹道宗师", 12, 14, 12, 32),
+    GRANDMASTER_ALCHEMIST("丹圣", 14, 18, 16, 40);
 
     final String title;
     final int realm, success, crit, discount;
@@ -20,12 +22,12 @@ enum AlchemyRank {
     }
 
     AlchemyRank next() {
-        return this == SENIOR_ALCHEMIST ? null : values()[ordinal() + 1];
+        return this == GRANDMASTER_ALCHEMIST ? null : values()[ordinal() + 1];
     }
 
     AlchemyRank exam(String requested, int realmOrder) {
         var target = next();
-        if (target == null) throw new BusinessException(409, "已是高级炼丹师");
+        if (target == null) throw new BusinessException(409, "已是丹圣");
         if (requested != null && !target.name().equals(requested))
             throw new BusinessException(409, "请依次报考，当前可报考" + target.title);
         if (realmOrder < target.realm)

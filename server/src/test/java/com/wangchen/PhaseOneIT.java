@@ -58,7 +58,8 @@ class PhaseOneIT {
             "tribulation_logs", "player_elixir_usage", "fallen_cultivators", "fallen_tributes",
             "secret_teams", "secret_team_members", "secret_team_invites", "secret_raid_logs",
             "sect_shop_purchases", "sect_weekly_bosses", "sect_boss_attempts", "item_forge_logs",
-            "tower_progress", "tower_challenge_logs", "duel_logs", "sect_daily_sermons", "linyan_once");
+            "tower_progress", "tower_challenge_logs", "duel_logs", "sect_daily_sermons", "linyan_once",
+            "solo_dungeon_progress", "solo_dungeon_logs");
     private static final Map<String, Integer> STARTING_ITEMS = Map.of(
             "elixir_hp_small", 5, "elixir_mp_small", 3, "elixir_breakthrough", 1);
 
@@ -122,8 +123,8 @@ class PhaseOneIT {
         assertThat(tables).containsExactlyInAnyOrderElementsOf(expected);
         assertThat(jdbc.queryForList("""
                 SELECT version FROM public.flyway_schema_history
-                WHERE version IN ('1', '10', '11', '12') AND success = TRUE
-                """, String.class)).containsExactlyInAnyOrder("1", "10", "11", "12");
+                WHERE version IN ('1', '10', '11', '12', '13', '14', '15') AND success = TRUE
+                """, String.class)).containsExactlyInAnyOrder("1", "10", "11", "12", "13", "14", "15");
 
         // /swagger-ui.html redirects to this actual HTML resource.
         ResponseEntity<String> alias = http.getForEntity("/swagger-ui.html", String.class);
@@ -137,9 +138,11 @@ class PhaseOneIT {
         assertThat(openApi.path("openapi").asText()).startsWith("3.");
         JsonNode paths = openApi.path("paths");
         for (String path : List.of("/api/auth/register", "/api/auth/login", "/api/auth/logout",
-                "/api/auth/linyan/push", "/api/auth/linyan/login",
+                "/api/auth/linyan/push", "/api/auth/linyan/login", "/api/admin/users", "/api/admin/ads", "/api/admin/items",
                 "/api/player/create", "/api/player/me", "/api/game-data/bundle", "/api/tower/status",
-                "/api/tower/challenge", "/api/tower/logs", "/api/duel/challenge", "/api/duel/logs", "/api/sect/sermon")) {
+                "/api/tower/challenge", "/api/tower/logs", "/api/duel/challenge", "/api/duel/logs", "/api/sect/sermon",
+                "/api/solo-dungeons", "/api/solo-dungeons/{code}/challenge", "/api/solo-dungeons/{code}/sweep",
+                "/api/solo-dungeons/{code}/unlock-extra", "/api/solo-dungeons/logs")) {
             assertThat(paths.has(path)).as("OpenAPI documents %s", path).isTrue();
         }
 
@@ -153,7 +156,8 @@ class PhaseOneIT {
             assertThat(bundle.path(name).isArray()).as("bundle.%s is an array", name).isTrue();
             assertThat(bundle.path(name).size()).isPositive();
         }
-        assertThat(bundle.path("realms").size()).isGreaterThanOrEqualTo(7);
+        assertThat(bundle.path("realms").size()).isEqualTo(24);
+        assertThat(bundle.path("soloDungeons").size()).isEqualTo(3);
         assertThat(bundle.path("events").size()).isGreaterThanOrEqualTo(12);
     }
 
@@ -421,6 +425,137 @@ class PhaseOneIT {
     }
 
     @Test
+    void adminRequiresFreshStandaloneLoginAndIsIsolatedFromPlayersAndGm() {
+        Account account = account("admin");
+        assertThat(register(account).path("role").asText()).isEqualTo("PLAYER");
+        Session player = login(account, false);
+        expectJson(get("/api/admin/users", null), HttpStatus.UNAUTHORIZED);
+        for (String role : List.of("PLAYER", "GM")) {
+            jdbc.update("UPDATE users SET role=? WHERE id=?", role, player.userId());
+            Session ordinary = login(account, false);
+            expectJson(get("/api/admin/users", ordinary), HttpStatus.FORBIDDEN);
+            expectJson(get("/api/admin/items", ordinary), HttpStatus.FORBIDDEN);
+            expectJson(post("/api/admin/ads", Map.of("content", "不应送达"), ordinary), HttpStatus.FORBIDDEN);
+            jdbc.update("UPDATE users SET role='ADMIN' WHERE id=?", player.userId());
+            expectJson(get("/api/admin/users", ordinary), HttpStatus.FORBIDDEN);
+        }
+        Session admin = login(account, false);
+        success(get("/api/admin/users", admin));
+        expectJson(get("/api/player/me", admin), HttpStatus.FORBIDDEN);
+        expectJson(post("/api/player/create", createRequest(daoName()), admin), HttpStatus.FORBIDDEN);
+        for (String op : List.of("grant", "player-sect", "reload", "reload-data")) {
+            expectJson(post("/api/gm/" + op, Map.of("playerId", 1), admin), HttpStatus.FORBIDDEN);
+        }
+        for (String path : List.of("/api/admin/items", "/api/admin/users")) {
+            expectJson(post(path, Map.of(), admin), HttpStatus.METHOD_NOT_ALLOWED);
+        }
+        jdbc.update("UPDATE users SET status=0 WHERE id=?", admin.userId());
+        expectJson(get("/api/admin/items", admin), HttpStatus.FORBIDDEN);
+        expectJson(post("/api/admin/ads", Map.of("content", "已停用"), admin), HttpStatus.FORBIDDEN);
+        jdbc.update("UPDATE users SET status=1, role='GM' WHERE id=?", admin.userId());
+        expectJson(get("/api/admin/users", admin), HttpStatus.FORBIDDEN);
+        expectJson(post("/api/gm/reload", Map.of(), admin), HttpStatus.FORBIDDEN);
+        success(post("/api/auth/logout", Map.of(), admin));
+        assertThat(count("players")).isZero();
+        assertThat(count("chat_messages")).isZero();
+    }
+
+    private Session adminSession() {
+        Account account = account("operator");
+        long uid = register(account).path("userId").asLong();
+        jdbc.update("UPDATE users SET role='ADMIN' WHERE id=?", uid);
+        return login(account, false);
+    }
+
+    @Test
+    void adminDirectoryIncludesAccountsWithoutPlayersAndOnlyProjectsPublicFields() {
+        Session admin = adminSession();
+        Account account = account("reader");
+        register(account);
+        Session player = login(account, false);
+        String name = daoName();
+        create(player, name);
+        jdbc.update("UPDATE users SET status=0 WHERE id=?", player.userId());
+        jdbc.update("""
+                INSERT INTO users (username, password_hash, linyan_game_id, linyan_open_id)
+                VALUES ('opaque', '!', 'star-wangcheng', 'private-identity')
+                """);
+        var first = get("/api/admin/users?size=2", admin);
+        assertThat(first.getHeaders().getCacheControl()).contains("no-store");
+        JsonNode page = success(first);
+        assertThat(page.path("total").asInt()).isEqualTo(3);
+        assertThat(page.path("users").size()).isEqualTo(2);
+        assertThat(page.path("users").get(0).path("account").asText()).isEqualTo("平台用户");
+        JsonNode user = page.path("users").get(1);
+        assertThat(user.properties()).extracting(Map.Entry::getKey)
+                .containsExactlyInAnyOrder("uid", "account", "role", "enabled", "createdAt", "daoName", "realm");
+        assertThat(user.path("account").asText()).isEqualTo(account.username());
+        assertThat(user.path("enabled").asBoolean()).isFalse();
+        assertThat(user.path("realm").asText()).isNotBlank();
+        JsonNode second = success(get("/api/admin/users?page=2&size=2", admin)).path("users");
+        assertThat(second.size()).isOne();
+        assertThat(second.get(0).path("role").asText()).isEqualTo("ADMIN");
+        assertThat(second.get(0).path("daoName").isNull()).isTrue();
+        for (String q : List.of(name, "reader", Long.toString(player.userId()))) {
+            JsonNode filtered = success(get("/api/admin/users?q=" + q, admin));
+            assertThat(filtered.path("users").get(0)).isEqualTo(user);
+        }
+        assertThat(success(get("/api/admin/users?q=opaque", admin)).path("total").asInt()).isZero();
+        for (String invalid : List.of("size=101", "page=0", "size=-1", "q=" + "a".repeat(65))) {
+            expectJson(get("/api/admin/users?" + invalid, admin), HttpStatus.BAD_REQUEST);
+        }
+        JsonNode items = success(get("/api/admin/items", admin));
+        assertThat(items).hasSize(127).isEqualTo(success(get("/api/game-data/bundle", null)).path("items"));
+    }
+
+    @Test
+    void adminAdIsModeratedStoredAndReadableAsPlainTextInSystemHistory() {
+        Session admin = adminSession();
+        Account account = account("viewer");
+        register(account);
+        Session player = login(account, false);
+        create(player, daoName());
+        long before = count("chat_messages");
+        for (String invalid : List.of("　", "a".repeat(201), "a\nb", "扫码", "https://example.com")) {
+            expectJson(post("/api/admin/ads", Map.of("content", invalid), admin), HttpStatus.BAD_REQUEST);
+        }
+        assertThat(count("chat_messages")).isEqualTo(before);
+        String text = "  <b>山海集市开启</b>  ";
+        JsonNode ad = success(post("/api/admin/ads", Map.of("content", text), admin));
+        assertThat(ad.path("content").asText()).isEqualTo("【广告】" + text.strip());
+        assertThat(ad.path("channel").asText()).isEqualTo("SYSTEM");
+        assertThat(ad.path("senderId").isNull()).isTrue();
+        JsonNode history = success(get("/api/chat/history?channel=SYSTEM&limit=1", player));
+        assertThat(history.get(0).path("id")).isEqualTo(ad.path("id"));
+        assertThat(history.get(0).path("content")).isEqualTo(ad.path("content"));
+        success(post("/api/admin/ads", Map.of("content", "🌿".repeat(200)), admin));
+    }
+
+    @Test
+    void upgradingIncenseCreditsElapsedTimeAtTheOldRate() {
+        var account = account("incense");
+        register(account);
+        var session = login(account, false);
+        long id = create(session, daoName()).path("id").asLong();
+        long high = jdbc.queryForObject("""
+                INSERT INTO player_items(player_id,item_code,category,quantity)
+                VALUES (?,'elixir_saint_incense','ELIXIR',1) RETURNING id
+                """, Long.class, id);
+        jdbc.update("""
+                UPDATE players SET realm_order=14, realm_code='HUASHEN_2', exp=0,
+                    idle_settled_at=now()-interval '1 hour', exp_buff_started_at=now()-interval '1 hour',
+                    exp_buff_until=now()+interval '1 hour', exp_buff_ratio=0.50 WHERE id=?
+                """, id);
+        var result = success(post("/api/item/use", Map.of("itemId", high), session));
+        assertThat(result.path("expBuffRatio").decimalValue()).isEqualByComparingTo("0.8");
+        // One hour at the starter rate (0.126/s), still at 50% before the upgrade.
+        assertThat(jdbc.queryForObject("SELECT exp FROM players WHERE id=?", Long.class, id)).isBetween(680L, 682L);
+        assertThat(jdbc.queryForObject("""
+                SELECT extract(epoch from (exp_buff_until-exp_buff_started_at))::int FROM players WHERE id=?
+                """, Integer.class, id)).isBetween(14390, 14400);
+    }
+
+    @Test
     void phaseTwoRealHttpFlowUsesItemsBreaksThroughUnlocksAndChangesCultivation() {
         Account account = account("phase2"); register(account);
         Session session = login(account,false);
@@ -428,7 +563,7 @@ class PhaseOneIT {
         expectJson(post("/api/gm/grant",Map.of("playerId",playerId,"exp",1000),session),HttpStatus.FORBIDDEN);
         // Only the disposable guarded test database is modified to create a GM fixture.
         jdbc.update("UPDATE users SET role='GM' WHERE id=?",session.userId());
-        success(post("/api/gm/grant",Map.of("playerId",playerId,"exp",1000,"itemCode","elixir_breakthrough","quantity",3),session));
+        success(post("/api/gm/grant",Map.of("playerId",playerId,"exp",1000,"spiritStones",10,"itemCode","elixir_breakthrough","quantity",3),session));
         for (String code : List.of("equip_jade_sword","equip_bronze_mirror","book_thunder_skill","book_azure_cultivation"))
             success(post("/api/gm/grant",Map.of("playerId",playerId,"itemCode",code,"quantity",1),session));
         player=success(get("/api/player/me",session));
@@ -449,7 +584,8 @@ class PhaseOneIT {
         assertThat(first.path("player").path("realmOrder").asInt()).isEqualTo(2);
         JsonNode second=success(post("/api/player/breakthrough",Map.of("pillCount",1),session));
         assertThat(second.path("success").asBoolean()).isTrue();
-        assertThat(second.path("player").path("exp").asLong()).isEqualTo(580);
+        assertThat(second.path("player").path("exp").asLong()).isEqualTo(560);
+        assertThat(second.path("player").path("spiritStones").asLong()).isZero();
         assertThat(second.path("unlockedRegions").get(0).path("code").asText()).isEqualTo("mist_bamboo");
         JsonNode regionState=success(get("/api/explore/regions",session));
         for(JsonNode region:regionState.path("regions"))
@@ -657,6 +793,35 @@ class PhaseOneIT {
         success(post("/api/team/kick", Map.of("targetPlayerId", guest.id()), ally.session()));
         success(post("/api/team/leave", Map.of(), ally.session()));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM secret_team_members", Integer.class)).isZero();
+    }
+
+    @Test
+    void raidSlotsRespectExplicitSceneRestrictionsAndLegacyPills() {
+        var leader = raider();
+        var ally = raider();
+        jdbc.update("UPDATE players SET realm_order=12,realm_code='YUANYING_3',hp=50,mp=5 WHERE id=?", leader.id());
+        jdbc.update("INSERT INTO player_items(player_id,item_code,category,quantity) VALUES (?,'token_secret_key','TOKEN',1)", leader.id());
+        for (String code : List.of("elixir_dual_supreme", "elixir_revive_supreme", "elixir_battle_atk_mid",
+                "elixir_battle_def_mid", "elixir_battle_spd_high")) {
+            jdbc.update("INSERT INTO player_items(player_id,item_code,category,quantity) VALUES (?,?,'ELIXIR',1)", leader.id(), code);
+        }
+        join(ally, team(leader));
+        ready(ally);
+        var snapshot = success(post("/api/team/start", Map.of(), leader.session()));
+        var slots = new ArrayList<String>();
+        for (var member : snapshot.path("members")) {
+            if (member.path("playerId").asLong() == leader.id()) {
+                for (var slot : member.path("items")) slots.add(slot.at("/config/code").asText());
+            }
+        }
+        assertThat(slots).contains("elixir_hp_small", "elixir_mp_small", "elixir_dual_supreme", "elixir_revive_supreme")
+                .doesNotContain("elixir_battle_atk_mid", "elixir_battle_def_mid", "elixir_battle_spd_high");
+        var cmd = mapper.createObjectNode().put("raidId", snapshot.path("raidId").asText()).put("expectedRound", 1);
+        raids.action(leader.id(), cmd.deepCopy().put("actionType", "ITEM").put("itemCode", "elixir_dual_supreme"));
+        raids.action(ally.id(), cmd.deepCopy().put("actionType", "ATTACK"));
+        assertThat(raids.current(leader.id())).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM player_items WHERE player_id=? AND item_code='elixir_dual_supreme'",
+                Integer.class, leader.id())).isZero();
     }
 
     @Test

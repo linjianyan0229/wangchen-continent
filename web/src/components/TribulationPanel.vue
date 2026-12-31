@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { assetUrl, videoAsset } from '../utils/assets'
 import { api } from '../api'
 import { useExploreStore, useGameDataStore, usePlayerStore } from '../stores/game'
 import { usePlayerAction } from '../composables/usePlayerAction'
@@ -128,7 +129,7 @@ onBeforeUnmount(() => { disposed = true; stopFilm(); clearInterval(restoreTimer)
     <section class="tribulation-panel">
       <template v-if="active">
         <div class="tribulation-heading">
-          <img src="/assets/icons/icon_tribulation_cloud.png" width="58" height="58" alt="" />
+          <img :src="assetUrl('icons/天劫雷云.png')" width="58" height="58" alt="" />
           <div><h3>已渡 {{ active.wave }} / {{ active.totalWaves }} 道天雷</h3><p>护盾 {{ active.shield }} · 避雷丹减伤 {{ Math.round(active.wardResistance * 100) }}%</p></div>
         </div>
         <div class="tribulation-vitals"><span>气血 {{ store.player?.hp }} / {{ store.player?.maxHp }}</span><span>灵力 {{ store.player?.mp }} / {{ store.player?.maxMp }}</span></div>
@@ -148,7 +149,7 @@ onBeforeUnmount(() => { disposed = true; stopFilm(); clearInterval(restoreTimer)
           <PixelButton :disabled="locked || confirmedAbort || !healId || active.healUsed >= 3" @click="act('HEAL')">服丹（{{ active.healUsed }}/3）</PixelButton>
         </div>
         <p class="detail-muted">服丹不推进波次。引雷符 {{ talismans }} 张 · 替劫灵偶 {{ dolls }} 个</p>
-        <PixelButton v-if="!confirmedAbort" :disabled="locked" @click="confirmedAbort = true"><img src="/assets/icons/icon_escape_ward.png" width="24" height="24" alt="" /> 散功避劫 · 必定保命</PixelButton>
+        <PixelButton v-if="!confirmedAbort" :disabled="locked" @click="confirmedAbort = true"><img :src="assetUrl('icons/散功避劫符印.png')" width="24" height="24" alt="" /> 散功避劫 · 必定保命</PixelButton>
         <div v-else class="tribulation-warning">
           <p>散功后保留 20% 气血，按当前境界失败比例损失修为。</p>
           <div class="dialog-actions"><PixelButton :disabled="locked" @click="act('ABORT')">确认散功</PixelButton><PixelButton :disabled="busy" @click="confirmedAbort = false">继续应劫</PixelButton></div>
@@ -162,8 +163,8 @@ onBeforeUnmount(() => { disposed = true; stopFilm(); clearInterval(restoreTimer)
   </PixelModal>
   <Teleport to="body">
     <video v-if="film && sceneVideoEnabled" :key="`${film}-${playId}`" class="tribulation-film" autoplay muted playsinline aria-hidden="true" @error="stopFilm">
-      <source :src="`/assets/video/fx-${film}.webm`" type="video/webm" />
-      <source :src="`/assets/video/fx-${film}.mp4`" type="video/mp4" />
+      <source :src="videoAsset('fx-' + film, 'webm')" type="video/webm" />
+      <source :src="videoAsset('fx-' + film, 'mp4')" type="video/mp4" />
     </video>
   </Teleport>
 </template>

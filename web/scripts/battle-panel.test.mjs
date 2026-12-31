@@ -31,6 +31,10 @@ const dependencyCode = Object.fromEntries(await Promise.all(
     return [name, transpile(await readFile(url, 'utf8'), fileURLToPath(url))]
   }),
 ))
+const assetModule = {
+  assetUrl: path => '/assets/' + path.replace(/^\/?assets\//, ''),
+  vfxAsset: name => '/assets/vfx/' + name + '.png',
+}
 
 function execute(code, filename, globals, imports = {}) {
   const exports = {}
@@ -165,8 +169,13 @@ function harness(t, initial = snapshot()) {
       static now() { return clock.now }
     },
   }
-  const choreography = execute(dependencyCode.battleChoreography, 'battleChoreography.ts', globals)
-  const battleSnapshot = execute(dependencyCode.battleSnapshot, 'battleSnapshot.ts', globals)
+  const choreography = execute(dependencyCode.battleChoreography, 'battleChoreography.ts', globals, {
+    '../../utils/assets': assetModule,
+    '../../utils/vfxPreload': { preloadVfx() {} },
+  })
+  const battleSnapshot = execute(dependencyCode.battleSnapshot, 'battleSnapshot.ts', globals, {
+    '../../utils/assets': assetModule,
+  })
   const isFinished = vue.computed(() => !!input.snapshot.value && input.snapshot.value.status !== 'ACTIVE')
   const canAct = vue.computed(() => input.connection.value === 'connected' && !isFinished.value
     && !input.isRecovering.value && !input.isAwaitingTurn.value)
@@ -174,6 +183,7 @@ function harness(t, initial = snapshot()) {
   const noop = () => true
   const component = execute(panelCode, fileURLToPath(panelUrl), globals, {
     vue,
+    '../../utils/assets': assetModule,
     '../../composables/useBattle': { useBattle(value) {
       assert.equal(options, undefined, 'useBattle is invoked once per mount')
       options = value
@@ -185,6 +195,7 @@ function harness(t, initial = snapshot()) {
       }
     } },
     '../../composables/usePreferences': { usePreferences: () => preferences },
+    '../../composables/useSceneBackground': { useSceneBackground: source => vue.computed(source) },
     '../../stores/game': { useAuthStore: () => ({ role: 'PLAYER' }) },
     '../../services/playerDeath': execute(deathCode, 'playerDeath.ts', globals, {
       vue, '../components/battle/battleSnapshot': battleSnapshot, './authSession': { clearSession: noop },
@@ -214,6 +225,18 @@ function harness(t, initial = snapshot()) {
     calls(name) { return audio.calls.filter(call => call.name === name).length },
   }
 }
+
+test('dual recovery occupies the healing slot and remains available with just one missing vital', t => {
+  const items = [{ itemId: 8, itemCode: 'elixir_dual_medium', useEffect: { type: 'DUAL_RECOVERY' }, quantity: 2 }]
+  const h = harness(t, snapshot({ player: { mp: 50 }, items }))
+  const reason = () => h.state.itemReason(h.state.pills[0])
+  assert.equal(h.state.pills[0].itemId, 8)
+  assert.equal(reason(), '气血与灵力已满')
+  h.publish(snapshot({ revision: 2, player: { mp: 10 }, items }))
+  assert.equal(reason(), '')
+  h.publish(snapshot({ revision: 3, player: { hp: 10, mp: 50 }, items }))
+  assert.equal(reason(), '')
+})
 
 test('Q/W select the chosen recovery tier, combine split stacks and preserve the E slot', t => {
   const pill = (itemId, itemCode, type, quantity) => ({ itemId, itemCode, useEffect: { type }, quantity })

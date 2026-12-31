@@ -176,7 +176,7 @@ public class TowerService {
         int tier = (floor - 1) / 20;
         ObjectNode monster;
         if (ten && tier < BEASTS.length) {
-            monster = mapper.createObjectNode().put("name", NAMES[tier]).put("portrait", "actors/sect_boss_" + BEASTS[tier] + ".png");
+            monster = mapper.createObjectNode().put("name", NAMES[tier]).put("portrait", "actors/" + NAMES[tier] + ".png");
         } else if (five) {
             var boss = data.require("bosses", "boss_" + BOSSES[tier]);
             monster = mapper.createObjectNode().put("name", boss.path("name").asText()).put("portrait", boss.path("portrait").asText());

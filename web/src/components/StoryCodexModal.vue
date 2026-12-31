@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../utils/assets'
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
@@ -53,7 +54,7 @@ async function travel(regionCode: string) {
       <template v-if="!story">
         <div class="portraits">
           <button v-for="npc in journal.characters" :key="npc.code" :class="{ mystery: !npc.count }" :aria-pressed="selected === npc.code" @click="inspect(npc.code)">
-            <img :src="'/assets/' + npc.portrait" alt="" width="100" height="100" />
+            <img :src="assetUrl(npc.portrait)" alt="" width="100" height="100" />
             <strong>{{ npc.count ? npc.name : '？？？' }}</strong>
             <span v-if="npc.count">{{ npc.title }} <b>结缘 {{ npc.count }} 次</b></span>
             <span v-else>{{ npc.clue }}</span>
@@ -71,7 +72,7 @@ async function travel(regionCode: string) {
       </template>
       <template v-else>
         <article v-for="line in lines" :key="line.code">
-          <header><img v-if="line.npc" :src="'/assets/' + line.npc.portrait" alt="" width="46" height="46" />
+          <header><img v-if="line.npc" :src="assetUrl(line.npc.portrait)" alt="" width="46" height="46" />
             <strong>《{{ line.name }}》· {{ line.npc?.name }}</strong><span>已完成 {{ line.complete }} / {{ line.chapters.length }} 章</span>
           </header>
           <ol>

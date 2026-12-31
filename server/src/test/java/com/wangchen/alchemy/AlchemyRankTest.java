@@ -24,7 +24,7 @@ class AlchemyRankTest {
         registry.initialize();
         var view = registry.readView();
         var catalog = new AlchemyCatalog(json, registry);
-        assertThat(catalog.recipes()).hasSize(30);
+        assertThat(catalog.recipes()).hasSize(42);
         var earliest = new HashMap<String, Integer>();
         var gathered = new HashMap<String, Set<String>>();
         for (var event : view.collection("events")) {
@@ -52,11 +52,16 @@ class AlchemyRankTest {
                 .containsEntry("mat_phoenix_feather", Set.of("void_star_sea", "nine_heavens_ruin"))
                 .containsEntry("mat_immortal_jade", Set.of("nine_heavens_ruin"));
         for (String suffix : List.of("hp_large", "mp_large", "hp_supreme", "mp_supreme", "battle_shield",
-                "thunder_ward_plus", "battle_fury", "perm_yuanying")) {
+                "thunder_ward_plus", "battle_fury", "perm_yuanying", "dual_small", "battle_atk_mid",
+                "dual_medium", "battle_def_mid", "battle_spd_high", "perm_huashen", "dual_supreme",
+                "revive_supreme", "thunder_ward_master", "breakthrough_supreme", "saint_incense", "saint_all_stat")) {
             var r = catalog.recipe("recipe_" + suffix);
             assertThat(r.outputItemCode()).isEqualTo("elixir_" + suffix);
             assertThat(r.requiredAlchemyRank()).as(r.code()).isEqualTo(switch (suffix) {
-                case "hp_supreme", "mp_supreme" -> SENIOR_ALCHEMIST;
+                case "dual_small", "battle_atk_mid" -> JUNIOR_ALCHEMIST;
+                case "hp_supreme", "mp_supreme", "battle_spd_high", "perm_huashen" -> SENIOR_ALCHEMIST;
+                case "dual_supreme", "revive_supreme", "thunder_ward_master" -> MASTER_ALCHEMIST;
+                case "breakthrough_supreme", "saint_incense", "saint_all_stat" -> GRANDMASTER_ALCHEMIST;
                 default -> INTERMEDIATE_ALCHEMIST;
             });
             assertThat(r.materials()).hasSize(3).extracting(AlchemyCatalog.AlchemyMaterial::itemCode)
@@ -72,13 +77,23 @@ class AlchemyRankTest {
         var registry = new GameDataRegistry(json, new DefaultResourceLoader());
         registry.initialize();
         var recipes = new AlchemyCatalog(json, registry).recipes();
-        assertThat(recipes).hasSize(30).allSatisfy(r ->
+        assertThat(recipes).hasSize(42).allSatisfy(r ->
                 assertThat(r.requiredRealmOrder()).as(r.code()).isGreaterThanOrEqualTo(r.requiredAlchemyRank().realm));
-        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == JUNIOR_ALCHEMIST).hasSize(15);
-        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == INTERMEDIATE_ALCHEMIST).hasSize(10)
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == JUNIOR_ALCHEMIST).hasSize(17);
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == MASTER_ALCHEMIST).hasSize(3);
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == GRANDMASTER_ALCHEMIST).hasSize(3);
+        var elixirs = new HashSet<String>();
+        for (var item : registry.readView().collection("items")) {
+            if (item.path("category").asText().equals("ELIXIR")) elixirs.add(item.path("code").asText());
+        }
+        // These two v1.0 breakthrough pills come from raid and solo dungeon rewards.
+        assertThat(elixirs).contains("elixir_dujie_ascend", "elixir_feisheng_supreme");
+        elixirs.removeAll(java.util.Set.of("elixir_dujie_ascend", "elixir_feisheng_supreme"));
+        assertThat(recipes).extracting(AlchemyCatalog.Recipe::outputItemCode).containsExactlyInAnyOrderElementsOf(elixirs);
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == INTERMEDIATE_ALCHEMIST).hasSize(12)
                 .extracting(AlchemyCatalog.Recipe::code)
                 .contains("recipe_yuanying", "recipe_perm_spd", "recipe_revive_dew");
-        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == SENIOR_ALCHEMIST).hasSize(5)
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == SENIOR_ALCHEMIST).hasSize(7)
                 .extracting(AlchemyCatalog.Recipe::code)
                 .contains("recipe_huashen", "recipe_dujie");
     }
@@ -93,8 +108,13 @@ class AlchemyRankTest {
         assertThatThrownBy(() -> INTERMEDIATE_ALCHEMIST.exam(null, 9))
                 .isInstanceOf(BusinessException.class);
         assertThat(INTERMEDIATE_ALCHEMIST.exam(null, 10)).isEqualTo(SENIOR_ALCHEMIST);
-        assertThatThrownBy(() -> SENIOR_ALCHEMIST.exam(null, 13))
-                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> SENIOR_ALCHEMIST.exam(null, 11)).hasMessageContaining("境界不足");
+        assertThatThrownBy(() -> SENIOR_ALCHEMIST.exam(GRANDMASTER_ALCHEMIST.name(), 14)).hasMessageContaining("依次");
+        assertThat(SENIOR_ALCHEMIST.exam(null, 12)).isEqualTo(MASTER_ALCHEMIST);
+        assertThatThrownBy(() -> MASTER_ALCHEMIST.exam(null, 13)).hasMessageContaining("境界不足");
+        assertThat(MASTER_ALCHEMIST.exam(null, 14)).isEqualTo(GRANDMASTER_ALCHEMIST);
+        assertThat(GRANDMASTER_ALCHEMIST.next()).isNull();
+        assertThatThrownBy(() -> GRANDMASTER_ALCHEMIST.exam(null, 15)).hasMessage("已是丹圣");
     }
 
     @Test
@@ -107,9 +127,9 @@ class AlchemyRankTest {
                 json.readValue(
                         getClass().getResourceAsStream("/game-data/alchemy_exam.json"),
                         AlchemyCatalog.Bank.class);
-        for (var rank : new AlchemyRank[] {INTERMEDIATE_ALCHEMIST, SENIOR_ALCHEMIST}) {
+        for (var rank : List.of(INTERMEDIATE_ALCHEMIST, SENIOR_ALCHEMIST, MASTER_ALCHEMIST, GRANDMASTER_ALCHEMIST)) {
             var paper = catalog.draw(rank);
-            assertThat(paper).hasSize(10);
+            assertThat(paper).hasSize(10).extracting(AlchemyCatalog.Question::question).doesNotHaveDuplicates();
             for (var section : bank.sections(rank)) {
                 assertThat(section).hasSize(15);
                 var solutions = new HashMap<String, String>();
@@ -135,5 +155,18 @@ class AlchemyRankTest {
         assertThat(preview.effectiveCritPercent()).isEqualTo(16);
         assertThat(SENIOR_ALCHEMIST.chance(90, 5)).isEqualTo(98);
         assertThat(SENIOR_ALCHEMIST.fee(1)).isOne();
+        assertThat(GRANDMASTER_ALCHEMIST.critical(90)).isEqualTo(100);
+        assertThat(GRANDMASTER_ALCHEMIST.chance(80, 5)).isEqualTo(98);
+        assertPreview(catalog, "recipe_dual_supreme", MASTER_ALCHEMIST, 326, 92, 22);
+        assertPreview(catalog, "recipe_breakthrough_supreme", GRANDMASTER_ALCHEMIST, 1080, 80, 22);
+        assertPreview(catalog, "recipe_saint_all_stat", GRANDMASTER_ALCHEMIST, 840, 84, 22);
+    }
+
+    private void assertPreview(AlchemyCatalog catalog, String code, AlchemyRank rank, int cost, int success, int crit) {
+        var preview = AlchemyService.preview(catalog.recipe(code), 5, rank);
+        assertThat(preview.unlocked()).isTrue();
+        assertThat(preview.spiritStones()).isEqualTo(cost);
+        assertThat(preview.effectiveSuccessPercent()).isEqualTo(success);
+        assertThat(preview.effectiveCritPercent()).isEqualTo(crit);
     }
 }

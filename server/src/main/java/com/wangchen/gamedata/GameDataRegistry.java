@@ -23,7 +23,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameDataRegistry {
     private static final Logger log = LoggerFactory.getLogger(GameDataRegistry.class);
-    private static final List<String> COLLECTIONS = List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "story_lines", "bosses", "sets");
+    private static final List<String> COLLECTIONS = List.of("realms", "regions", "skills", "items", "monsters",
+            "events", "npcs", "story_lines", "bosses", "sets", "solo_dungeons");
     private final ObjectMapper mapper;
     private final ResourceLoader resources;
     private volatile Snapshot snapshot;
@@ -107,7 +108,12 @@ public class GameDataRegistry {
             Map<String, Object> bundle = new LinkedHashMap<>();
             bundle.put("versionHash", snapshot.version());
             for (String collection : COLLECTIONS) {
-                bundle.put("story_lines".equals(collection) ? "storyLines" : collection, snapshot.tables().get(collection).deepCopy());
+                String key = switch (collection) {
+                    case "story_lines" -> "storyLines";
+                    case "solo_dungeons" -> "soloDungeons";
+                    default -> collection;
+                };
+                bundle.put(key, snapshot.tables().get(collection).deepCopy());
             }
             return bundle;
         }
@@ -274,10 +280,13 @@ public class GameDataRegistry {
                 check("ELIXIR".equals(item.path("category").asText())
                         && !item.path("usableInBattle").asBoolean() && !item.path("usableInRaid").asBoolean(),
                         "历练增益须为非战斗丹药");
-                ratio(effect, "ratio");
+                nonnegative(effect, "ratio");
+                double boost = effect.path("ratio").asDouble();
+                check(boost > 0 && boost <= 2, "悟道香加成须大于 0 且不超过 2");
                 positiveInt(effect, "durationHours");
                 positiveInt(effect, "maxHours");
-                check(effect.path("durationHours").asInt() == 2 && effect.path("maxHours").asInt() == 12,
+                int duration = effect.path("durationHours").asInt(), cap = effect.path("maxHours").asInt();
+                check(duration <= 12 && cap >= duration && cap <= 48,
                         "悟道灵香时长配置无效");
             }
             if ("PERMANENT_STAT".equals(effect.path("type").asText())) {
@@ -298,7 +307,7 @@ public class GameDataRegistry {
             if ("THUNDER_WARD".equals(effect.path("type").asText())) ratio(effect, "value");
             if (item.path("usableInRaid").asBoolean()) {
                 check("ELIXIR".equals(item.path("category").asText()), "秘境丹药必须为丹药分类");
-                allowed(effect, "type", Set.of("RAID_REVIVE", "RAID_IMMORTAL_TEA", "HEAL", "RESTORE_MP", "SHIELD_BUFF", "BERSERK_BUFF"));
+                allowed(effect, "type", Set.of("RAID_REVIVE", "RAID_IMMORTAL_TEA", "HEAL", "RESTORE_MP", "DUAL_RECOVERY", "SHIELD_BUFF", "BERSERK_BUFF"));
                 positiveInt(item, "combatUseLimit"); nonnegativeInt(item, "combatCooldown");
                 if ("RAID_REVIVE".equals(effect.path("type").asText())) {
                     check(!item.path("usableInBattle").asBoolean(), "还魂露限秘境使用");
@@ -311,7 +320,16 @@ public class GameDataRegistry {
             if (item.path("usableInBattle").booleanValue()) {
                 positiveInt(item, "combatUseLimit");
                 nonnegativeInt(item, "combatCooldown");
-                battleEffect(effect, Set.of("HEAL", "RESTORE_MP", "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF", "RAID_IMMORTAL_TEA", "SHIELD_BUFF"));
+                battleEffect(effect, Set.of("HEAL", "RESTORE_MP", "DUAL_RECOVERY", "ATTACK_BUFF", "DEFENSE_BUFF", "SPD_BUFF", "BERSERK_BUFF", "RAID_IMMORTAL_TEA", "SHIELD_BUFF"));
+            }
+            if ("DUAL_RECOVERY".equals(effect.path("type").asText())) {
+                nonnegativeInt(effect, "flatHp");
+                nonnegativeInt(effect, "flatMp");
+                ratio(effect, "maxHpRatio");
+                ratio(effect, "maxMpRatio");
+                check(effect.path("flatHp").asInt() > 0 || effect.path("flatMp").asInt() > 0
+                        || effect.path("maxHpRatio").asDouble() > 0 || effect.path("maxMpRatio").asDouble() > 0,
+                        "双回丹的恢复量不能全为零");
             }
             if (effect.isObject() && Set.of("HEAL", "RESTORE_MP").contains(effect.path("type").asText())) {
                 nonnegativeInt(effect, "flatAmount");
@@ -378,6 +396,7 @@ public class GameDataRegistry {
         }
         for (JsonNode region : tables.get("regions")) if ("SECRET_REALM".equals(region.path("type").asText()))
             check(guarded.contains(region.path("code").asText()), "秘境缺少首领");
+        for (JsonNode dungeon : tables.get("solo_dungeons")) validateSoloDungeon(dungeon, orders, indexes);
         for (JsonNode event : tables.get("events")) {
             reference(indexes, "regions", text(event, "regionCode"));
             allowed(event, "type", Set.of("GATHER", "LORE", "CHOICE", "COMBAT"));
@@ -416,7 +435,9 @@ public class GameDataRegistry {
         }
         for (JsonNode npc : tables.get("npcs")) {
             for (String field : List.of("title", "clue", "bio")) text(npc, field);
-            check(text(npc, "portrait").equals("npcs/" + text(npc, "code") + ".png"), "人物立绘路径无效");
+            String portrait = text(npc, "portrait");
+            check(portrait.startsWith("npcs/") && portrait.matches("npcs/[\\p{L}\\p{N}_-]+\\.png"),
+                    "人物立绘路径无效");
             JsonNode regions = npc.path("regionCodes");
             check(regions.isArray() && !regions.isEmpty(), "人物须有常驻地区");
             for (JsonNode region : regions) reference(indexes, "regions", region.asText());
@@ -504,6 +525,47 @@ public class GameDataRegistry {
         JsonNode range = row.path(field);
         check(range.isArray() && range.size() == 2, field + " 必须为有序二元区间");
         return range;
+    }
+
+    private static void validateSoloDungeon(JsonNode dungeon, Set<Integer> orders,
+                                            Map<String, Map<String, JsonNode>> indexes) {
+        check(text(dungeon, "code").length() <= 48, "单人副本 code 过长");
+        text(dungeon, "description");
+        positiveInt(dungeon, "requiredRealmOrder");
+        check(orders.contains(dungeon.path("requiredRealmOrder").asInt()), "单人副本所需境界不存在");
+        for (String field : List.of("staminaCost", "dailyFreeAttempts", "maxRoundsPerWave")) positiveInt(dungeon, field);
+        nonnegativeInt(dungeon, "dailyExtraLimit");
+        String pass = text(dungeon, "extraPassItemCode");
+        reference(indexes, "items", pass);
+        check("TOKEN".equals(indexes.get("items").get(pass).path("category").asText()), "单人副本加次物品须为令牌");
+        text(dungeon, "background");
+        JsonNode boss = dungeon.path("boss");
+        for (String field : List.of("name", "title", "portrait")) text(boss, field);
+        for (String stat : List.of("maxHp", "atk", "def", "spd")) positiveInt(boss.path("baseStats"), stat);
+        JsonNode waves = dungeon.path("waves");
+        check(waves.isArray() && !waves.isEmpty(), "单人副本至少需要一波敌人");
+        for (JsonNode wave : waves) {
+            text(wave, "name");
+            nonnegative(wave, "scale");
+            check(wave.path("scale").asDouble() > 0, "单人副本波次倍率须大于 0");
+        }
+        JsonNode rewards = dungeon.path("rewards");
+        nonnegativeLongRange(rewards, "expRange");
+        nonnegativeLongRange(rewards, "spiritStonesRange");
+        check(rewards.path("drops").isArray(), "单人副本掉落须为数组");
+        for (JsonNode drop : rewards.path("drops")) {
+            reference(indexes, "items", text(drop, "itemCode"));
+            ratio(drop, "chance");
+            positiveIntRange(drop, "quantityRange");
+            if (drop.has("broadcast")) check(drop.path("broadcast").isBoolean(), "掉落 broadcast 必须为布尔值");
+        }
+        JsonNode firstClear = dungeon.path("firstClearMail");
+        nonnegativeLong(firstClear, "spiritStones");
+        check(firstClear.path("items").isArray(), "单人副本首通附件须为数组");
+        for (JsonNode item : firstClear.path("items")) {
+            reference(indexes, "items", text(item, "itemCode"));
+            positiveInt(item, "quantity");
+        }
     }
 
     private static void nonnegativeLongRange(JsonNode row, String field) {

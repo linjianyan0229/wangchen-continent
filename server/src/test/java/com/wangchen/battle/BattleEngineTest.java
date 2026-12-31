@@ -829,6 +829,44 @@ class BattleEngineTest {
         assertThat(event(0).path("damage").asInt()).isEqualTo(42);
     }
 
+    @ParameterizedTest
+    @CsvSource({"elixir_battle_atk_mid,attackBonus,0.22", "elixir_battle_def_mid,damageReduction,0.35",
+                "elixir_battle_spd_high,spdBonusRatio,0.45"})
+    void advancedBuffPillsApplyForThreeRounds(String code, String field, double ratio) {
+        var potion = addItem(code, 1, 3);
+        step(use(1));
+        assertThat(event(0).path("buffCode").asText()).isEqualTo(code);
+        assertThat(player().at("/buffs/0/" + field).asDouble()).isEqualTo(ratio);
+        assertThat(potion.path("quantity").asInt()).isEqualTo(2);
+        assertRejectedWithoutMutation(use(1), 409, "冷却");
+        step(action("ATTACK"));
+        assertRejectedWithoutMutation(use(1), 409, "冷却");
+        step(action("ATTACK"));
+        step(use(1));
+        assertThat(potion.path("used").asInt()).isEqualTo(2);
+    }
+
+    @Test void dualRecoveryBoostsOnlyWoodHealthAndReportsBothEffectiveGains() {
+        var potion = addItem("elixir_dual_small", 1, 2);
+        player().put("spiritRoot", "WOOD").put("maxHp", 1000).put("maxMp", 500).put("hp", 1000).put("mp", 500);
+        assertRejectedWithoutMutation(use(1), 409, "气血与灵力已满");
+        player().put("hp", 10).put("mp", 40);
+        step(use(1));
+        assertThat(event(0).path("healHp").asInt()).isEqualTo(275);
+        assertThat(event(0).path("restoreMp").asInt()).isEqualTo(135);
+        assertThat(player().path("mp").asInt()).isEqualTo(175);
+        assertThat(potion.path("quantity").asInt()).isOne();
+        assertRejectedWithoutMutation(use(1), 409, "冷却");
+    }
+
+    @Test void dualRecoveryWorksWithOnlyOneMissingVital() {
+        addItem("elixir_dual_supreme", 1, 1);
+        player().put("hp", 200).put("mp", 98).put("maxMp", 100);
+        step(use(1));
+        assertThat(event(0).path("healHp").asInt()).isZero();
+        assertThat(event(0).path("restoreMp").asInt()).isEqualTo(2);
+    }
+
     @Test void immortalTeaRestoresBothVitalsAndAddsTwoRoundBuff() {
         var tea = addItem("elixir_raid_immortal_tea", 1, 2);
         player().put("hp", 1).put("mp", 0);

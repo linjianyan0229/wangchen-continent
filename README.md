@@ -1,9 +1,13 @@
 # 望尘大陆
 
+**v1.0.0 · 境界飞升** 开放至飞升仙尊，共 24 阶境界、8 关天劫与 7 处组队秘境。古剑试炼台、丹火心魔塔和太虚孤星狱支持单人挑战。每本每日免费通关两次，首通后可扫荡，孤星试炼令每天最多为每本加次三次。挑战和扫荡各消耗 5 点精力，失败保留次数和真实气血、灵力。详见 [境界与副本扩展方案](docs/V100_REALM_DUNGEON_EXPANSION_PLAN.md)。
+
+**v0.9.0 · 丹道扩展** 新增丹道宗师与丹圣，分别在元婴后期和化神圆满开放逐级考核。炼丹炉支持按五个段位筛选 42 张丹方。新增的双回丹可在储物袋、单人战斗和组队秘境中同时恢复气血与灵力。详见 [丹道扩展计划](docs/V090_ALCHEMY_EXPANSION_PLAN.md)。
+
 **v0.2.5 · 优化与修仙扩展** 已通过本地验收。储物袋支持按品阶回收装备，四个常用页面改为紧凑布局。境界扩展至渡劫初期，五处大境界关口需要亲自应劫。详见 [实施计划](docs/V02_OPTIMIZATION_PLAN.md) 和 [验收记录](docs/V025_ACCEPTANCE.md)。
 
 - 炼气中期可花 500 灵石建宗。宗门支持直入或审批、每日供奉、五级灵脉、任免禅让与同宗传音。灵脉为全员提供 4%～20% 挂机修为增益和 10%～50% 调息加速。
-- 洞府炼丹炉提供 10 分钟考核，化学基础与方程式各抽 5 题，至少答对 8 题且每类至少 3 题可授证；失败 5 分钟后可重考。十张丹方各需三种材料和灵石。成功有机会双倍出丹，失败消耗材料、保留灵石并获 5 修为。
+- 洞府炼丹炉提供 10 分钟考核，化学基础与方程式各抽 5 题，至少答对 8 题且每类至少 3 题可授证；失败 5 分钟后可重考。每张丹方各需三种材料和灵石。成功有机会双倍出丹，失败消耗材料、保留灵石并获 5 修为。
 - 坊市每人最多同时寄售 10 单，每单有效 72 小时。成交扣 5% 灵税，净款以飞书送达；下架或到期退还原物与装备词条。普通角色战死时销毁在售单、清理邮件并处理宗门继任或解散。
 - 未处于战斗或渡劫时，每 30 秒结算一次基础调息。身法影响逃跑、闪避与会心，战斗神通熟练度达 10、30、80 时升重，每重增加 8% 威力。设置中可切换动态场景；窄屏或触屏默认静态，系统减动、游戏减动或省流模式优先。
 
@@ -66,22 +70,27 @@ MODERATION_EXTRA_RULES_PATH=/run/wangchen/moderation/extra.json
 
 第一项是宿主机目录，第二项是容器内只读文件路径。直接运行 Java 时，第二项填写进程可读的本机文件路径。首次设置变量需重建容器；只修改文件内容时，可由 GM 调用 `POST /api/gm/reload-data` 重载。不启用私有规则时将路径留空。
 
-## Windows 本地启动（无需预装 Docker/Maven/Java 21）
+## Windows 本地启动
 
-在项目根目录使用 PowerShell 7：
+本机开发与验收使用系统 PostgreSQL 18，监听 `127.0.0.1:5432`。请先准备开发库 `wangchen` 和独立测试库 `wangchen_test`。在已忽略的 `.local/local-db.env` 中按每行 `KEY=VALUE` 填写以下配置，勿提交凭据。
+
+- `SPRING_DATASOURCE_URL` 为 `jdbc:postgresql://127.0.0.1:5432/wangchen`
+- `TEST_DATABASE_URL` 为 `jdbc:postgresql://127.0.0.1:5432/wangchen_test`
+- `SPRING_DATASOURCE_USERNAME` 和 `SPRING_DATASOURCE_PASSWORD` 为本机数据库账号和密码
+
+在项目根目录使用 PowerShell 7 启动后端。已安装 Java 21 和 Maven 时可跳过工具引导。
 
 ```powershell
 python scripts/bootstrap_local_tools.py
-.\scripts\start-local.ps1
+.\scripts\start-local.ps1 -UseSystemPostgres
 ```
 
-首次引导下载 Java 21、Maven 3.9.11 与 PostgreSQL 16.11，约 540 MB；再次运行会复用已安装的工具。Java/Maven 位于忽略提交的 `.local/tools/`，PostgreSQL 工具、数据库、随机数据库密码与日志存放于 `%LOCALAPPDATA%/WangchenDev/<项目路径哈希>/`，位置记录在 `.local/runtime.json`，避免 Windows 中文目录引起 `initdb` 编码问题。不会改变系统 Java 配置。
+首次引导下载 Java 21、Maven 3.9.11 与 PostgreSQL 16.11，约 540 MB。再次运行会复用已安装的工具。Java/Maven 位于忽略提交的 `.local/tools/`。使用 `-UseSystemPostgres` 时脚本直接连接系统数据库，便携版不会启动。
 
 - 服务端口：`http://127.0.0.1:18080`
 - Swagger：`http://127.0.0.1:18080/swagger-ui.html`
 - OpenAPI：`http://127.0.0.1:18080/v3/api-docs`
 - 健康检查：`http://127.0.0.1:18080/actuator/health`
-- 本地 PostgreSQL：`127.0.0.1:55432`，数据库 `wangchen`、独立测试库 `wangchen_test`，用户 `wangchen`
 
 另开终端启动前端（Node 22.12+ 或兼容的较新版本）：
 
@@ -93,7 +102,7 @@ npm.cmd run dev
 
 打开 `http://127.0.0.1:5173` 自行注册并创角。Vite 将 `/api` 和 `/ws` 代理到本地后端 `18080`，更换后端端口时同步修改 `web/vite.config.ts` 的两个代理目标。会话 token 存于 localStorage 的 `wangchen-token`；服务重启或账号顶号后需重新登录。
 
-`start-local.ps1` 在前台运行后端，按 Ctrl+C 结束后端。数据库在后台运行，结束后可运行 `.\scripts\stop-local.ps1` 关闭；数据保留。自定义端口：`.\scripts\start-local.ps1 -ServerPort 18081 -DatabasePort 55433`；切换数据库端口前先停止当前本地 PostgreSQL。
+`start-local.ps1` 在前台运行后端，按 Ctrl+C 结束后端。系统 PostgreSQL 由 Windows 服务管理。仅在明确需要便携环境时省略 `-UseSystemPostgres`，原有便携版默认使用 `127.0.0.1:55432`，位置记录在 `.local/runtime.json`，可用 `.\scripts\stop-local.ps1` 关闭便携实例。
 
 ## Docker 开发模式与自备 Java / Maven
 
@@ -145,6 +154,10 @@ npm --prefix web run build
 ## 游戏平台接入
 
 可选的 [star-wangcheng 平台登录](docs/LINYAN.md) 支持签名推送和一次性票据。未配置平台凭据时，仍可使用原有的账号密码登录。
+
+## 管理后台
+
+独立账号以 `ADMIN` 身份登录后直接进入 `/admin`，无需创角。后台仅提供用户查询、发布系统频道广告和查看大陆全物资目录。开放注册不会授予管理权限。开通、停用与验证步骤见[管理后台使用说明](docs/ADMIN.md)。
 
 ## 验证注册、登录、创角
 
@@ -270,7 +283,7 @@ GM 使用 `POST /api/gm/grant`，必填 `playerId`；`exp`、`spiritStones`、`s
 .\scripts\verify-local.ps1
 ```
 
-第一条使用 Java 21 构建可执行 JAR；第二条启动本地数据库、将集成测试指向 `wangchen_test` 后运行 `mvn verify -Pintegration`。测试会清空测试库业务数据，并强制检查数据库名以 `_test` 结尾。既有测试覆盖真实 PostgreSQL/Flyway、静态配置、Swagger、CORS、认证与创角事务、挂机上限/换地、精力余数、探索奇遇，以及突破成功/失败、穿脱重算、学习/装配、GM 权限、并发防重和审计回滚。**Phase 2 历史验证**为 116 项单测 + 73 项集成测试通过，含 Phase 2 HTTP 流程，日志 `.local/phase2-backend.log`；此计数不代表 Phase 3 最终结果。不要将测试环境变量指向开发或生产数据库。
+第一条使用 Java 21 构建可执行 JAR。第二条读取 `.local/local-db.env`，仅允许连接 `127.0.0.1:5432/wangchen_test`，运行 `mvn verify -Pintegration`。**集成测试会重置测试库业务数据**，请勿在该库中存放需要保留的数据。测试覆盖 PostgreSQL/Flyway、静态配置、认证与创角事务、挂机结算、探索战斗、突破渡劫、丹师考核、炼丹、组队秘境、并发防重和审计回滚等流程。
 
 ### Phase 3 后端 verify
 
@@ -319,7 +332,7 @@ GM 使用 `POST /api/gm/grant`，必填 `playerId`；`exp`、`spiritStones`、`s
 
 ## 素材切图
 
-`web/public/assets/` 共 121 份成品，含 11 张场景、60 枚图标、12 张立绘、3 张头像、24 张战斗特效、1 张洞府视频首帧和 10 个无声视频文件。原有 86 份加本次 33 张图片为计划中的 119 份，另有落雷 MP4 和 WebM 各一份。原图和视频分别位于 `assets/pixel/`、`assets/video/raw/`。切图和压制步骤见下方命令及 [素材清单](docs/PIXEL_ASSETS.md)，已有 FFmpeg 可省略 `imageio-ffmpeg`。
+`web/public/assets/` 共 305 份成品，含 24 份场景素材、169 枚图标、31 份角色与妖兽素材、6 张 NPC 立绘、64 张战斗特效和 11 份视频。286 张图片优先使用 CDN，加载失败时回退到本地。原图和视频分别位于 `assets/pixel/`、`assets/video/raw/`。切图和压制步骤见下方命令及 [素材清单](docs/PIXEL_ASSETS.md)，已有 FFmpeg 可省略 `imageio-ffmpeg`。
 
 ```powershell
 python -m venv .local/pixel-venv
@@ -363,7 +376,7 @@ server/src/main/resources/db/migration/  Flyway 迁移
 server/src/main/resources/game-data/     静态游戏数据、丹方与服务端题库
 web/src/                  Vue 3 / TypeScript / Pinia / Router 像素界面
 web/scripts/openapi.mjs    离线生成、更新与契约漂移检查
-web/public/assets/        121 份处理后的静态素材与视频
+web/public/assets/        305 份处理后的静态素材与视频
 docker-compose.yml        PostgreSQL + 单后端 + 前端/Nginx 完整栈
 docker-compose.dev.yml    可选的本机数据库/后端端口映射
 .github/workflows/        持续验证与标签版本发布
