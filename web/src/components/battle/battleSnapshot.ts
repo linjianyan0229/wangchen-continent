@@ -74,7 +74,7 @@ export function normalizeBattle(input: unknown, battleId: string, previous?: Bat
     ...merged, battleId, revision: Math.max(0, number(merged.revision)),
     status: statuses.includes(status as BattleStatus) ? status as BattleStatus : previous?.status ?? 'ACTIVE',
     round: Math.max(1, number(merged.round, 1)), regionCode: text(merged.regionCode),
-    background: text(merged.background, '青石荒野.webp'),
+    background: text(merged.background).trim() || '问道剑巅.webp',
     player: unit(row.player, previous?.player, false), enemy: unit(row.enemy, previous?.enemy, true),
     skills, items, rewards,
     // Events belong only to this revision. Never inherit them from an older snapshot.

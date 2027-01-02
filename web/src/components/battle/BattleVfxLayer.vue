@@ -37,7 +37,11 @@ const special = computed(() => ['CAST', 'RELEASE'].includes(props.playback?.phas
     <img v-for="(frame, index) in frames" :key="playback!.key + '-' + playback!.phase + '-' + index" class="vfx-frame"
       :class="['vfx-' + frame.side, 'phase-' + playback!.phase.toLowerCase(), 'move-' + playback!.move.move, frame.extra,
         { solid: solidVfx.has(frame.name), reverse: playback!.event.actor === 'enemy' && !['vfx_deer_sword_wave', 'vfx_wolf_claw_slash', 'vfx_sword_spirit_rain'].includes(frame.name) }]"
-      :style="{ '--origin-x': playback!.event.actor === 'player' ? '24%' : '76%', '--target-x': frame.side === 'player' ? '24%' : '76%' }"
+      :style="{
+        '--origin-x': `var(--${playback!.event.actor}-x)`, '--origin-y': `var(--${playback!.event.actor}-y)`,
+        '--windup': `var(--${playback!.event.actor}-windup)`,
+        '--target-x': `var(--${frame.side}-x)`, '--target-y': `var(--${frame.side}-y)`,
+      }"
       :src="vfxAsset(frame.name)" alt="" />
   </div>
 </template>
@@ -45,21 +49,32 @@ const special = computed(() => ['CAST', 'RELEASE'].includes(props.playback?.phas
 .battle-vfx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .vfx-dim { position: absolute; inset: 0; background: #000; opacity: .18; }
 .vfx-action-name { position: absolute; top: 19%; left: 0; width: 100%; text-align: center; color: #f5e0a4; font-size: clamp(13px, 1.6vw, 21px); text-shadow: 2px 2px #1d2233; animation: vfx-name 360ms both; }
-.vfx-frame { position: absolute; top: 52%; width: clamp(130px, 25vw, 300px); height: clamp(130px, 25vw, 300px); object-fit: contain; image-rendering: pixelated; mix-blend-mode: screen; transform: translate(-50%, -50%); animation: vfx-impact 220ms steps(5) both; }
-.vfx-player { left: 24%; }.vfx-enemy { left: 76%; }.vfx-frame.solid { mix-blend-mode: normal; }
-.vfx-frame.phase-cast { animation: vfx-cast 200ms steps(5) both; }
+.vfx-frame {
+  position: absolute; left: var(--target-x); top: var(--target-y);
+  width: clamp(106px, var(--actor-size) * 1.25, 300px); height: auto; aspect-ratio: 1;
+  object-fit: contain; image-rendering: pixelated; mix-blend-mode: screen;
+  transform: translate(-50%, -50%); animation: vfx-impact 220ms steps(5) both;
+}
+.vfx-frame.solid { mix-blend-mode: normal; }
+.vfx-frame.phase-cast { animation: vfx-cast 200ms steps(5) both, vfx-windup 160ms ease-out both; }
 .vfx-frame.phase-release { animation: vfx-release 240ms steps(5) both; }
-.vfx-frame.move-projectile.phase-release { left: var(--origin-x); animation: vfx-projectile 240ms linear both; }
+.vfx-frame.move-self.phase-release { animation: vfx-release 240ms steps(5) both, vfx-windup 160ms ease-in reverse both; }
+.vfx-frame.move-projectile.phase-release { animation: vfx-projectile 240ms linear both; }
 .vfx-frame.move-projectile.phase-release.reverse { --mirror: -1; }
-.vfx-frame.move-thunder.phase-release { top: 40%; height: 95%; animation: vfx-thunder 240ms steps(4) both; }
+/* The lightning and falling sword touch the ground 87% down their square frames. */
+.vfx-frame.move-thunder.phase-release { top: var(--strike-y); width: min(95cqh, 300px, var(--actor-width) * 1.3); animation: vfx-thunder 240ms steps(4) both; }
 .vfx-frame.move-melee.reverse.phase-release { --mirror: -1; }
 .vfx-frame.phase-finish { animation: vfx-finish 160ms steps(5) both; }
-.vfx-frame.feedback { width: clamp(105px, 19vw, 240px); height: clamp(105px, 19vw, 240px); }
+.vfx-frame.feedback { width: clamp(86px, var(--actor-size), 240px); }
 .vfx-frame.block { animation: vfx-impact 180ms steps(4) both; }.vfx-frame.break { animation-delay: 65ms; animation-duration: 155ms; }
-@keyframes vfx-cast { from { opacity: .15; transform: translate(-50%, -40%) scale(.7); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes vfx-windup { from { translate: 0; } to { translate: var(--windup); } }
+@keyframes vfx-cast { from { opacity: .15; transform: translate(-50%, -50%) scale(.7); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 @keyframes vfx-release { from { opacity: .4; transform: translate(-50%, -50%) scaleX(var(--mirror, 1)) scale(.8); } to { opacity: 1; transform: translate(-50%, -50%) scaleX(var(--mirror, 1)); } }
-@keyframes vfx-projectile { from { left: var(--origin-x); transform: translate(-50%, -50%) scaleX(var(--mirror, 1)) scale(.65); } to { left: var(--target-x); transform: translate(-50%, -50%) scaleX(var(--mirror, 1)) scale(1.1); } }
-@keyframes vfx-thunder { from { opacity: .2; transform: translate(-50%, -100%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes vfx-projectile {
+  from { left: calc(var(--origin-x) + var(--windup)); top: var(--origin-y); transform: translate(-50%, -50%) scaleX(var(--mirror, 1)) scale(.65); }
+  to { left: var(--target-x); top: var(--target-y); transform: translate(-50%, -50%) scaleX(var(--mirror, 1)) scale(1.1); }
+}
+@keyframes vfx-thunder { from { opacity: .2; transform: translate(-50%, -137%); } to { opacity: 1; transform: translate(-50%, -87%); } }
 @keyframes vfx-impact { 0% { opacity: .85; transform: translate(-50%, -50%) scale(.8); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
 @keyframes vfx-finish { from { opacity: .75; } to { opacity: 0; transform: translate(-50%, -56%); } }
 @keyframes vfx-name { from { opacity: 0; transform: translateY(6px); } 35%, 75% { opacity: 1; } to { opacity: 0; transform: translateY(-4px); } }

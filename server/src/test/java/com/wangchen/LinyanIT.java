@@ -2,7 +2,9 @@ package com.wangchen;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +18,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -42,7 +45,10 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
         "wangchen.auth.trust-forwarded-headers=false"
 })
 @ResourceLock("wangchen_test_database")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class LinyanIT {
+    // A previous suite can already own the loopback registration IP in public.users.
+    private static final String SCHEMA = "linyan_test_" + UUID.randomUUID().toString().replace("-", "");
     private static final String GAME = "fixture-" + UUID.randomUUID();
     private static final String KEY = UUID.randomUUID().toString();
     private static final String SECRET = UUID.randomUUID().toString();
@@ -57,10 +63,23 @@ class LinyanIT {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry props) {
-        PhaseOneIT.databaseProperties(props);
+        PhaseOneIT.databaseProperties(props, SCHEMA);
         props.add("linyan.game-id", () -> GAME);
         props.add("linyan.provider-key", () -> KEY);
         props.add("linyan.platform-secret", () -> SECRET);
+    }
+
+    @BeforeEach
+    void verifyFixtureSchema() {
+        assertThat(jdbc.queryForObject("SELECT current_schema()", String.class)).isEqualTo(SCHEMA);
+    }
+
+    @AfterAll
+    static void removeFixtureSchema(@Autowired JdbcTemplate jdbc) {
+        assertThat(SCHEMA).matches("linyan_test_[a-f0-9]{32}");
+        assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_test");
+        assertThat(jdbc.queryForObject("SELECT current_schema()", String.class)).isEqualTo(SCHEMA);
+        jdbc.execute("DROP SCHEMA " + SCHEMA + " CASCADE");
     }
 
     @TestConfiguration

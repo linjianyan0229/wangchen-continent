@@ -88,6 +88,8 @@ public class PlayerAccess {
         p.setStaminaUpdatedAt(rs.getTimestamp("stamina_updated_at").toInstant());
         p.setIdleRegionCode(rs.getString("idle_region_code"));
         p.setIdleSettledAt(rs.getTimestamp("idle_settled_at").toInstant());
+        p.setIdleExpRemainder(rs.getBigDecimal("idle_exp_remainder"));
+        p.setIdleStonesRemainder(rs.getBigDecimal("idle_stones_remainder"));
         var start = rs.getTimestamp("exp_buff_started_at");
         var until = rs.getTimestamp("exp_buff_until");
         p.setExpBuffStartedAt(start == null ? null : start.toInstant());

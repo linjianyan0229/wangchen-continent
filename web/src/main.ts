@@ -5,6 +5,8 @@ import { router } from './router'
 import './styles/pixel-theme.css'
 import './styles/cultivation.css'
 import './styles/phase-five.css'
+import './styles/mountain.css'
+import './styles/halls.css'
 import { initializePreferences } from './composables/usePreferences'
 import { installAssetFallback } from './utils/assetFallback'
 

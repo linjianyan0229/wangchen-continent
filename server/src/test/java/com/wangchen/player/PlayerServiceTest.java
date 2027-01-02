@@ -41,11 +41,18 @@ class PlayerServiceTest {
         when(users.selectById(7L)).thenReturn(user);
         when(players.selectByUserId(7L)).thenReturn(player);
         when(cultivation.idleExpMultiplier(42L)).thenReturn(BigDecimal.ONE);
-        var service = new PlayerService(players, users, jdbc, mock(TimeProvider.class), registry, cultivation,
+        var clock = mock(TimeProvider.class);
+        when(clock.now()).thenReturn(Instant.parse("2026-12-11T00:01:34Z"));
+        player.setIdleExpRemainder(new BigDecimal(".284"));
+        player.setIdleStonesRemainder(new BigDecimal(".510"));
+        var service = new PlayerService(players, users, jdbc, clock, registry, cultivation,
                 new StaminaSettings(7));
         try (var login = mockStatic(StpUtil.class)) {
             login.when(StpUtil::getLoginIdAsLong).thenReturn(7L);
             assertThat(service.me()).containsEntry("staminaRecoverySeconds", 7L)
+                    .containsEntry("idleServerTime", clock.now().toEpochMilli())
+                    .containsEntry("idleExpRemainder", new BigDecimal(".284"))
+                    .containsEntry("idleStonesRemainder", new BigDecimal(".510"))
                     .containsEntry("sectName", "青云宗").containsEntry("sectTitle", "内门弟子");
         }
         var fresh = new PlayerEntity();

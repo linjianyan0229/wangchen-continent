@@ -296,11 +296,26 @@ test('enemy art defaults to horizontal mirroring except native left-facing attac
     const frame = h.frames()[0]
     assert.equal(frameName(frame), name)
     assert.equal(classes(frame).has('reverse'), reverse, code)
-    assert.equal(frame.props.style['--origin-x'], state.event.actor === 'player' ? '24%' : '76%')
-    assert.equal(frame.props.style['--target-x'], state.event.target === 'player' ? '24%' : '76%')
+    for (const axis of ['x', 'y']) {
+      assert.equal(frame.props.style['--origin-' + axis], `var(--${state.event.actor}-${axis})`)
+      assert.equal(frame.props.style['--target-' + axis], `var(--${state.event.target}-${axis})`)
+    }
   }
   assert.equal(declaration(styleRule('.vfx-frame.move-melee.reverse.phase-release'), '--mirror').value, '-1')
   assert.equal(declaration(styleRule('.vfx-frame.move-projectile.phase-release.reverse'), '--mirror').value, '-1')
+})
+
+test('impact and projectile endpoints use both axes of the arena anchors', () => {
+  const frame = styleRule('.vfx-frame')
+  assert.equal(declaration(frame, 'left').value, 'var(--target-x)')
+  assert.equal(declaration(frame, 'top').value, 'var(--target-y)')
+  const flight = css.nodes.find(node => node.name === 'keyframes' && node.params.startsWith('vfx-projectile'))
+  const [start, end] = flight.nodes
+  assert.match(declaration(start, 'left').value, /var\(--origin-x\)/)
+  assert.equal(declaration(start, 'top').value, 'var(--origin-y)')
+  assert.equal(declaration(end, 'left').value, 'var(--target-x)')
+  assert.equal(declaration(end, 'top').value, 'var(--target-y)')
+  assert.equal(declaration(styleRule('.vfx-frame.move-thunder.phase-release'), 'top').value, 'var(--strike-y)')
 })
 
 test('reduced playback keeps static feedback and action names while suppressing background dimming', async t => {
@@ -348,7 +363,8 @@ test('self effects and flee remain on the actor; attack cast starts on the actor
       await h.show(playback(code, 'RELEASE', { actor, target: actor }, { reduced: true }))
       for (const frame of h.frames()) {
         assert.ok(classes(frame).has(`vfx-${actor}`))
-        assert.equal(frame.props.style['--target-x'], actor === 'player' ? '24%' : '76%')
+        assert.equal(frame.props.style['--target-x'], `var(--${actor}-x)`)
+        assert.equal(frame.props.style['--target-y'], `var(--${actor}-y)`)
       }
     }
     for (const phase of phases) {
@@ -374,7 +390,8 @@ test('hybrid skills keep caster auras separate from enemy hits, including on dod
       for (const frame of frames) {
         const caster = frameName(frame) === aura
         assert.ok(classes(frame).has(caster ? 'vfx-player' : 'vfx-enemy'))
-        assert.equal(frame.props.style['--target-x'], caster ? '24%' : '76%')
+        assert.equal(frame.props.style['--target-x'], caster ? 'var(--player-x)' : 'var(--enemy-x)')
+        assert.equal(frame.props.style['--target-y'], caster ? 'var(--player-y)' : 'var(--enemy-y)')
       }
     }
   }

@@ -18,5 +18,5 @@ watch([() => props.videoBase, sceneVideoEnabled], () => { failed.value = false }
 </template>
 
 <style scoped>
-video, img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+video, img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering:auto; }
 </style>

@@ -229,6 +229,9 @@ public class PlayerService {
         result.put("spd", player.getSpd());
         result.put("idleRegionCode", player.getIdleRegionCode());
         result.put("idleSettledAt", player.getIdleSettledAt());
+        result.put("idleServerTime", timeProvider.now().toEpochMilli());
+        result.put("idleExpRemainder", player.getIdleExpRemainder());
+        result.put("idleStonesRemainder", player.getIdleStonesRemainder());
         result.put("expBuffStartedAt", player.getExpBuffStartedAt());
         result.put("expBuffUntil", player.getExpBuffUntil());
         result.put("expBuffRatio", player.getExpBuffRatio());

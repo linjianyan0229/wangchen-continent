@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.Version;
 import org.apache.ibatis.type.JdbcType;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 
@@ -62,6 +63,10 @@ public class PlayerEntity {
     private String idleRegionCode;
     @TableField("idle_settled_at")
     private Instant idleSettledAt;
+    @TableField("idle_exp_remainder")
+    private BigDecimal idleExpRemainder = BigDecimal.ZERO;
+    @TableField("idle_stones_remainder")
+    private BigDecimal idleStonesRemainder = BigDecimal.ZERO;
     @TableField("exp_buff_until")
     private Instant expBuffUntil;
     @TableField("exp_buff_started_at")
@@ -123,6 +128,10 @@ public class PlayerEntity {
     public void setIdleRegionCode(String idleRegionCode) { this.idleRegionCode = idleRegionCode; }
     public Instant getIdleSettledAt() { return idleSettledAt; }
     public void setIdleSettledAt(Instant idleSettledAt) { this.idleSettledAt = idleSettledAt; }
+    public BigDecimal getIdleExpRemainder() { return idleExpRemainder; }
+    public void setIdleExpRemainder(BigDecimal value) { this.idleExpRemainder = value; }
+    public BigDecimal getIdleStonesRemainder() { return idleStonesRemainder; }
+    public void setIdleStonesRemainder(BigDecimal value) { this.idleStonesRemainder = value; }
     public Instant getExpBuffUntil() { return expBuffUntil; }
     public void setExpBuffUntil(Instant expBuffUntil) { this.expBuffUntil = expBuffUntil; }
     public Instant getExpBuffStartedAt() { return expBuffStartedAt; }

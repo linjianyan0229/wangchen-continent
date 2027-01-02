@@ -12,6 +12,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -123,6 +124,51 @@ class BreakthroughServiceIT {
         assertThat(result.get("stats")).isEqualTo(new PlayerStatCalculator.Stats(155,105,27,11,15));
         assertThat(balance("exp")).isEqualTo(120);
         assertThat(pills()).isEqualTo(1);
+        assertThat(audits()).isZero();
+    }
+
+    @Test
+    void previewShowsAllEffectiveDosesEvenWithoutInventoryAtGoldenImmortal() throws Exception {
+        jdbc.update("UPDATE players SET realm_code='JINXIAN_1',realm_order=23 WHERE id=?", playerId);
+        var options = new ObjectMapper().valueToTree(logged(service::preview).get("pillOptions"));
+        assertThat(options.size()).isEqualTo(7);
+        var supreme = options.get(4);
+        assertThat(supreme.path("available").asBoolean()).isTrue();
+        assertThat(supreme.path("owned").asLong(-1)).isZero();
+        assertThat(supreme.path("maxPills").asInt(-1)).isZero();
+        assertThat(supreme.path("unavailableReason").asText()).isEqualTo("OUT_OF_STOCK");
+        var rates = new ArrayList<Double>();
+        supreme.path("rates").forEach(rate -> rates.add(rate.asDouble()));
+        assertThat(rates).containsExactly(.08, .16, .24, .26);
+        assertThat(options.get(3).path("unavailableReason").asText()).isEqualTo("INEFFECTIVE");
+    }
+
+    @Test
+    void rejectsWastedDoseEvenWhenThereIsEnoughInventory() {
+        jdbc.update("UPDATE player_items SET quantity=5 WHERE player_id=?", playerId);
+        var before = jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId);
+        assertThatThrownBy(() -> logged(() -> service.breakthrough(2)))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("有效上限");
+        assertThat(jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId)).isEqualTo(before);
+        assertThat(pills()).isEqualTo(5);
+        assertThat(audits()).isZero();
+    }
+
+    @Test
+    void rejectsChangedInventoryAndIneffectivePillWithoutCharging() throws Exception {
+        assertThat(logged(service::preview).get("pillsOwned")).isEqualTo(1L);
+        jdbc.update("DELETE FROM player_items WHERE player_id=?", playerId);
+        var before = jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId);
+        assertThatThrownBy(() -> logged(() -> service.breakthrough(1))).hasMessageContaining("破境丹不足");
+        assertThat(jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId)).isEqualTo(before);
+        assertThat(pills()).isZero();
+
+        jdbc.update("UPDATE players SET realm_code='ZHENXIAN_1',realm_order=21,exp=12500000,spirit_stones=65000 WHERE id=?", playerId);
+        jdbc.update("INSERT INTO player_items (player_id,item_code,category,quantity) VALUES (?,'elixir_dujie','ELIXIR',1)", playerId);
+        before = jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId);
+        assertThatThrownBy(() -> logged(() -> service.breakthrough(1, "elixir_dujie"))).hasMessageContaining("当前境界已无效");
+        assertThat(jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId)).isEqualTo(before);
+        assertThat(jdbc.queryForObject("SELECT quantity FROM player_items WHERE player_id=?", Long.class, playerId)).isOne();
         assertThat(audits()).isZero();
     }
 

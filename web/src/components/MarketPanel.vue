@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { assetUrl, videoAsset } from '../utils/assets'
+import { assetUrl } from '../utils/assets'
 import { rarityCode, rarityLabel, rarityStyle } from '../utils/rarity'
 import { api } from '../api'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
 import PixelPanel from './pixel/PixelPanel.vue'
 import PixelModal from './pixel/PixelModal.vue'
-import PixelSceneMedia from './pixel/PixelSceneMedia.vue'
 import Treasure from './social/Treasure.vue'
 import { amount, remaining, stamp, usePanel, type Row } from './social/panel'
 import './social/panels.css'
@@ -23,8 +22,10 @@ const itemId = ref<number>(), quantity = ref(1), price = ref(1)
 const { act, refresh, loading, busy, error, notice, now } = usePanel(load, ['MAIL_NOTIFY'])
 const pending = computed(() => loading.value || busy.value)
 const balance = computed(() => player.player?.spiritStones ?? 0)
-const pages = computed(() => browse.value ? Math.max(1, Math.ceil(browse.value.total / browse.value.pageSize)) : 1)
-const rows = computed(() => tab.value === 0 ? browse.value?.listings ?? [] : tab.value === 1 ? mine.value : history.value)
+const shelfSize = 8
+const pages = computed(() => Math.max(1, Math.ceil((tab.value === 0 ? browse.value?.total ?? 0
+  : tab.value === 1 ? mine.value.length : history.value.length) / shelfSize)))
+const rows = computed(() => tab.value === 0 ? browse.value?.listings ?? [] : (tab.value === 1 ? mine.value : history.value).slice((page.value - 1) * shelfSize, page.value * shelfSize))
 const owned = (row: Listing) => row.sellerId === player.player?.id
 const expired = (row: Listing) => Date.parse(row.expiresAt) <= now.value
 const bag = computed(() => player.player?.items.filter(i => i.status === 'BAG' && i.quantity > 0 && !i.extraData?.pendingAffixes) ?? [])
@@ -47,12 +48,21 @@ const suggestion = computed(() => {
 })
 function suggest() { price.value = Math.min(99999999, suggestion.value.unit * (validQty.value ? quantity.value : 1)) }
 function selectItem() { quantity.value = 1; suggest() }
+// The server fixes its own page size. A shelf may straddle two adjacent API pages.
 async function listings(): Promise<Page> {
-  const query = new URLSearchParams({ page: String(page.value), category: category.value, keyword: search.value, sort: sort.value })
-  const result = await api<Page>(`/market/listings?${query}`)
-  const last = Math.max(1, Math.ceil(result.total / result.pageSize))
+  const query = new URLSearchParams({ category: category.value, keyword: search.value, sort: sort.value })
+  const fetchPage = (index: number) => api<Page>(`/market/listings?${query}&page=${index}`)
+  const offset = (page.value - 1) * shelfSize
+  const index = browse.value ? Math.floor(offset / browse.value.pageSize) + 1 : 1
+  const result = await fetchPage(index)
+  const last = Math.max(1, Math.ceil(result.total / shelfSize))
   if (page.value > last) { page.value = last; return listings() }
-  return result
+  const start = offset % result.pageSize
+  const shelf = result.listings.slice(start, start + shelfSize)
+  if (shelf.length < shelfSize && offset + shelf.length < result.total) {
+    shelf.push(...(await fetchPage(index + 1)).listings.slice(0, shelfSize - shelf.length))
+  }
+  return { ...result, listings: shelf }
 }
 async function load() {
   const [stall, book, trades] = await Promise.all([
@@ -62,6 +72,7 @@ async function load() {
   mine.value = stall
   if (book) browse.value = book
   if (trades) history.value = trades
+  page.value = Math.min(page.value, pages.value)
 }
 const toolbar = ref<HTMLElement>()
 function navigate(index: number, n = page.value) {
@@ -116,14 +127,13 @@ function trade() {
 <template>
   <PixelPanel class="wc-social bazaar">
     <header class="sc-hero">
-      <PixelSceneMedia class="sc-media" :poster="assetUrl('scenes/坊市长街.webp')"  :video-base="videoAsset('scene-market-street-loop', 'webm').replace(/\.webm$/, '')" />
-      <div class="sc-hero-copy"><div class="sc-row sc-gold"><img :src="assetUrl('icons/坊市秤砣.png')" alt="" width="24" />我的在售 {{ mine.length }}/10</div>
-        <h2>山下坊市</h2>
+      <div class="sc-hero-copy"><div class="sc-row sc-gold"><img :src="assetUrl('icons/hud-scales.svg')" alt="" width="24" />我的在售 {{ mine.length }}/10</div>
+        <h2>山海坊市</h2>
       </div>
-      <div class="sc-hero-actions"><div class="sc-row purse"><img :src="assetUrl('icons/灵石.png')" alt="" width="22" />灵石 <b>{{ amount(balance) }}</b></div><button class="sc-btn gold" :disabled="pending || mine.length >= 10" @click="sell">{{ mine.length >= 10 ? '摊位已满' : '上架寄售' }}</button></div>
+      <div class="sc-hero-actions"><div class="sc-row purse"><img :src="assetUrl('icons/hud-spirit-stone.svg')" alt="" width="22" />灵石 <b>{{ amount(balance) }}</b></div><button class="sc-btn gold" :disabled="pending || mine.length >= 10" @click="sell">{{ mine.length >= 10 ? '摊位已满' : '我要寄售' }}</button></div>
     </header>
     <div ref="toolbar" class="sc-tabs">
-      <button v-for="(title, index) in tabs" :key="title" class="sc-btn" :aria-pressed="index === tab" :disabled="pending" @click="navigate(index)">{{ title }}</button>
+      <button v-for="(title, index) in tabs" :key="title" class="sc-btn" :aria-pressed="index === tab" :disabled="pending" @click="navigate(index, 1)">{{ title }}</button>
     </div>
     <form v-if="tab === 0" class="filters" @submit.prevent="filter">
       <select v-model="category" aria-label="物品分类" :disabled="pending" @change="filter">
@@ -157,15 +167,16 @@ function trade() {
         </template>
       </article>
     </div>
-    <p v-else-if="!loading && !error" class="sc-empty sc-muted">{{ ['暂无符合条件的珍宝', '摊位空闲，点击「上架寄售」选择物品', '暂无买卖记录'][tab] }}</p>
-    <div v-if="tab === 0 && pages > 1" class="sc-pages">
-      <button class="sc-btn" :disabled="pending || page <= 1" @click="navigate(0, page - 1)">上一页</button>
+    <p v-else-if="!loading && !error" class="sc-empty sc-muted">{{ ['暂无符合条件的珍宝', '摊位空闲，点击「我要寄售」选择物品', '暂无买卖记录'][tab] }}</p>
+    <div v-if="pages > 1" class="sc-pages">
+      <button class="sc-btn" :disabled="pending || page <= 1" @click="navigate(tab, page - 1)">上一页</button>
       {{ page }} / {{ pages }}
-      <button class="sc-btn" :disabled="pending || page >= pages" @click="navigate(0, page + 1)">下一页</button>
+      <button class="sc-btn" :disabled="pending || page >= pages" @click="navigate(tab, page + 1)">下一页</button>
     </div>
+    <p class="tax-line">寄售时限 72 小时 · 成交收取 5% 灵税 · 货款与退件由山门飞书送达</p>
   </PixelPanel>
 
-  <PixelModal v-if="dialog" :title="dialog === 'list' ? '上架寄售' : dialog === 'buy' ? '确认购买' : '确认下架'" :dismissible="!busy" @close="close">
+  <PixelModal v-if="dialog" :title="dialog === 'list' ? '我要寄售' : dialog === 'buy' ? '确认购买' : '确认下架'" :dismissible="!busy" @close="close">
     <form class="wc-paper" @submit.prevent="trade">
       <template v-if="dialog === 'list'">
         <label v-if="bag.length">储物袋 · 未穿戴物品

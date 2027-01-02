@@ -7,8 +7,6 @@ import { captureLaunch, isPlatformSession } from './services/authSession'
 import CreateRoleView from './views/CreateRoleView.vue'
 import GameShell from './views/GameShell.vue'
 import JourneyView from './views/JourneyView.vue'
-import RankingPanel from './components/RankingPanel.vue'
-import TowerPanel from './components/TowerPanel.vue'
 import { hasPlayerDied, holdBattleForDeath } from './services/playerDeath'
 import { gameSocket, isAuthError } from './services/gameSocket'
 
@@ -21,8 +19,8 @@ export const router = createRouter({
     { path: '/admin', component: () => import('./views/AdminView.vue') },
     { path: '/create-role', component: CreateRoleView },
     { path: '/', component: GameShell, children: [
-      { path: 'ranking', component: RankingPanel },
-      { path: 'tower', component: TowerPanel },
+      { path: 'ranking', component: () => import('./components/RankingPanel.vue') },
+      { path: 'tower', component: () => import('./components/TowerPanel.vue') },
       { path: 'solo-dungeon', component: () => import('./components/SoloDungeonPanel.vue') },
       { path: '', redirect: '/idle' },
       ...['idle', 'explore', 'bag', 'skills', 'secret', 'market', 'sect'].map(path => ({ path, component: JourneyView })),

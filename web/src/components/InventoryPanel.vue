@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { assetUrl, vfxAsset } from '../utils/assets'
 import { preloadAsset } from '../utils/assetFallback'
 import { api } from '../api'
 import { useExploreStore, useGameDataStore, usePlayerStore } from '../stores/game'
 import { useActiveBattle } from '../composables/useActiveBattle'
 import { usePlayerAction } from '../composables/usePlayerAction'
+import { usePillDetails } from '../composables/useBreakthroughPreview'
 import { usePreferences } from '../composables/usePreferences'
 import EnhanceBadge from './EnhanceBadge.vue'
 import EquipmentSetProgress from './EquipmentSetProgress.vue'
@@ -15,6 +17,7 @@ import type { ItemData, MessageResult, OwnedItem, Rarity } from '../types'
 import PixelPanel from './pixel/PixelPanel.vue'
 import PixelButton from './pixel/PixelButton.vue'
 import PixelModal from './pixel/PixelModal.vue'
+import PillEffectDetails from './PillEffectDetails.vue'
 import '../styles/collection.css'
 
 const emit = defineEmits<{ forge: [itemId: number] }>()
@@ -22,6 +25,7 @@ const data = useGameDataStore(), store = usePlayerStore(), journal = useExploreS
 const { busy, error, notice, run } = usePlayerAction()
 const preferences = usePreferences()
 const { inActiveBattle } = useActiveBattle()
+const detailsOpen = ref(false)
 const selectedId = ref<number | null>(null)
 const filter = ref('ALL'), search = ref(''), needsRefresh = ref(false)
 const recycleMode = ref(false), recycleIds = ref<number[]>([]), recycleOpen = ref(false)
@@ -30,7 +34,10 @@ const elixirVfx = ref(''), elixirFloatText = ref('')
 let elixirTimer: ReturnType<typeof setTimeout> | undefined
 const reduceMotion = computed(() => preferences.reduceMotion
   || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true))
+const route = useRoute()
 onMounted(() => {
+  const book = items.value.find(i => i.itemCode === route.query.book && config(i)?.learnsSkillCode && i.status === 'BAG')
+  if (book) { selectItem(book); detailsOpen.value = true }
   for (const frame of ['vfx_elixir_great_heal', 'vfx_elixir_great_mana', 'vfx_elixir_stat_burst']) {
     void preloadAsset(vfxAsset(frame))
   }
@@ -50,8 +57,10 @@ const equipped = computed(() => items.value.filter(item => item.status === 'EQUI
 const equipmentSlots = computed(() => slots.map(slot => ({ ...slot, item: equipped.value.find(item => itemSlot(item) === slot.code) })))
 const visibleItems = computed(() => items.value.filter(item => matches(item, filter.value)
   && `${name(item)} ${config(item)?.description ?? ''} ${item.itemCode}`.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())))
+watch([filter, search], () => { selectedId.value = null; detailsOpen.value = false })
 const selected = computed(() => items.value.find(item => item.id === selectedId.value))
 const selectedConfig = computed<(ItemData & { usableInBattle?: boolean }) | undefined>(() => selected.value ? config(selected.value) : undefined)
+const { pill, failed: pillPreviewFailed } = usePillDetails(computed(() => selectedConfig.value?.breakthroughTier ? selectedConfig.value.code : undefined))
 const setProgress = computed(() => (data.bundle?.sets ?? []).map(set => ({
   set,
   count: new Set(equipped.value.filter(item => config(item)?.setCode === set.code).map(itemSlot)).size,
@@ -99,6 +108,7 @@ function quickSelect(code: Rarity | 'CLEAR') {
   recycleIds.value = items.value.filter(item => recyclable(item) && rarityCode(config(item)) === code).slice(0, 50).map(item => item.id)
 }
 function toggleRecycleMode() {
+  selectedId.value = null
   recycleMode.value = !recycleMode.value
   if (!recycleMode.value) recycleIds.value = []
 }
@@ -198,7 +208,9 @@ function recovery(itemData: ItemData, hp = itemData.useEffect?.type === 'HEAL') 
 function selectItem(item: OwnedItem) {
   if (busy.value) return
   if (recycleMode.value) { toggleRecycleSelection(item); return }
+  detailsOpen.value = selectedId.value === item.id
   selectedId.value = item.id
+  if (!detailsOpen.value) void nextTick(() => document.querySelector('.bag-inspector')?.scrollIntoView({ block: 'nearest' }))
   error.value = ''; notice.value = ''
 }
 function clearFilters() { filter.value = 'ALL'; search.value = '' }
@@ -249,7 +261,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
   <PixelPanel class="collection-panel wc-collection wc-inventory" :aria-busy="busy">
     <header class="wc-heading">
       <div><span class="wc-kicker">储物袋 · 法器与珍藏</span><h2 ref="heading" tabindex="-1">袖里乾坤</h2></div>
-      <div class="wc-heading-actions"><span class="wc-count">藏物 {{ items.length }} · 穿戴 {{ equipped.length }}/4</span><button type="button" class="wc-inline-button wc-recycle-toggle" :aria-pressed="recycleMode" :disabled="recycleMode ? busy : actionLocked" @click="toggleRecycleMode">{{ recycleMode ? '退出回收' : '批量回收' }}</button></div>
+      <div class="wc-heading-actions"><span class="wc-count">藏物 {{ items.length }} · 穿戴 {{ equipped.length }}/4</span><button type="button" class="wc-inline-button wc-recycle-toggle" :aria-pressed="recycleMode" :disabled="recycleMode ? busy : actionLocked" @click="toggleRecycleMode">{{ recycleMode ? '退出炼化' : '批量炼化' }}</button></div>
     </header>
     <p v-if="lockReason" class="wc-feedback">{{ lockReason }}结束后可使用物品、穿戴或回收装备。</p>
     <fieldset v-if="recycleMode" class="wc-recycle-toolbar" :disabled="actionLocked" aria-label="批量回收筛选">
@@ -281,13 +293,26 @@ async function act(action: 'use' | 'equip' | 'unequip') {
         <div class="wc-tool-row"><div class="wc-filters" role="group" aria-label="物品分类"><button v-for="tab in filters" :key="tab.code" type="button" :aria-pressed="filter === tab.code" @click="filter = tab.code">{{ tab.name }}<span>{{ count(tab.code) }}</span></button></div><label class="wc-search"><span class="wc-visually-hidden">搜寻藏物</span><input v-model="search" type="search" placeholder="搜寻物品" autocomplete="off" /></label></div>
         <p class="wc-result-count" role="status">当前 {{ visibleItems.length }} 项<span>含已穿戴装备</span></p>
         <ul v-if="visibleItems.length" class="wc-item-grid">
-          <li v-for="item in visibleItems" :key="item.id"><button type="button" class="wc-item-card" :disabled="recycleMode && (actionLocked || !recyclable(item))" :title="recycleMode && item.status === 'EQUIPPED' ? '请先卸下装备' : undefined" :class="{ 'wc-item-equipped': item.status === 'EQUIPPED', 'wc-item-selected': isRecycleSelected(item), 'wc-item-recyclable': recyclable(item) }" :style="rarityStyle(config(item))" :aria-pressed="recycleMode ? isRecycleSelected(item) : undefined" :aria-label="`${name(item)}，${rarityLabel(config(item))}，${category(item)}，数量${item.quantity}，${status(item)}${recycleMode ? '，' + (recyclable(item) ? '点击选择回收' : item.status === 'EQUIPPED' ? '请先卸下装备' : '不可回收') : '，查看详情'}`" @click="selectItem(item)">
+          <li v-for="item in visibleItems" :key="item.id"><button type="button" class="wc-item-card" :disabled="recycleMode && (actionLocked || !recyclable(item))" :title="recycleMode && item.status === 'EQUIPPED' ? '请先卸下装备' : undefined" :class="{ 'wc-item-equipped': item.status === 'EQUIPPED', 'wc-item-selected': isRecycleSelected(item) || selectedId === item.id, 'wc-item-recyclable': recyclable(item) }" :style="rarityStyle(config(item))" :aria-pressed="recycleMode ? isRecycleSelected(item) : undefined" :aria-label="`${name(item)}，${rarityLabel(config(item))}，${category(item)}，数量${item.quantity}，${status(item)}${recycleMode ? '，' + (recyclable(item) ? '点击选择回收' : item.status === 'EQUIPPED' ? '请先卸下装备' : '不可回收') : '，查看详情'}`" @click="selectItem(item)">
             <span class="wc-item-top"><span class="wc-rarity-tag">{{ rarityLabel(config(item)) }}</span><span v-if="recycleMode" class="wc-select-mark">{{ isRecycleSelected(item) ? '✓' : recyclable(item) ? '○' : '—' }}</span><span v-else-if="item.status === 'EQUIPPED'" class="wc-equipped-badge">已穿戴</span></span>
             <span class="wc-item-icon"><img :src="assetUrl('icons/' + (config(item)?.icon ?? '储物袋.png'))" alt="" width="42" height="42" /><EnhanceBadge v-if="item.category === 'EQUIP'" :level="item.extraData?.enhanceLevel" /><b v-else>×{{ item.quantity }}</b></span>
             <strong>{{ recycleMode && item.status === 'EQUIPPED' ? '请先卸下装备' : name(item) }}</strong>
           </button></li>
+          <li v-for="index in Math.max(0, 24 - visibleItems.length)" :key="'empty-' + index" aria-hidden="true" class="bag-space"></li>
         </ul>
         <div v-else class="wc-empty"><span aria-hidden="true">藏</span><h3>{{ items.length ? '未寻得相符藏物' : '行囊尚空' }}</h3><p>{{ items.length ? '试试其他分类，或更换搜寻文字。' : '前往山野历练，收集属于你的机缘。' }}</p><button v-if="filter !== 'ALL' || search" type="button" class="wc-inline-button" @click="clearFilters">查看全部藏物</button><RouterLink v-else to="/explore" class="wc-inline-link">前往历练 →</RouterLink></div>
+        <footer v-if="selected && !recycleMode" class="bag-inspector" aria-live="polite">
+          <div><strong>{{ name(selected) }} ×{{ selected.quantity }}</strong><small>{{ selectedConfig?.description }}</small></div>
+          <button class="pixel-button" @click="detailsOpen = true">详情</button>
+          <template v-if="selected.category === 'EQUIP'">
+            <button class="pixel-button button-gold" :disabled="actionLocked || !!equipHint(selected)"
+              @click="act(selected.status === 'EQUIPPED' ? 'unequip' : 'equip')">{{ selected.status === 'EQUIPPED' ? '卸下' : '穿戴' }}</button>
+            <button v-if="recyclable(selected)" class="pixel-button" :disabled="actionLocked" @click="prepareRecycle([selected.id])">炼化</button>
+          </template>
+          <button v-else-if="usable(selectedConfig)" class="pixel-button button-gold" :disabled="actionLocked || !!useHint(selected, selectedConfig)"
+            @click="act('use')">{{ selectedConfig?.learnsSkillCode ? '研读' : '使用' }}</button>
+          <small v-if="usable(selectedConfig) && useHint(selected, selectedConfig)">{{ useHint(selected, selectedConfig) }}</small>
+        </footer>
       </section>
     </div>
   </PixelPanel>
@@ -297,9 +322,11 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       <strong>{{ elixirFloatText }}</strong>
     </div>
   </Teleport>
-  <PixelModal v-if="selected" :title="name(selected)" :dismissible="!busy" @close="selectedId = null">
+  <PixelModal v-if="detailsOpen && selected" :title="name(selected)" :dismissible="!busy" @close="detailsOpen = false">
     <div class="wc-item-detail" :aria-busy="busy">
       <div class="wc-detail-intro"><span class="wc-rarity-frame wc-detail-rarity" :style="rarityStyle(selectedConfig)"><img :src="assetUrl('icons/' + (selectedConfig?.icon ?? '储物袋.png'))" alt="" width="68" height="68" /></span><div><p>{{ selectedConfig?.description ?? '物品资料暂缺，请刷新后查看。' }}</p><p class="wc-detail-meta">{{ category(selected) }} · 持有 {{ selected.quantity }} 件 · {{ status(selected) }}</p><p class="wc-detail-meta">品阶：<b class="wc-rarity-tag" :style="rarityStyle(selectedConfig)">{{ rarityLabel(selectedConfig) }}</b></p></div></div>
+      <PillEffectDetails v-if="pill" :pill="pill" />
+      <p v-else-if="pillPreviewFailed" class="wc-detail-meta">暂未取得当前境界药效，以上为物品说明。</p>
       <template v-if="selected.category === 'EQUIP'">
         <p class="wc-detail-subtitle">{{ slotName(selected) }}位 · {{ currentEquipment ? `当前穿戴：${name(currentEquipment)}` : '当前空置' }}</p>
         <template v-if="selectedConfig">
@@ -330,7 +357,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       <p v-else-if="selectedConfig?.usableInTribulation || ['THUNDER_WARD', 'LIGHTNING_TALISMAN', 'SUBSTITUTE_DOLL'].includes(selectedConfig?.useEffect?.type ?? '')" class="wc-detail-note wc-detail-subtitle">此物用于渡雷劫，请在突破渡劫时使用或随身携带生效。</p>
       <p v-else-if="selectedConfig?.usableInRaid" class="wc-detail-note wc-detail-subtitle">{{ selectedConfig.usableInBattle ? '野外与秘境均可使用' : '仅供秘境共讨时救治队友' }}，每场限用 {{ selectedConfig.combatUseLimit }} 次。</p>
       <p v-else-if="selectedConfig?.usableInBattle" class="wc-detail-note wc-detail-subtitle">此药仅用于战斗，请在战局中的丹药栏服用。</p>
-      <p v-else class="wc-detail-note wc-detail-subtitle">{{ selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS' ? '突破境界时，可在突破面板选用此丹。' : '此物暂不能直接使用，可妥善收存。' }}</p>
+      <p v-else-if="!pill || pill.available" class="wc-detail-note wc-detail-subtitle">{{ selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS' ? '突破境界时，可在突破面板选用此丹。' : '此物暂不能直接使用，可妥善收存。' }}</p>
       <RouterLink v-if="selectedConfig?.breakthroughBonus || selectedConfig?.useEffect?.type === 'BREAKTHROUGH_RATE_BONUS'" to="/idle" class="wc-inline-link">前往洞府突破 →</RouterLink>
       <p v-if="notice" class="wc-detail-success" role="status">{{ notice }}</p>
       <div v-if="error || (needsRefresh && !busy)" class="wc-detail-error" role="alert"><p>{{ needsRefresh ? '操作已完成，资料同步失败。请刷新角色后继续。' : error }}</p><button type="button" class="wc-inline-button" :disabled="busy" @click="run(refresh)">{{ busy ? '正在同步…' : '刷新角色' }}</button></div>

@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.AnnotationTransactionAttribute
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -128,6 +129,10 @@ class IdleServiceIT {
     void createFreshPlayerWithoutTouchingOtherTests() {
         now.set(NOW);
         identityReads.set(null);
+        createPlayer();
+    }
+
+    private void createPlayer() {
         String suffix = UUID.randomUUID().toString().substring(0, 12);
         userId = jdbc.queryForObject("""
                 INSERT INTO users (username, password_hash) VALUES (?, 'test-only') RETURNING id
@@ -140,6 +145,70 @@ class IdleServiceIT {
                     120, 120, 80, 80, 14, 8, 12, 'wild_bluestone', ?) RETURNING id
                 """, Long.class, userId, "idle-" + suffix,
                 Timestamp.from(NOW.minusSeconds(26)), Timestamp.from(NOW.minusSeconds(1_000)));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "34,34,4,0,.284,.510", "34,68,8,1,.568,.020", "68,68,8,1,.568,.020",
+            "60,3600,453,54,.600,0", "3600,3600,453,54,.600,0"})
+    void splitAndSingleSettlementsGrantTheSameWholeRewards(int step, int end, long expectedExp, long expectedStones,
+                                                            String expFraction, String stonesFraction) {
+        jdbc.update("UPDATE players SET idle_settled_at=? WHERE id=?", Timestamp.from(NOW), playerId);
+        jdbc.update("INSERT INTO player_skills (player_id,skill_code,level,is_main_cultivation) VALUES (?,'cult_basic_breath',1,true)", playerId);
+        long exp = 0, stones = 0;
+        for (int seconds = step; seconds <= end; seconds += step) {
+            now.set(NOW.plusSeconds(seconds));
+            var result = authenticated(service::settle);
+            assertThat(result.deltaSec()).isEqualTo(step);
+            assertThat(result.idleExpRemainder()).isEqualByComparingTo(new BigDecimal(".126").multiply(BigDecimal.valueOf(seconds)).remainder(BigDecimal.ONE));
+            assertThat(result.idleStonesRemainder()).isEqualByComparingTo(new BigDecimal(".015").multiply(BigDecimal.valueOf(seconds)).remainder(BigDecimal.ONE));
+            exp += result.rewards().exp();
+            stones += result.rewards().spiritStones();
+        }
+        assertThat(new IdleResult.Rewards(exp, stones)).isEqualTo(new IdleResult.Rewards(expectedExp, expectedStones));
+        var row = persistedPlayer();
+        assertThat((BigDecimal) row.get("idle_exp_remainder")).isEqualByComparingTo(expFraction);
+        assertThat((BigDecimal) row.get("idle_stones_remainder")).isEqualByComparingTo(stonesFraction);
+        assertThat(row).containsEntry("exp", 10 + expectedExp).containsEntry("spirit_stones", 20 + expectedStones);
+        assertThat(jdbc.queryForObject("SELECT sum(delta_stones) FROM economy_logs WHERE player_id=? AND source_type='IDLE'",
+                Long.class, playerId)).isEqualTo(expectedStones);
+    }
+
+    @Test
+    void fractionsSurviveChangingRegionAndDoNotLeakAcrossLogins() {
+        jdbc.update("UPDATE players SET idle_settled_at=? WHERE id=?", Timestamp.from(NOW.minusSeconds(34)), playerId);
+        var first = authenticated(() -> service.switchRegion("mist_bamboo"));
+        assertThat(first.rewards()).isEqualTo(new IdleResult.Rewards(4, 0));
+        assertThat(first.idleExpRemainder()).isEqualByComparingTo(".08");
+        assertThat(first.idleStonesRemainder()).isEqualByComparingTo(".510");
+        long firstUser = userId;
+        createPlayer();
+        var other = authenticated(service::settle);
+        assertThat(other.idleExpRemainder()).isZero();
+        assertThat(other.idleStonesRemainder()).isZero();
+        now.set(NOW.plusSeconds(34));
+        var second = authenticatedAs(firstUser, service::settle);
+        assertThat(second.rewards()).isEqualTo(new IdleResult.Rewards(6, 1));
+        assertThat(second.idleExpRemainder()).isEqualByComparingTo(".54");
+        assertThat(second.idleStonesRemainder()).isEqualByComparingTo(".258");
+    }
+
+    @Test
+    void partialIncenseOverlapAddsToExistingFractionsBeforeRounding() {
+        jdbc.update("""
+                UPDATE players SET idle_settled_at=?, idle_exp_remainder=.4, idle_stones_remainder=.5,
+                    exp_buff_started_at=?, exp_buff_until=?, exp_buff_ratio=.50 WHERE id=?
+                """, Timestamp.from(NOW.minusSeconds(34)), Timestamp.from(NOW.minusSeconds(18)),
+                Timestamp.from(NOW.minusSeconds(8)), playerId);
+        var result = authenticated(service::settle);
+        assertThat(result.rewards()).isEqualTo(new IdleResult.Rewards(5, 1));
+        assertThat(result.idleExpRemainder()).isEqualByComparingTo(".08");
+        assertThat(result.idleStonesRemainder()).isEqualByComparingTo(".01");
+        var repeated = authenticated(service::settle);
+        assertThat(repeated.rewards()).isEqualTo(new IdleResult.Rewards(0, 0));
+        assertThat(repeated.idleExpRemainder()).isEqualByComparingTo(result.idleExpRemainder());
+        assertThat(repeated.idleStonesRemainder()).isEqualByComparingTo(result.idleStonesRemainder());
+        assertThat(auditCount()).isOne();
     }
 
     @Test
@@ -232,6 +301,8 @@ class IdleServiceIT {
 
     @Test
     void auditFailureRollsBackRewardsRegionStaminaAndVersion() {
+        jdbc.update("UPDATE players SET idle_settled_at=?, idle_exp_remainder=.92, idle_stones_remainder=.99 WHERE id=?",
+                Timestamp.from(NOW.minusSeconds(1_001)), playerId);
         Map<String, Object> before = persistedPlayer();
         jdbc.execute("ALTER TABLE economy_logs ADD CONSTRAINT idle_test_reject CHECK (player_id <> "
                 + playerId + " OR source_type <> 'IDLE')");
@@ -243,7 +314,7 @@ class IdleServiceIT {
         } finally {
             jdbc.execute("ALTER TABLE economy_logs DROP CONSTRAINT idle_test_reject");
         }
-        assertThat(authenticated(service::settle).rewards()).isEqualTo(new IdleResult.Rewards(120, 15));
+        assertThat(authenticated(service::settle).rewards()).isEqualTo(new IdleResult.Rewards(121, 16));
         assertThat(auditCount()).isEqualTo(1L);
     }
 
@@ -265,7 +336,7 @@ class IdleServiceIT {
             assertThat(readers.await(10, TimeUnit.SECONDS)).isTrue();
             assertThatThrownBy(() -> first.get(200, TimeUnit.MILLISECONDS))
                     .isInstanceOf(TimeoutException.class);
-            try (var statement = blocker.prepareStatement("UPDATE players SET exp = 1_000 WHERE id = ?")) {
+            try (var statement = blocker.prepareStatement("UPDATE players SET exp=1000, idle_exp_remainder=.284, idle_stones_remainder=.51 WHERE id=?")) {
                 statement.setLong(1, playerId);
                 assertThat(statement.executeUpdate()).isEqualTo(1);
             }
@@ -274,7 +345,12 @@ class IdleServiceIT {
             IdleResult a = first.get(10, TimeUnit.SECONDS);
             IdleResult b = second.get(10, TimeUnit.SECONDS);
             assertThat(a.rewards().exp() + b.rewards().exp()).isEqualTo(156);
-            assertThat(a.rewards().spiritStones() + b.rewards().spiritStones()).isEqualTo(19);
+            assertThat(a.rewards().spiritStones() + b.rewards().spiritStones()).isEqualTo(20);
+            assertThat(a.deltaSec() + b.deltaSec()).isEqualTo(1_300);
+            for (var result : List.of(a, b)) {
+                assertThat(result.idleExpRemainder()).isEqualByComparingTo(".284");
+                assertThat(result.idleStonesRemainder()).isEqualByComparingTo(".01");
+            }
             assertThat(a.exp()).isEqualTo(1_156);
             assertThat(b.exp()).isEqualTo(1_156);
             assertThat(auditCount()).isEqualTo(1L);
@@ -288,8 +364,12 @@ class IdleServiceIT {
     }
 
     private IdleResult authenticated(Supplier<IdleResult> action) {
+        return authenticatedAs(userId, action);
+    }
+
+    private IdleResult authenticatedAs(long account, Supplier<IdleResult> action) {
         try (var login = mockStatic(StpUtil.class)) {
-            login.when(StpUtil::getLoginIdAsLong).thenReturn(userId);
+            login.when(StpUtil::getLoginIdAsLong).thenReturn(account);
             return action.get();
         }
     }

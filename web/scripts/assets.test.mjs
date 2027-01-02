@@ -11,10 +11,14 @@ const expansion = await readFile(new URL('../../docs/V100_REALM_DUNGEON_EXPANSIO
 const rows = [...renameGuide.matchAll(/^\| \x60([^\x60]+)\x60 \| \x60([^\x60]+)\x60 \|/gm)]
 const mappingRow = /^\| \x60([^\x60]+)\x60 \| \x60(https:\/\/[^\x60]+)\x60 \|/gm
 const baselineMappings = [...cdnGuide.matchAll(mappingRow)]
-const newMappings = [...expansion.matchAll(mappingRow)]
-const mappings = [...baselineMappings, ...newMappings]
+const v100Mappings = [...expansion.matchAll(mappingRow)]
+const v200Guide = await readFile(new URL('../../docs/V200_UI_REFACTOR_EXECUTION_GUIDE.md', import.meta.url), 'utf8')
+const v200Mappings = [...v200Guide.matchAll(mappingRow)]
+const v201Guide = await readFile(new URL('../../docs/V201_BATCH_A_ASSETS_AND_UI_POLISH.md', import.meta.url), 'utf8')
+const v201Mappings = [...v201Guide.matchAll(mappingRow)]
+const mappings = [...baselineMappings, ...v100Mappings, ...v200Mappings, ...v201Mappings]
 const expectedCdn = new Map(mappings.map(([, key, url]) => [key, url]))
-const localScenes = ['九霄仙墟', '坊市长街', '洞府器房', '混沌仙墟', '灵泉洞府', '炼丹室', '赤炎古道', '赤炎龙墟']
+const localScenes = []
 
 function folderFor(source) {
   if (/\.(?:mp4|webm)$/.test(source)) return 'video'
@@ -26,28 +30,46 @@ function folderFor(source) {
   assert.fail('Unclassified source filename ' + source)
 }
 
-test('exact CDN map and inverse cover 286 of the 305 real files', async () => {
+test('battle focus uses visible portrait bounds regardless of alias, encoding or CDN availability', () => {
+  const a = harness()
+  for (const [key, center] of [['赤眼妖狼', .60], ['雷纹玄豹', .63], ['噬脉玄虎', .55], ['青衫剑修', .5], ['青苔石傀', .5]]) {
+    const path = 'actors/' + key + '.png'
+    assert.equal(a.actorCenterY(path), center)
+    assert.equal(a.actorCenterY(a.localAssetUrl(path)), center)
+    a.resolveAssetFallback(a.assetUrl(path))
+    assert.equal(a.actorCenterY(key + '.png'), center)
+  }
+  assert.equal(a.actorCenterY('monster_demon_wolf.png'), .60)
+  assert.equal(a.actorCenterY('unknown.png'), .5)
+})
+
+test('exact CDN map and inverse cover 323 of the 334 real files', async () => {
   const assets = harness()
   assert.equal(rows.length, 287)
   assert.equal(baselineMappings.length, 268)
-  assert.equal(newMappings.length, 18)
-  assert.equal(expectedCdn.size, 286)
-  assert.equal(new Set(expectedCdn.values()).size, 286)
-  assert.equal(assets.CDN_TO_LOCAL_KEY.size, 286)
+  assert.equal(v100Mappings.length, 18)
+  assert.equal(v200Mappings.length, 38)
+  assert.equal(v201Mappings.length, 51)
+  assert.equal(new Set(v201Mappings.map(([, key]) => key)).size, 51)
+  assert.equal(new Set(v201Mappings.map(([, , url]) => url)).size, 51)
+  assert.equal(expectedCdn.size, 323)
+  assert.equal(new Set(expectedCdn.values()).size, 323)
+  assert.equal(assets.CDN_TO_LOCAL_KEY.size, 323)
   assert.deepEqual({ ...assets.CDN_ASSETS }, Object.fromEntries(expectedCdn))
   const counts = {}, localOnly = [], expectedFiles = new Set()
   const allFiles = [
     ...rows.map(([, original, localized]) => ({ key: folderFor(original) + '/' + localized, alias: folderFor(original) + '/' + original })),
-    ...newMappings.map(([, key]) => ({ key, alias: key })),
+    ...[...v100Mappings, ...v200Mappings, ...v201Mappings].map(([, key]) => ({ key, alias: key })),
   ]
   for (const { key, alias } of allFiles) {
     const folder = key.split('/')[0]
+    if (expectedFiles.has(key)) continue
     expectedFiles.add(key)
     const encoded = localPath(key)
     const cdn = expectedCdn.get(key)
     if (cdn) {
       counts[folder] = (counts[folder] ?? 0) + 1
-      assert.match(cdn, /^https:\/\/1636471\.cdn\.123clouddisk\.com\/1636471\/[a-z\d]+==\.(png|webp)$/i)
+      assert.match(cdn, /^https:\/\/1636471\.cdn\.123clouddisk\.com\/1636471\/[a-z\d]+==\.(png|webp|svg)$/i)
       assert.equal(assets.CDN_TO_LOCAL_KEY.get(cdn), key)
       assert.ok(cdn.endsWith(key.slice(key.lastIndexOf('.'))), key)
     } else localOnly.push(key)
@@ -59,12 +81,47 @@ test('exact CDN map and inverse cover 286 of the 305 real files', async () => {
   }
   const inventory = (await readdir(root, { recursive: true, withFileTypes: true }))
     .filter(entry => entry.isFile()).map(entry => entry.parentPath.split(/[\\/]/).at(-1) + '/' + entry.name)
-  assert.equal(inventory.length, 305)
+  assert.equal(inventory.length, 334)
   assert.deepEqual(new Set(inventory), expectedFiles)
-  assert.deepEqual(counts, { icons: 169, actors: 31, vfx: 64, npcs: 6, scenes: 16 })
+  assert.deepEqual(counts, { icons: 193, actors: 31, vfx: 64, npcs: 6, scenes: 29 })
   assert.deepEqual(localOnly.filter(key => key.startsWith('scenes/')).sort(), localScenes.map(name => 'scenes/' + name + '.webp').sort())
   assert.equal(localOnly.filter(key => key.startsWith('video/')).length, 11)
-  assert.equal(localOnly.length, 19)
+  assert.equal(localOnly.length, 11)
+})
+
+test('all 22 v2.0.1 monster and boss fallbacks are 512px square PNGs', async () => {
+  const actors = v201Mappings.filter(([, key]) => key.startsWith('actors/'))
+  assert.equal(actors.length, 22)
+  for (const [, key] of actors) {
+    const file = await readFile(new URL(key, root))
+    assert.equal(file.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', key)
+    assert.deepEqual([file.readUInt32BE(16), file.readUInt32BE(20)], [512, 512], key)
+  }
+})
+
+test('each v2.0.1 scene, NPC, actor and control icon falls back to its own local file', () => {
+  const assets = harness()
+  const stop = assets.installAssetFallback()
+  // Mount the whole batch before failures trip the consecutive-error circuit breaker.
+  const pending = v201Mappings.map(([, key]) => [key, assets.image(assets.assetUrl(key))])
+  for (const [key, image] of pending) {
+    assert.equal(assets.signal('error', image), true, key)
+    assert.equal(image.src, assets.local(key), key)
+    assert.equal(assets.signal('error', image), false, key)
+  }
+  stop()
+})
+
+test('desktop scenes default to stills and respect saved video and motion settings', () => {
+  for (const [saved, enabled] of [[{}, false], [{ dynamicVideo: true }, true],
+    [{ dynamicVideo: false }, false], [{ dynamicVideo: true, reduceMotion: true }, false]]) {
+    const prefs = harness('', saved).load('composables/usePreferences')
+    const scope = vue.effectScope()
+    scope.run(() => prefs.initializePreferences())
+    assert.equal(prefs.usePreferences().dynamicVideo, saved.dynamicVideo ?? false)
+    assert.equal(prefs.sceneVideoEnabled.value, enabled)
+    scope.stop()
+  }
 })
 
 test('helper paths preserve aliases, explicit base URLs and safe encoding', () => {

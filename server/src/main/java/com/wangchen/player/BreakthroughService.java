@@ -53,16 +53,16 @@ public class BreakthroughService {
         preview.put("expRequired", realm.path("expRequired").longValue());
         preview.put("breakthroughStones", realm.path("breakthroughStones").asLong(0));
         preview.put("baseRate", realm.path("breakthroughRate").decimalValue());
+        preview.put("rateCap", BreakthroughPills.rateCap(realm));
         preview.put("pillBonus", BreakthroughPills.bonus("elixir_breakthrough", player.getRealmOrder()));
         preview.put("pillsOwned", BreakthroughPills.count(jdbc, player.getId(), "elixir_breakthrough"));
-        preview.put("pillOptions", BreakthroughPills.CODES.stream().map(code -> Map.of(
-                "code", code, "name", configuration.require("items", code).path("name").asText(),
-                "owned", BreakthroughPills.count(jdbc, player.getId(), code),
-                "bonus", BreakthroughPills.bonus(code, player.getRealmOrder()),
-                "requiredRealmOrder", configuration.require("items", code).path("requiredRealmOrder").asInt(1))).toList());
+        preview.put("pillOptions", BreakthroughPills.CODES.stream().map(code -> BreakthroughPills.preview(
+                realm, configuration.require("items", code), code, BreakthroughPills.count(jdbc, player.getId(), code), next != null)).toList());
         preview.put("failureExpLoss", failureLoss(realm));
         preview.put("requiresTribulation", realm.has("tribulation"));
-        preview.put("ready", access.canStartBreakthrough(player) && next != null && player.getExp() >= realm.path("expRequired").longValue()
+        boolean actionLocked = !access.canStartBreakthrough(player);
+        preview.put("actionLocked", actionLocked);
+        preview.put("ready", !actionLocked && next != null && player.getExp() >= realm.path("expRequired").longValue()
                 && player.getSpiritStones() >= realm.path("breakthroughStones").asLong());
         preview.put("stats", next == null ? null : calculator.calculate(player.getId(), next.path("code").asText(), configuration));
         return preview;
@@ -91,7 +91,7 @@ public class BreakthroughService {
         if (player.getSpiritStones() < stoneCost) throw new BusinessException(409, "叩关灵石不足");
         BigDecimal rate = BreakthroughPills.rate(current, pillCode, pills);
         Instant now = time.now();
-        BreakthroughPills.consume(jdbc, configuration, player, pillCode, pills, now);
+        BreakthroughPills.prepare(jdbc, configuration, player, current, pillCode, pills, true).consume(jdbc, now);
         boolean success = roll.nextDouble() < rate.doubleValue();
         long spent = success ? required : failureLoss(current);
         player.setSpiritStones(player.getSpiritStones() - stoneCost);

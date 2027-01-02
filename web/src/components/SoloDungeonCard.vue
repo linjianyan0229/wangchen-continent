@@ -1,21 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useSceneBackground } from '../composables/useSceneBackground'
+import { useGameDataStore } from '../stores/game'
 import type { SoloDungeonStatus } from '../types'
 import { assetUrl } from '../utils/assets'
+import { useSceneBackground } from '../composables/useSceneBackground'
 import PixelButton from './pixel/PixelButton.vue'
 import PixelPanel from './pixel/PixelPanel.vue'
 
 const props = defineProps<{ status: SoloDungeonStatus; realmName: string; unlocked: boolean; canPlay: boolean; passOwned: number; canAdd: boolean }>()
 defineEmits<{ challenge: []; sweep: []; add: [] }>()
 const dungeon = computed(() => props.status.dungeon)
+const scene = useSceneBackground(() => assetUrl(dungeon.value.background))
 const progress = computed(() => props.status.progress)
-const background = useSceneBackground(() => assetUrl(dungeon.value.background))
-const backgroundImage = computed(() => 'linear-gradient(0deg,#102722,#112b21de 48%,#0a1918a8),url(' + JSON.stringify(background.value) + ')')
+const data = useGameDataStore()
+const drops = computed(() => dungeon.value.rewards.drops.map(drop => ({
+  ...drop, config: data.bundle?.items.find(i => i.code === drop.itemCode),
+})))
 </script>
 
 <template>
-  <PixelPanel class="solo-card" :style="{ backgroundImage }">
+  <PixelPanel class="solo-card" :style="{ backgroundImage: 'linear-gradient(165deg, #0c1114ab, #0c1114e6 65%), url(' + JSON.stringify(scene) + ')' }">
     <div class="solo-card-heading">
       <div>
         <span class="eyebrow">{{ realmName }}解锁</span>
@@ -28,6 +32,12 @@ const backgroundImage = computed(() => 'linear-gradient(0deg,#102722,#112b21de 4
     <ol class="solo-waves" aria-label="副本波次">
       <li v-for="(entry, index) in dungeon.waves" :key="index">{{ index + 1 }} · {{ entry.name }}</li>
     </ol>
+    <div class="trial-drops" aria-label="通关掉率">
+      <span v-for="drop in drops" :key="drop.itemCode">
+        <img v-if="drop.config" :src="assetUrl('icons/' + drop.config.icon)" :alt="drop.config.name" :title="drop.config.name" />
+        {{ +(drop.chance * 100).toFixed(2) }}%
+      </span>
+    </div>
     <dl class="solo-stats">
       <div><dt>今日剩余</dt><dd>{{ Math.max(0, progress.dailyLimit - progress.dailyAttempts) }} / {{ progress.dailyLimit }}</dd></div>
       <div><dt>通关次数</dt><dd>{{ progress.totalClears }}</dd></div>
@@ -44,21 +54,18 @@ const backgroundImage = computed(() => 'linear-gradient(0deg,#102722,#112b21de 4
 </template>
 
 <style scoped>
-.solo-card { display: flex; flex-direction: column; min-width: 0; padding: 13px; background-position: center; background-size: cover; }
+.solo-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; gap:5px; background-position: center; background-size: cover; }
 .solo-card-heading { display: flex; gap: 4px; align-items: center; justify-content: space-between; min-height: 78px; }
-.solo-card-heading .eyebrow { color: #fff0cb; text-shadow: 0 1px 2px #071b18; }
-.solo-card-heading img { flex-shrink: 0; object-fit: contain; width: clamp(42px, 5vw, 74px); height: auto; image-rendering: pixelated; }
-.solo-waves { display: grid; gap: 4px; margin: 8px 0 12px; padding: 0; list-style: none; color: #dfd4a8; font-size: 11px; }
-.solo-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: auto 0 4px; font-size: 11px; }
-.solo-stats div { padding: 4px 2px; min-width: 0; text-align: center; background: #0c221de6; border: 1px solid #53654f; }
+.solo-card-heading .eyebrow { color:#fff0cb; background:#13191d; border:1px solid var(--gold-line-active); padding:3px 7px; }
+.solo-card-heading img { flex-shrink: 0; object-fit: contain; width: clamp(68px, 6.5vw, 88px); height: auto; image-rendering: auto; }
+.solo-waves { display: grid; gap: 4px; margin: 8px 0 12px; padding: 0; list-style: none; color: #dfd4a8; font-size: 13px; }
+.solo-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: auto 0 4px; font-size: 13px; }
+.solo-stats div { padding: 4px 2px; min-width: 0; text-align: center; background: #0c1216e6; border: 1px solid var(--gold-line); }
 .solo-stats dt { color: #bdc8a8; }
 .solo-stats dd { color: #ffdfa0; margin: 2px 0 0; font-weight: bold; }
 .solo-card h2 { color: #f1d797; margin: 5px 0; font-size: 18px; }
-.solo-card p { margin: 5px 0; line-height: 1.6; font-size: 12px; }
+.solo-card p { margin: 5px 0; line-height: 1.6; font-size: 13px; }
 .solo-note { color: #bbcca9; }
 .solo-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-.solo-actions .pixel-button { padding: 5px 8px; min-height: 31px; font-size: 12px; }
-@media (max-width: 720px) {
-  .solo-card-heading img { width: 74px; }
-}
+.solo-actions .pixel-button { padding: 5px 8px; min-height: 31px; font-size: 13px; }
 </style>

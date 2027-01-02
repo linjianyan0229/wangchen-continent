@@ -83,7 +83,7 @@ p { padding: 12px 0; }
 [role=status], [role=alert] { position: sticky; top: 0; z-index: 1; background: #374538; color: #ffdd93; padding: 8px 12px; border-left: 3px solid #bf9e59; }
 [role=alert] { color: #fdb499; }
 article { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.15fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #63716880; }
-article img { width: 40px; height: 40px; image-rendering: pixelated; filter: grayscale(.85) brightness(.92); outline: 1px solid #a48b59; }
+article img { width: 40px; height: 40px; image-rendering:auto; filter: grayscale(.85) brightness(.92); outline: 1px solid #a48b59; }
 article button { max-width: 120px; }
 strong { color: #e2cf9d; font-size: 14px; }
 .fallen-identity span { padding: 2px 5px; color: #c1dcca; background: #344e48; font-size: 11px; }

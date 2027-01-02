@@ -6,7 +6,6 @@ import { api } from '../api'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
 import PixelPanel from './pixel/PixelPanel.vue'
 import PixelModal from './pixel/PixelModal.vue'
-import PixelSceneMedia from './pixel/PixelSceneMedia.vue'
 import { alchemist } from '../utils/sectIdentity'
 import Treasure from './social/Treasure.vue'
 import { amount, remaining, stamp, usePanel, type Row } from './social/panel'
@@ -25,7 +24,7 @@ const player = usePlayerStore(), data = useGameDataStore()
 const me = ref<Me>(), directory = ref<Directory>(), page = ref(1)
 const dialog = shallowRef<Dialog>()
 const name = ref(''), joinMode = ref('APPROVAL'), announcement = ref(''), message = ref('')
-type Tab = 'overview' | 'members' | 'shop' | 'boss'
+type Tab = 'overview' | 'daily' | 'members' | 'shop' | 'boss'
 type Goods = Row<'Goods'>
 type Shop = Omit<Row<'SectShop'>, 'goods'> & { goods: Goods[] }
 type Boss = Omit<Row<'WeeklyBoss'>, 'ranking' | 'battleLog'> & { ranking: Row<'DamageRank'>[]; battleLog: Row<'BossRound'>[] }
@@ -71,7 +70,7 @@ async function load() {
   }
   me.value = next
   if (!next.sect) { sermon.value = undefined; await list() }
-  else if (sectTab.value === 'overview') sermon.value = await api<SermonStatus>('/sect/sermon')
+  else if (sectTab.value === 'daily') sermon.value = await api<SermonStatus>('/sect/sermon')
   else if (sectTab.value === 'shop') shop.value = await api<Shop>('/sects/me/shop')
   else if (sectTab.value === 'boss') boss.value = await api<Boss>('/sects/me/weekly-boss')
 }
@@ -184,10 +183,9 @@ function offer(paid: boolean) {
 <template>
   <PixelPanel class="wc-social sect">
     <header ref="header" class="sc-hero">
-      <PixelSceneMedia class="sc-media" :poster="assetUrl('scenes/宗门大殿.webp')"  :video-base="videoAsset('scene-sect-hall-loop', 'webm').replace(/\.webm$/, '')" />
       <div class="sc-hero-copy">
-        <div class="sc-row sc-gold"><img :src="assetUrl('icons/宗门令牌.png')" alt="" width="26" />{{ home ? '仙门大殿 · ' + home.level + ' 级' : '仙门名册' }}</div>
-        <h2>{{ home?.name ?? '天下宗门' }}</h2>
+        <div class="sc-row sc-gold"><img :src="assetUrl('icons/nav-sect.svg')" alt="" width="26" />{{ home ? '仙门大殿 · ' + home.level + ' 级' : '仙门名册' }}</div>
+        <h2>{{ home?.name ?? '天下宗门' }} <span v-if="me?.role" class="seal">{{ roleName(me.role) }}</span></h2>
         <p v-if="home">宗主 {{ home.leaderName }} · 同门 {{ home.memberCount }}/{{ home.memberCap }} · {{ home.joinMode === 'OPEN' ? '免审直入' : '需审批' }}</p>
         <p v-else-if="me">炼气中期可建宗 · 需 500 灵石</p>
       </div>
@@ -209,20 +207,22 @@ function offer(paid: boolean) {
           </div>
         </article>
       </div>
-      <p v-if="directory && !directory.total" class="sc-empty sc-muted">尚无宗门，静候道友开山立派。</p>
+      <p v-if="directory && !directory.total" class="sc-empty">尚无宗门，静候道友开山立派。</p>
       <div v-if="pages > 1" class="sc-pages">
         <button class="sc-btn" :disabled="pending || page === 1" @click="go(page - 1)">上一页</button>{{ page }} / {{ pages }}
         <button class="sc-btn" :disabled="pending || page >= pages" @click="go(page + 1)">下一页</button>
       </div>
     </template>
-    <template v-if="me && home">
-      <button v-if="sectTab === 'overview'" type="button" class="edict" :aria-expanded="announcementOpen" @click="announcementOpen = !announcementOpen"><b>宗门公告</b><span>{{ me.notice || '暂无公告' }}</span><small>{{ announcementOpen ? '收起' : '展开' }}</small></button>
+    <div v-if="me && home" class="sect-layout">
       <nav class="sect-subtabs" role="tablist" aria-label="宗门信息">
         <button type="button" role="tab" :aria-selected="sectTab === 'overview'" @click="selectSectTab('overview')">宗门总览</button>
-        <button type="button" role="tab" :aria-selected="sectTab === 'shop'" @click="selectSectTab('shop')"><img :src="assetUrl('icons/宗门藏宝阁.png')" width="22" alt="" />藏宝阁</button>
+        <button type="button" role="tab" :aria-selected="sectTab === 'daily'" @click="selectSectTab('daily')">每日事务</button>
         <button type="button" role="tab" :aria-selected="sectTab === 'boss'" @click="selectSectTab('boss')"><img :src="assetUrl('icons/镇宗号角.png')" width="22" alt="" />镇宗妖兽</button>
         <button type="button" role="tab" :aria-selected="sectTab === 'members'" @click="selectSectTab('members')">同门名录 <b v-if="manager && me.applications.length" class="application-count">{{ me.applications.length }}</b></button>
+        <button type="button" role="tab" :aria-selected="sectTab === 'shop'" @click="selectSectTab('shop')"><img :src="assetUrl('icons/宗门藏宝阁.png')" width="22" alt="" />宗门藏阁</button>
       </nav>
+      <div class="sect-detail ink-plate">
+      <button v-if="sectTab === 'overview'" type="button" class="edict" :aria-expanded="announcementOpen" @click="announcementOpen = !announcementOpen"><b>宗门公告</b><span>{{ me.notice || '暂无公告' }}</span><small>{{ announcementOpen ? '收起' : '展开' }}</small></button>
       <div v-if="sectTab === 'overview'" class="sc-grid overview-grid">
         <section class="sc-card school">
           <h3 class="sc-row"><img :src="assetUrl('icons/宗门灵脉.png')" alt="" width="32" />灵脉 {{ home.spiritVeinLevel }} 级</h3>
@@ -236,6 +236,8 @@ function offer(paid: boolean) {
           </template>
           <span v-else class="sc-gold">灵脉已至最高等级</span>
         </section>
+      </div>
+      <div v-if="sectTab === 'daily'" class="sc-grid overview-grid">
         <section class="sc-card school">
           <div class="sc-row sc-between"><h3>每日供奉</h3><span class="sc-muted">每日一次 · 北京时间零点重置</span></div>
           <div v-if="me.checkedInToday" class="sc-empty sc-gold">今日已供奉 · 明日再来</div>
@@ -325,7 +327,8 @@ function offer(paid: boolean) {
         </article>
       </section>
       <div v-if="sectTab === 'overview'" class="sc-row sc-end sect-depart"><button class="sc-btn danger" :disabled="pending" @click="depart">{{ leader ? '解散宗门' : '退出宗门' }}</button></div>
-    </template>
+      </div>
+    </div>
   </PixelPanel>
 
   <PixelModal v-if="dialog" :title="dialog.title" :dismissible="!busy" @close="close">
@@ -354,15 +357,15 @@ function offer(paid: boolean) {
 <style scoped>
 .school { display:flex; flex-direction:column; gap:10px; align-items:stretch }
 .school > :last-child { margin-top:auto }
-.edict { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; width:100%; max-height:40px; overflow:hidden; margin-top:8px; padding:7px 10px; color:#45341e; background:linear-gradient(105deg,#ceba8d,#ece1bf,#d4be92); border:2px double #967347; text-align:left; font:inherit; font-size:12px }
+.edict { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; width:100%; max-height:40px; overflow:hidden; margin-top:8px; padding:7px 10px; color:var(--text-primary); background:var(--ink-glass-strong); border:2px double #967347; text-align:left; font:inherit; font-size:12px }
 .edict[aria-expanded="true"] { max-height:120px; align-items:start }
 .edict span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden }
 .edict[aria-expanded="true"] span { -webkit-line-clamp:3; white-space:normal }
-.edict small { color:#6d5734; font-size:10px; white-space:nowrap }
+.edict small { color:var(--text-secondary); font-size:10px; white-space:nowrap }
 .sect-subtabs { display:flex; gap:5px; margin:9px 0 4px; padding-bottom:7px; border-bottom:2px double #90754b }
 .sect-subtabs button { flex:1; min-width:0; min-height:34px; padding:5px 7px; color:#e9dfc9; background:#203e36; border:1px solid #797b5e; font:inherit; font-size:12px }
-.sect-subtabs button[aria-selected="true"] { color:#291e0c; background:linear-gradient(#e9ce8c,#bd9756); border-color:#f1d69a }
-.sect-subtabs small,.application-count { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#983e30; color:#fff0d7; font-size:10px }
+.sect-subtabs button[aria-selected="true"] { color:var(--text-primary); background:var(--ink-glass-strong); border-color:#f1d69a }
+.sect-subtabs small,.application-count { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#172127de; color:#fff0d7; font-size:10px }
 .sermon { grid-column:1 / -1 }
 .overview-grid { margin-top:6px!important }
 .boon { padding:3px 7px; font-size:12px; background:#23473b; border:1px solid #597c64; color:#b0e6c6 }
@@ -394,7 +397,7 @@ textarea { resize:vertical }
 .goods .sc-btn { min-height:28px; padding:3px 6px; font-size:12px }
 .locked { filter:grayscale(.9); opacity:.73 }
 .beast { display:grid; grid-template-columns:clamp(80px,26%,154px) 1fr; align-items:center; gap:8px; background:radial-gradient(ellipse at 14% 100%,#5f5135,#122521 64%) }
-.beast img { width:100%; aspect-ratio:1; object-fit:contain; image-rendering:pixelated }
+.beast img { width:100%; aspect-ratio:1; object-fit:contain; image-rendering:auto }
 .beast progress { accent-color:#dc644e; height:14px }
 .beast button { margin-top:5px; width:100% }
 .strike { font-size:12px; padding:4px 0; border-bottom:1px dashed #586759 }

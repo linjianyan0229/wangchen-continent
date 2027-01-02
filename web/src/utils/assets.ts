@@ -452,6 +452,13 @@ export function assetUrl(path: string): string {
   return Object.hasOwn(CDN_ASSETS, key) ? availableAssetUrl(CDN_ASSETS[key]!) : '/assets/' + encodedKey(key)
 }
 
+// Vertical midpoint of the visible silhouette in each square battle sprite.
+// These three crouching beasts have more transparent space above them.
+const actorCenters = new Map([['赤眼妖狼.png', .60], ['雷纹玄豹.png', .63], ['噬脉玄虎.png', .55]])
+export function actorCenterY(portrait: string): number {
+  return actorCenters.get(assetKey(portrait)?.split('/').at(-1) ?? '') ?? .5
+}
+
 export function actorPortraitPath(code: string, fallback = '青衫剑修.png'): string {
   const file = ACTOR_FILES[code] ?? (code.endsWith('.png') ? code : code + '.png')
   return assetUrl('actors/' + (file || fallback))

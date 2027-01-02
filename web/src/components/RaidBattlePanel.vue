@@ -12,6 +12,7 @@ import { actorPortraitPath, assetUrl, videoAsset } from '../utils/assets'
 import { ensureVfxReady, isVfxReady, preloadVfx, resolvedVfxUrl } from '../utils/vfxPreload'
 import type { Raid, Slot } from '../types/raid'
 import PixelModal from './pixel/PixelModal.vue'
+import RaidVfxLayer, { type RaidFrame } from './battle/RaidVfxLayer.vue'
 
 const props = defineProps<{ raid: Raid }>()
 const raidBackground = useSceneBackground(() => assetUrl(props.raid.background))
@@ -142,15 +143,9 @@ function key(e: KeyboardEvent) {
   if ('1234'.includes(k)) select(skills.value[Number(k) - 1])
   if ('QWE'.includes(k)) select(potions.value['QWE'.indexOf(k)])
 }
-interface RaidFrame {
-  id: string
-  frame: string
-  ally: boolean
-  delay: string
-  url: string
-  loaded: boolean
-}
 const frames = ref<RaidFrame[]>([])
+const bossFrames = computed(() => frames.value.filter(fx => !fx.ally))
+const allyFrames = computed(() => frames.value.filter(fx => fx.ally))
 const warningVfx = 'vfx_boss_warning_sigil'
 const warningUrl = ref('')
 const batchKey = computed(() => JSON.stringify([props.raid.round, props.raid.status, props.raid.effects]))
@@ -289,8 +284,12 @@ onBeforeUnmount(() => {
             <b v-if="boss.attackBonus">攻 +{{ Math.round(boss.attackBonus * 100) }}%</b>
             <b v-if="boss.weakUntil >= raid.round">霜禁 ↓</b></small
           >
-          <img class="beast" :src="assetUrl(boss.config.portrait)" alt="" />
-          <img v-if="raid.telegraph && warningUrl" class="sigil" :src="warningUrl" alt="蓄力" />
+          <div class="boss-art">
+            <img class="beast" :src="assetUrl(boss.config.portrait)" alt="" />
+            <img v-if="raid.telegraph && warningUrl" class="sigil" :src="warningUrl" alt="蓄力" />
+            <RaidVfxLayer :frames="bossFrames" :intro="intro" :reduced="prefs.reduceMotion"
+              @load="onFrameLoad" @error="onFrameError" @end="removeFrame" />
+          </div>
         </div>
         <div v-if="active" class="allies">
           <article
@@ -311,20 +310,8 @@ onBeforeUnmount(() => {
             <small v-if="m.buffs.length">{{ m.buffs.map((b) => b.name).join(' · ') }}</small>
             <b>{{ m.downed ? '重伤倒地' : m.actionSubmitted ? '✓ 已令' : '思索中' }}</b>
           </article>
-        </div>
-        <div class="effects" aria-hidden="true">
-          <template v-for="fx in frames" :key="fx.id">
-            <img
-              v-if="fx.url"
-              :class="{ ally: fx.ally, play: fx.loaded && !intro }"
-              :style="{ '--fx-delay': fx.delay }"
-              :src="fx.url"
-              alt=""
-              @load="onFrameLoad($event, fx)"
-              @error="onFrameError($event, fx)"
-              @animationend="removeFrame(fx)"
-            />
-          </template>
+          <RaidVfxLayer :frames="allyFrames" :intro="intro" :reduced="prefs.reduceMotion"
+            @load="onFrameLoad" @error="onFrameError" @end="removeFrame" />
         </div>
       </div>
       <template v-if="active">
@@ -471,7 +458,7 @@ onBeforeUnmount(() => {
   flex-basis: 100%;
 }
 .loot small {
-  color: #865d29;
+  color: var(--gold-bright);
 }
 .slots button {
   display: flex;
@@ -484,7 +471,7 @@ onBeforeUnmount(() => {
   display: inline-block;
 }
 img {
-  image-rendering: pixelated;
+  image-rendering:auto;
   vertical-align: middle;
   object-fit: contain;
 }
@@ -589,6 +576,7 @@ header b {
 .health::after {
   left: 70%;
 }
+.boss-art { position: relative; }
 .beast,
 .sigil {
   width: 100%;
@@ -603,8 +591,11 @@ header b {
   animation: ember 0.85s alternate infinite;
 }
 .allies {
+  --hero-height: clamp(62px, 11vw, 126px);
+  --hero-padding: 5px;
+  position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: center;
   gap: 5px;
 }
@@ -615,13 +606,13 @@ article {
   gap: 4px;
   font-size: 11px;
   color: #ebebcd;
-  padding: 5px;
+  padding: var(--hero-padding);
   background: linear-gradient(transparent 32%, #0b1d20e6 55%);
   border-bottom: 2px solid #7a9983;
 }
 .hero {
   width: 100%;
-  height: clamp(62px, 11vw, 126px);
+  height: var(--hero-height);
   object-position: center bottom;
   filter: drop-shadow(0 3px 5px #000a);
 }
@@ -647,26 +638,9 @@ article small {
 .vitals span {
   white-space: nowrap;
 }
-.effects {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  mix-blend-mode: screen;
-}
-.effects img {
-  position: absolute;
-  width: 44%;
-  height: 95%;
-  right: 0;
-  opacity: 0;
-  animation: none;
-}
-.effects img.play {
-  animation: flash 0.65s ease-out var(--fx-delay) both;
-}
-.effects .ally {
-  left: 0;
-  width: 55%;
+.allies .effects {
+  top: var(--hero-padding);
+  height: var(--hero-height);
 }
 .journal {
   background: #091c1c;
@@ -730,8 +704,8 @@ button:not(:disabled):hover {
 }
 .outcome {
   padding: 12px;
-  background: #f2dfb5;
-  color: #49361e;
+  background: var(--ink-glass-strong);
+  color: var(--text-primary);
 }
 .defeat {
   border: 3px double #517569;
@@ -751,7 +725,7 @@ th {
   border-bottom: 1px solid #b89c72;
 }
 td b {
-  color: #995915;
+  color: var(--gold-bright);
   display: block;
 }
 .loot {
@@ -768,32 +742,12 @@ td b {
     filter: brightness(1.35);
   }
 }
-@keyframes flash {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
-}
 .reduced * {
   animation: none !important;
-}
-@keyframes vfx-static {
-  0% { opacity: 0; }
-  12%, 80% { opacity: 0.95; }
-  100% { opacity: 0; }
-}
-.raid.reduced .effects img.play {
-  animation: vfx-static 0.55s linear var(--fx-delay) both !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .raid * {
     animation: none !important;
-  }
-  .effects img.play {
-    animation: vfx-static 0.55s linear var(--fx-delay) both !important;
   }
 }
 @media (max-width: 680px) {
@@ -810,28 +764,17 @@ td b {
   .sigil {
     height: 100px;
   }
-  .hero {
-    height: 66px;
-  }
   .allies {
+    --hero-height: 66px;
+    --hero-padding: 3px;
     gap: 3px;
   }
   article {
     font-size: 10px;
-    padding: 3px;
     gap: 2px;
   }
   article small {
     font-size: 9px;
-  }
-  .effects img {
-    top: 0;
-    width: 100%;
-    height: 50%;
-  }
-  .effects .ally {
-    top: 50%;
-    width: 100%;
   }
   .orders {
     padding: 6px 4px 0;

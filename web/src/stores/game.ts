@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { api } from '../api'
 import type { AuthResult, Bundle, Player } from '../types'
@@ -40,6 +40,10 @@ export const useGameDataStore = defineStore('game-data', () => {
 })
 export const usePlayerStore = defineStore('player', () => {
   const player = ref<Player | null>(null)
+  // Pair a new server sample with its receipt time, including creation and relogin.
+  watch(player, snapshot => {
+    if (snapshot?.idleServerTime != null) snapshot.idleReceivedAt = Date.now()
+  }, { flush: 'sync' })
   const realm = computed(() => useGameDataStore().bundle?.realms.find(r => r.code === player.value?.realmCode))
   async function refresh() {
     if (hasPlayerDied()) return
@@ -56,7 +60,7 @@ export const useExploreStore = defineStore('explore', () => {
     logs.value.push({ id: Date.now() + Math.random(), time: new Date().toLocaleTimeString('zh-CN', { hour12: false }), text })
     if (logs.value.length > 200) logs.value.shift()
   }
-  const codexOpen = ref(false), regionRevision = ref(0)
+  const codexOpen = ref(false), regionRevision = ref(0), exploreRegionCode = ref('')
   const characters = computed(() => {
     const player = usePlayerStore().player, bundle = useGameDataStore().bundle
     return (bundle?.npcs ?? []).map(npc => {
@@ -66,5 +70,5 @@ export const useExploreStore = defineStore('explore', () => {
     })
   })
   const met = computed(() => characters.value.filter(n => n.count).length + '/' + characters.value.length)
-  return { logs, log, characters, met, codexOpen, regionRevision }
+  return { logs, log, characters, met, codexOpen, regionRevision, exploreRegionCode }
 })

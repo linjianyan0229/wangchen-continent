@@ -11,6 +11,7 @@ const emit = defineEmits<{ close: [] }>()
 const auth = useAuthStore(), data = useGameDataStore(), store = usePlayerStore()
 const { busy, error, notice, run } = usePlayerAction()
 const playerId = ref<string | number>(String(store.player?.id ?? '')), exp = ref<string | number>(''), spiritStones = ref<string | number>(''), stamina = ref<string | number>(''), itemCode = ref(''), quantity = ref<string | number>('1')
+const inspectedRealm = ref(store.player?.realmCode)
 const reloadVersion = ref('')
 const sectName = ref(''), sectTitle = ref('')
 async function setSect() {
@@ -56,10 +57,17 @@ async function reload() {
 
 <template>
   <PixelModal v-if="auth.role === 'GM'" title="天机阁 · GM 调试" :dismissible="!busy" @close="emit('close')">
+    <label class="gm-reference">境界查阅 · 仅供参考
+      <select v-model="inspectedRealm" aria-label="查阅境界">
+        <option v-for="realm in data.bundle?.realms" :key="realm.code" :value="realm.code">
+          第 {{ realm.order }} 阶 · {{ realm.name }}{{ realm.tribulation ? ' · ' + realm.tribulation.name : '' }}
+        </option>
+      </select>
+    </label>
     <form class="gm-form" @submit.prevent="grant">
       <label class="gm-target">目标角色编号<input v-model="playerId" type="number" min="1" step="1" required :disabled="busy" /></label>
       <div class="gm-resource-grid"><label>修为<input v-model="exp" type="number" min="0" step="1" placeholder="留空不赠予" :disabled="busy" /></label><label>灵石<input v-model="spiritStones" type="number" min="0" step="1" placeholder="留空不赠予" :disabled="busy" /></label><label>精力<input v-model="stamina" type="number" min="0" step="1" placeholder="留空不赠予" :disabled="busy" /></label></div>
-      <div class="gm-item-grid"><label>赠予物品<select v-model="itemCode" :disabled="busy"><option value="">不赠予物品</option><option v-for="item in data.bundle?.items ?? []" :key="item.code" :value="item.code">{{ item.name }}</option></select></label><label>数量<input v-model="quantity" type="number" min="1" step="1" :disabled="busy || !itemCode" /></label></div>
+      <div class="gm-item-grid"><label>赠予物品<select v-model="itemCode" :disabled="busy"><option value="">不赠予物品</option><option v-for="item in data.bundle?.items ?? []" :key="item.code" :value="item.code">{{ item.name || item.code }}</option></select></label><label>数量<input v-model="quantity" type="number" min="1" step="1" :disabled="busy || !itemCode" /></label></div>
       <div class="dialog-actions"><PixelButton tone="gold" type="submit" :disabled="busy">{{ busy ? '天机运转…' : '确认赠予' }}</PixelButton></div>
     </form>
     <form class="gm-reload gm-form" @submit.prevent="setSect"><h3>宗门与身份</h3><p>使用上方目标角色编号；宗门或身份留空分别重置为「散修」「无门无派」。</p><label>宗门（最多 16 字）<input v-model="sectName" maxlength="16" placeholder="留空恢复散修" :disabled="busy" /></label><label>身份（最多 12 字）<input v-model="sectTitle" maxlength="12" placeholder="留空恢复无门无派" :disabled="busy" /></label><PixelButton type="submit" :disabled="busy">设定宗门身份</PixelButton></form>

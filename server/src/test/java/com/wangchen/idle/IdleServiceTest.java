@@ -15,6 +15,7 @@ import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -90,6 +91,8 @@ class IdleServiceTest {
             when(row.getTimestamp("stamina_updated_at")).thenReturn(Timestamp.from(stored.getStaminaUpdatedAt()));
             when(row.getString("idle_region_code")).thenReturn(stored.getIdleRegionCode());
             when(row.getTimestamp("idle_settled_at")).thenReturn(Timestamp.from(stored.getIdleSettledAt()));
+            when(row.getBigDecimal("idle_exp_remainder")).thenReturn(stored.getIdleExpRemainder());
+            when(row.getBigDecimal("idle_stones_remainder")).thenReturn(stored.getIdleStonesRemainder());
             when(row.getTimestamp("exp_buff_started_at")).thenReturn(stored.getExpBuffStartedAt() == null ? null : Timestamp.from(stored.getExpBuffStartedAt()));
             when(row.getTimestamp("exp_buff_until")).thenReturn(stored.getExpBuffUntil() == null ? null : Timestamp.from(stored.getExpBuffUntil()));
             when(row.getBigDecimal("exp_buff_ratio")).thenReturn(stored.getExpBuffRatio());
@@ -101,14 +104,16 @@ class IdleServiceTest {
             String sql = (String) args[0];
             if (sql.contains("UPDATE players")) {
                 assertThat(sql).contains("version = version + 1", "WHERE id = ? AND user_id = ?");
-                assertThat(args[7]).isEqualTo(PLAYER_ID);
-                assertThat(args[8]).isEqualTo(USER_ID);
+                assertThat(args[9]).isEqualTo(PLAYER_ID);
+                assertThat(args[10]).isEqualTo(USER_ID);
                 stored.setExp((Long) args[1]);
                 stored.setSpiritStones((Long) args[2]);
                 stored.setIdleRegionCode((String) args[3]);
                 stored.setIdleSettledAt(((Timestamp) args[4]).toInstant());
                 stored.setStamina((Integer) args[5]);
                 stored.setStaminaUpdatedAt(((Timestamp) args[6]).toInstant());
+                stored.setIdleExpRemainder((BigDecimal) args[7]);
+                stored.setIdleStonesRemainder((BigDecimal) args[8]);
                 calls.add("update");
             } else {
                 assertThat(sql).contains("INSERT INTO economy_logs", "'IDLE'", "'[]'::jsonb");
@@ -132,6 +137,8 @@ class IdleServiceTest {
     @Test
     void capsAtTwelveHoursAndRepeatedSettlementDoesNotGrantAgain() {
         stored.setIdleSettledAt(NOW.minusSeconds(172_800));
+        stored.setIdleExpRemainder(new BigDecimal("0.284"));
+        stored.setIdleStonesRemainder(new BigDecimal("0.510"));
         IdleResult result = service.settle();
 
         assertThat(result.deltaSec()).isEqualTo(43_200);
@@ -149,6 +156,8 @@ class IdleServiceTest {
         assertThat(repeated.rewards()).isEqualTo(new IdleResult.Rewards(0, 0));
         assertThat(repeated.exp()).isEqualTo(result.exp());
         assertThat(repeated.spiritStones()).isEqualTo(result.spiritStones());
+        assertThat(repeated.idleExpRemainder()).isEqualByComparingTo("0.284");
+        assertThat(repeated.idleStonesRemainder()).isEqualByComparingTo("0.510");
         assertThat(loggedStones).containsExactly(648L);
     }
 
@@ -179,6 +188,7 @@ class IdleServiceTest {
         assertThat(result.rewards()).isEqualTo(new IdleResult.Rewards(19, 2));
         assertThat(result.idleExpPerSec()).isEqualByComparingTo("0.19");
         assertThat(result.idleStonesPerSec()).isEqualByComparingTo("0.022");
+        assertThat(result.idleStonesRemainder()).isEqualByComparingTo("0.2");
     }
 
     @Test

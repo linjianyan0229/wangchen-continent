@@ -1,2 +1,11 @@
-<script setup lang="ts">withDefaults(defineProps<{ variant?: 'jade' | 'scroll' | 'danger' }>(), { variant: 'jade' })</script>
-<template><section class="pixel-panel" :class="`panel-${variant}`"><span v-for="corner in ['top-left', 'top-right', 'bottom-left', 'bottom-right']" :key="corner" class="corner" :class="corner" aria-hidden="true"></span><slot /></section></template>
+<script setup lang="ts">
+import { assetUrl } from '../../utils/assets'
+withDefaults(defineProps<{ variant?: 'jade' | 'scroll' | 'danger' }>(), { variant: 'jade' })
+</script>
+<template>
+  <section class="pixel-panel" :class="`panel-${variant}`">
+    <img v-for="corner in ['top-left', 'top-right', 'bottom-left', 'bottom-right']" :key="corner"
+      :src="assetUrl('icons/ornament-corner-fret.svg')" alt="" class="corner" :class="corner" aria-hidden="true" />
+    <slot />
+  </section>
+</template>

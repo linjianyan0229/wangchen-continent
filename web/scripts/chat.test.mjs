@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
+import { compileScript, parse } from '@vue/compiler-sfc'
 import * as pinia from 'pinia'
 import ts from 'typescript'
 import * as vue from 'vue'
@@ -231,4 +232,53 @@ test('队聊按当前队伍过滤历史和推送，离队后拒绝发送并丢�
   h.receive('CHAT_MESSAGE', message(6, 12, 'TEAM'))
   await drain()
   assert.deepEqual(ids(h, 'TEAM'), [4])
+})
+
+test('每次展开传音时先重测虚拟行，再滚到最后一条并聚焦输入框', async t => {
+  const { descriptor } = parse(await readFile(new URL('../src/components/chat/ChatRoom.vue', import.meta.url), 'utf8'))
+  const { content } = compileScript(descriptor, { id: 'chat-room-test' })
+  const code = ts.transpileModule(content, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText
+  const calls = []
+  const virtualizer = vue.shallowRef({
+    measure: () => calls.push('measure'),
+    scrollToIndex: (index, options) => calls.push([index, options.align]),
+  })
+  const store = vue.reactive({
+    selected: 'WORLD', channels: { WORLD: { messages: [message(1), message(2)] } },
+  })
+  const deps = {
+    vue, '@tanstack/vue-virtual': { useVirtualizer: () => virtualizer },
+    '../../stores/chat': { useChatStore: () => store },
+    '../../stores/game': { useGameDataStore: () => ({}) },
+    '../../services/playerDeath': { playerDeath: vue.ref(null) },
+    '../../types/chat': { unicodeLength: text => text.length },
+  }
+  const exports = {}
+  runInNewContext(code, { exports, require: name => deps[name] ?? {}, setInterval() {}, clearInterval() {} })
+  const props = vue.reactive({ open: false })
+  const renderer = vue.createRenderer({
+    createText: () => ({}), createComment: () => ({}), insert() {}, remove() {}, parentNode() {}, nextSibling() {},
+  })
+  const app = renderer.createApp({
+    setup() {
+      const state = exports.default.setup(props, { expose() {}, emit() {} })
+      state.input.value = { focus: () => calls.push('focus') }
+      return () => null
+    },
+  })
+  app.mount({})
+  t.after(() => app.unmount())
+  for (const count of [2, 3]) {
+    props.open = true
+    await drain()
+    assert.deepEqual(calls.splice(0), ['measure', [count - 1, 'end'], 'focus'])
+    props.open = false
+    await drain()
+    assert.deepEqual(calls, [])
+    store.channels.WORLD.messages.push(message(count + 1))
+    await drain()
+    calls.length = 0
+  }
 })

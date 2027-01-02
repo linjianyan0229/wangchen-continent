@@ -5,8 +5,7 @@ const connection = typeof navigator === 'undefined' ? undefined :
   (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection
 const reduced = ref(systemMotion?.matches ?? false)
 export const savingData = ref(connection?.saveData ?? false)
-const preferences = reactive({ sound: false, reduceMotion: false,
-  dynamicVideo: typeof matchMedia === 'function' && !matchMedia('(max-width: 767px), (pointer: coarse)').matches })
+const preferences = reactive({ sound: false, reduceMotion: false, dynamicVideo: false })
 export const sceneVideoEnabled = computed(() => preferences.dynamicVideo && !preferences.reduceMotion && !reduced.value && !savingData.value)
 let audio: AudioContext | null = null
 let initialized = false

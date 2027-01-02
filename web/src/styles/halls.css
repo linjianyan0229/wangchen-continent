@@ -1,0 +1,170 @@
+/* Scenes with paired, independent panels */
+.scene-modal:has(.foundry,.furnace-head) { background-position:center }
+.scene-modal .modal-wrap:has(.foundry,.furnace-head) { max-width:min(1360px,94vw) }
+.scene-modal .modal-wrap:has(.foundry,.furnace-head) > .pixel-panel {
+  padding:0; background:none; backdrop-filter:none; box-shadow:none; border:0;
+}
+.modal-wrap:has(.foundry,.furnace-head) > .pixel-panel > .corner { display:none }
+.modal-wrap:has(.foundry,.furnace-head) .modal-heading { padding:8px 15px; background:var(--ink-glass) }
+.furnace-head,.foundry header,.foundry>p,.modal-wrap:has(.furnace-head) .error-text {
+  background:var(--ink-glass-strong); padding:9px 15px; border:1px solid var(--gold-line);
+}
+.furnace-layout,.workbench,.trial-layout,.sect-layout {
+  display:grid; grid-template-columns:minmax(260px,28%) minmax(372px,36%); gap:16px; align-items:start; justify-content:space-between;
+}
+.furnace-layout,.workbench { margin-top:14px }
+.furnace-layout .ink-plate,.workbench .ink-plate { background:var(--ink-glass-strong); padding:16px }
+.main-stage :is(.solo-page,.secret-hall,.ranking-page),.main-stage .journey-content>.pixel-panel { max-width:1320px; margin-inline:auto }
+.main-stage .journey-content>.pixel-panel:not(.journey-float) { width:100% }
+.main-stage :is(.wc-collection,.wc-social.sect) { background:none; box-shadow:none; border:0; padding:0; backdrop-filter:none }
+.main-stage :is(.wc-collection,.wc-social.sect)>.corner { display:none }
+.main-stage :is(.wc-heading,.wc-bag-shelf,.wc-equipment,.wc-social .sc-hero,.sect-subtabs,.trial-tabs,.ranking-tabs) {
+  background:var(--ink-glass); border:1px solid var(--gold-line); backdrop-filter:var(--ink-blur); padding:13px 18px; box-shadow:0 5px 20px #0002;
+}
+.main-stage .wc-heading { margin-bottom:12px }
+.main-stage .wc-heading h2 { font:600 23px var(--font-display); color:var(--gold-bright) }
+.main-stage :is(.wc-social,.wc-collection,.ranking-page,.secret-hall) button:not(.pixel-button,.wc-item-card,.wc-slot-remove,.wc-equipment-slot button,.edict,.duel,.ranking-tabs button),
+.modal-wrap .wc-paper .sc-btn {
+  border:1px solid var(--gold-line); background:#121c20d9; color:var(--text-primary); box-shadow:none; text-shadow:none;
+}
+.main-stage :is(.wc-social,.wc-collection,.ranking-page,.secret-hall) button:is(.gold,.main,[aria-pressed=true],[aria-selected=true],.active,:hover):not(:disabled),
+.modal-wrap .wc-paper .sc-btn.main { background:#372e1eed; border-color:var(--gold-accent); color:var(--gold-bright); box-shadow:none }
+.main-stage .wc-social button.danger:not(:disabled) { color:#ffb7a7; border-color:#b85e4d }
+
+/* 试炼 */
+.main-stage .trial-tabs,.main-stage .ranking-tabs { display:flex; gap:8px; padding:5px; align-items:center; max-width:100%; overflow:auto }
+.main-stage .trial-tabs a,.main-stage .ranking-tabs button { flex:none; padding:8px 18px; font:16px var(--font-display); border:0; border-bottom:2px solid transparent }
+.trial-tabs a.router-link-active { border-bottom-color:var(--gold-accent); color:var(--gold-bright); background:#b9944224 }
+.trial-paths { display:grid; gap:6px }
+.trial-paths button,.main-stage .secret-hall .gates button { display:grid; grid-template-columns:1fr auto; text-align:left; justify-items:start; align-items:center; padding:12px; gap:5px; background:var(--ink-glass-strong); border:1px solid var(--gold-line) }
+.trial-paths button small,.secret-hall .gates button span { grid-column:1/-1; font-size:12px }
+.trial-paths button strong,.gates button strong { font:600 17px var(--font-display); color:var(--gold-bright) }
+.trial-paths button[aria-pressed=true],.main-stage .secret-hall .gates button[aria-pressed=true]:not(:disabled) { border-left:2px solid var(--gold-accent); background:#362d1edb }
+.trial-drops { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 }
+.trial-drops span { display:flex; align-items:center; gap:4px; color:var(--gold-bright); font-size:12px }
+.trial-drops img { width:28px; height:28px; image-rendering:pixelated }
+.solo-page>.solo-history { padding:12px 18px; max-height:175px; overflow:auto }
+.main-stage .secret-hall .gates { grid-template-columns:1fr; grid-auto-flow:row; align-content:start }
+.main-stage .secret-hall .gate-banner { grid-template-columns:25% minmax(0,1fr); padding:16px }
+.gate-banner .offers { grid-column:1/-1; grid-template-columns:1fr 1fr }
+.main-stage .secret-hall details,.main-stage .solo-page>p { background:var(--ink-glass-strong); padding:10px 16px }
+@media(min-width:900px) {
+  .main-stage .secret-hall { grid-template-columns:minmax(245px,25%) minmax(480px,48%); justify-content:space-between }
+  .main-stage .secret-hall>.trial-tabs { grid-column:1/-1 }
+  .main-stage .secret-hall>.gates { grid-row:2/span 4; grid-column:1 }
+  .main-stage .secret-hall>:not(.gates,.trial-tabs) { grid-column:2 }
+}
+@media(max-width:899px) {
+  .main-stage .secret-hall .gates { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(156px,1fr); overflow:auto }
+  .main-stage .secret-hall .gates button { grid-template-columns:1fr; padding:8px }
+}
+
+/* 天骄仙碑 */
+.main-stage .ranking-page { max-width:1100px; gap:10px }
+.main-stage .ranking-banner { display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; padding:10px 18px }
+.ranking-page .ranking-banner h1 { order:-1; font-size:23px; margin:0 }
+.ranking-page .ranking-toolbar { margin:0 0 0 auto; gap:8px }
+.ranking-page .ranking-banner .eyebrow { display:none }
+.main-stage .ranking-page .ranking-list { padding:10px 18px; background:rgb(10 17 21 / 78%); backdrop-filter:blur(3px) }
+.ranking-page .ranking-table :is(.rank-1,.rank-2,.rank-3) span { color:#ffe0a2; border:1px solid var(--gold-line-active); background:#3a2e1c; padding:3px 6px }
+@media(min-width:761px) {
+  .main-stage .ranking-table td { padding-block:8px; font-size:14px }
+}
+
+/* 坊市与宗门 */
+.main-stage .wc-social.bazaar { max-width:1060px; background:var(--ink-glass-soft); padding:16px 20px; border-color:var(--gold-line) }
+.main-stage .wc-social .sc-hero { min-height:0; padding:12px 16px; align-items:center; text-shadow:none }
+.main-stage .wc-social .sc-hero::after,.main-stage .wc-social .sc-hero::before { display:none }
+.main-stage .wc-social .sc-hero h2 { font:600 24px var(--font-display); margin:0; color:var(--gold-bright) }
+.main-stage .wc-social .sc-card,.main-stage .wc-social .ledger { background:var(--ink-glass-strong); border:1px solid var(--gold-line); box-shadow:none }
+.main-stage .wc-social .lot { border-left:2px solid var(--rarity-color,var(--gold-line)); min-height:75px }
+.main-stage .wc-social.bazaar .sc-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.main-stage .wc-social .sc-muted { color:#c1c9c6 }
+.tax-line { color:#d0cfbe; margin:10px 0 0; font-size:12px; text-align:center }
+.main-stage .sect-layout { grid-template-columns:minmax(190px,21%) minmax(440px,58%); margin-top:12px }
+.main-stage .sect .sect-subtabs { display:grid; grid-template-columns:1fr; gap:6px; padding:12px; margin:0 }
+.main-stage .sect .sect-subtabs button { padding:12px; justify-content:start; font:16px var(--font-display) }
+.main-stage .sect .sect-subtabs img { display:none }
+.main-stage .sect .overview-grid { grid-template-columns:1fr }
+.main-stage .sect-detail { padding:14px }
+.main-stage .sect>.sc-row { background:var(--ink-glass); padding:8px 16px; border:1px solid var(--gold-line) }
+.main-stage .sect-detail .sc-card { background:#11191cc2 }
+.main-stage .sect-detail .edict { margin:0 0 10px; color:var(--gold-bright); background:#141b20; border:1px solid var(--gold-line) }
+.main-stage .sect-detail progress { accent-color:var(--gold-accent) }
+
+/* 功法与储物 */
+.main-stage .wc-inventory-layout { display:grid; grid-template-columns:minmax(240px,26%) minmax(480px,53%); justify-content:space-between; align-items:start; gap:12px }
+.main-stage .wc-equipment-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:5px }
+.main-stage .wc-equipment-slot { height:auto; background:#10181fc4; border:1px solid var(--gold-line); box-shadow:none }
+.main-stage .wc-equipment-slot :is(button,.wc-slot-empty) { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-direction:row; min-height:56px; padding:6px 12px; background:none; box-shadow:none }
+.main-stage .wc-equipment-slot .wc-slot-label { position:static; margin:0; font-size:13px }
+.main-stage .wc-equipment .wc-slot-mark { font:21px var(--font-display); color:var(--gold-accent) }
+.main-stage .wc-equipment .wc-player-stats { display:block; background:none; border-color:var(--gold-line) }
+.main-stage .wc-equipment .wc-player-stats h3 { font-size:14px; margin-bottom:6px }
+.main-stage .wc-equipment .wc-player-stats dl { display:flex; flex-wrap:wrap; gap:3px }
+.main-stage .wc-player-stats dl > div { flex:1 1 78px; padding:6px 4px; gap:1px 6px; flex-wrap:wrap; background:#111a1d; border:1px solid var(--gold-line) }
+.main-stage .wc-player-stats dl :is(dd,dt) { font-size:12px; flex:none }
+.main-stage .wc-equipment .wc-slot-label { white-space:nowrap; width:auto; flex:none; color:var(--gold-bright) }
+.main-stage .wc-equipment-slot > :is(button,.wc-slot-empty) { height:64px }
+.main-stage .wc-equipment-slot strong { width:auto; font-size:13px }
+.main-stage .wc-equipment .wc-slot-mark { border:0; background:none; flex:none; align-content:center }
+.main-stage .wc-collection .wc-filters button { font-size:12px; min-height:34px }
+.main-stage .wc-item-grid .wc-item-icon b { right:0; bottom:0; font-size:12px; background:#0a1019cb }
+.main-stage .wc-item-grid .wc-item-card { justify-content:stretch }
+.main-stage .wc-item-grid .wc-item-card .wc-item-icon { justify-self:center }
+.main-stage .wc-item-grid .wc-item-card strong { text-align:center }
+.main-stage .wc-bag-shelf { container:bag / inline-size }
+.main-stage .wc-item-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; height:auto; max-height:calc(66.667cqw + 4px); padding:0; overflow:auto; align-content:start }
+.wc-collection .wc-item-grid li { aspect-ratio:1; min-height:0 }
+.main-stage .wc-item-grid .wc-item-card,.bag-space { height:100%; padding:3px; display:grid; grid-template-rows:1fr auto; justify-items:center; align-items:center; gap:1px; min-height:0; background:#0b1219bd; border:1px solid var(--gold-line); box-shadow:none }
+.main-stage .wc-item-card .wc-item-top { position:absolute; left:0; top:0; right:0; font-size:10px }
+.main-stage .wc-item-top .wc-rarity-tag { display:none }
+.main-stage .wc-item-grid .wc-item-card .wc-item-icon { height:auto; width:68%; max-width:46px; margin:0 }
+.main-stage .wc-item-grid .wc-item-card img { width:100%; height:auto; image-rendering:pixelated }
+.main-stage .wc-item-grid .wc-item-card strong { display:block; font-size:11px; line-height:16px; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:0 }
+.main-stage .wc-item-grid .wc-item-card:is(:hover,.wc-item-selected) { border-color:var(--gold-bright); background:#6b562553 }
+.bag-inspector { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:10px; border-top:1px solid var(--gold-line); padding:8px 0 }
+.bag-inspector div { flex:1 1 165px; min-width:0 }
+.bag-inspector strong { color:var(--gold-bright) }
+.bag-inspector small { display:block; color:#ccd3ce; font-size:12px }
+.bag-inspector button { padding:6px 10px }
+@media(max-width:850px) {
+  .main-stage .wc-inventory-layout,.main-stage .sect-layout { grid-template-columns:minmax(0,1fr) }
+  .main-stage .wc-equipment-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .main-stage .wc-equipment-slot :is(button,.wc-slot-empty) { gap:5px; padding:4px }
+  .main-stage .wc-equipment-slot :is(.wc-slot-empty small,.wc-slot-mark) { display:none }
+  .main-stage .sect .sect-subtabs { display:flex; overflow:auto }
+  .main-stage .sect .sect-subtabs button { flex:none; font-size:14px; padding:7px }
+}
+@media(max-width:760px) {
+  .furnace-layout,.workbench,.trial-layout { grid-template-columns:minmax(0,1fr); gap:10px }
+  .main-stage .wc-social.bazaar .sc-grid { grid-template-columns:1fr }
+  .main-stage .wc-social.bazaar,.main-stage .wc-heading,.main-stage .wc-equipment,.main-stage .wc-bag-shelf,.main-stage .ranking-banner,.main-stage .ranking-page .ranking-list { padding:10px }
+  .main-stage .wc-item-grid { grid-template-columns:repeat(4,minmax(0,1fr)); max-height:calc(100cqw + 6px) }
+  .main-stage .trial-tabs a,.main-stage .ranking-tabs button { padding:6px 10px; font-size:14px }
+  .main-stage .trial-paths { grid-template-columns:repeat(3,minmax(0,1fr)); padding:8px }
+  .trial-paths h1,.trial-paths p { grid-column:1/-1 }
+  .trial-paths button { grid-template-columns:1fr; padding:6px }
+  .trial-paths button strong { font-size:14px }
+  .ranking-page .ranking-table thead tr { display:none }
+  .main-stage .ranking-page .ranking-mine { font-size:12px; gap:4px }
+  .main-stage .wc-collection .wc-filters button { font-size:11px; padding-inline:5px }
+  .main-stage .ranking-toolbar .pixel-button { width:auto; min-height:34px }
+  .main-stage .ranking-toolbar small { display:none }
+  .main-stage .ranking-page .ranking-mine span:last-child { display:none }
+}
+.main-stage .wc-skills .wc-equipment-slot > button.wc-slot-remove {
+  flex: none; justify-content: center; width: 34px; height: 42px; min-height: 0; padding: 0;
+  color: var(--gold-bright); font-size: 19px;
+}
+@media (max-width: 850px) {
+  .main-stage .wc-skills .wc-equipment-slot > :is(button,.wc-slot-empty) { height: 46px; min-height: 44px }
+  .main-stage .wc-skills .wc-equipment { padding-block: 9px }
+  .main-stage .wc-skills .skill-scrolls { margin-top: 6px; font-size: 11px }
+}
+@media (max-width: 480px) {
+  .main-stage .wc-skills .wc-equipment-grid .wc-rarity-frame { width: 28px; height: 28px }
+  .main-stage .wc-skills .wc-equipment-grid strong { white-space: normal; font-size: 11px }
+  .main-stage .wc-skills .wc-equipment-grid .wc-slot-label { font-size: 11px }
+  .main-stage .wc-skills .wc-equipment-slot > button.wc-slot-remove { width: 28px }
+}

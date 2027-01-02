@@ -1,5 +1,9 @@
 # 望尘大陆
 
+**v2.0.1 · 水墨山海** 更新了 29 张场景、31 张角色与妖兽立绘和 6 张 NPC 画像。323 张图片优先从 CDN 加载，加载失败时自动切回本地，11 个视频保留在本地。功法与储物袋共用分栏和方格布局，战斗特效按新版立绘定位。挂机结算会保留不足一个单位的修为与灵石，破境前可以查看可用丹药及实际加成。
+
+从 v1.0.0 升级前请[备份数据库](docs/OPERATIONS.md)。首次启动后端时，Flyway 会执行 V16 迁移，为角色保存挂机收益余数。
+
 **v1.0.0 · 境界飞升** 开放至飞升仙尊，共 24 阶境界、8 关天劫与 7 处组队秘境。古剑试炼台、丹火心魔塔和太虚孤星狱支持单人挑战。每本每日免费通关两次，首通后可扫荡，孤星试炼令每天最多为每本加次三次。挑战和扫荡各消耗 5 点精力，失败保留次数和真实气血、灵力。详见 [境界与副本扩展方案](docs/V100_REALM_DUNGEON_EXPANSION_PLAN.md)。
 
 **v0.9.0 · 丹道扩展** 新增丹道宗师与丹圣，分别在元婴后期和化神圆满开放逐级考核。炼丹炉支持按五个段位筛选 42 张丹方。新增的双回丹可在储物袋、单人战斗和组队秘境中同时恢复气血与灵力。详见 [丹道扩展计划](docs/V090_ALCHEMY_EXPANSION_PLAN.md)。
@@ -330,9 +334,11 @@ GM 使用 `POST /api/gm/grant`，必填 `playerId`；`exp`、`spiritStones`、`s
 
 本阶段详细证据见 [Phase 6 验收](docs/PHASE6_ACCEPTANCE.md)，阶段状态记录在 [docs/PROGRESS.md](docs/PROGRESS.md)。
 
-## 素材切图
+## 素材与校验
 
-`web/public/assets/` 共 305 份成品，含 24 份场景素材、169 枚图标、31 份角色与妖兽素材、6 张 NPC 立绘、64 张战斗特效和 11 份视频。286 张图片优先使用 CDN，加载失败时回退到本地。原图和视频分别位于 `assets/pixel/`、`assets/video/raw/`。切图和压制步骤见下方命令及 [素材清单](docs/PIXEL_ASSETS.md)，已有 FFmpeg 可省略 `imageio-ffmpeg`。
+`web/public/assets/` 共 334 份成品，含 29 张场景图、193 枚图标、31 张角色与妖兽立绘、6 张 NPC 画像、64 张特效和 11 个视频。运行 `npm --prefix web run test:assets` 可核对文件、323 条 CDN 映射及本地回退。新版素材明细见 [v2.0 界面重构](docs/V200_UI_REFACTOR_EXECUTION_GUIDE.md) 和 [v2.0.1 素材更新](docs/V201_BATCH_A_ASSETS_AND_UI_POLISH.md)。
+
+以下命令用于重建旧版像素素材和视频，可能覆盖新版同名文件。请在独立工作副本中执行。原图和视频分别位于 `assets/pixel/`、`assets/video/raw/`。详见[像素素材清单](docs/PIXEL_ASSETS.md)，已有 FFmpeg 可省略 `imageio-ffmpeg`。
 
 ```powershell
 python -m venv .local/pixel-venv
@@ -376,7 +382,7 @@ server/src/main/resources/db/migration/  Flyway 迁移
 server/src/main/resources/game-data/     静态游戏数据、丹方与服务端题库
 web/src/                  Vue 3 / TypeScript / Pinia / Router 像素界面
 web/scripts/openapi.mjs    离线生成、更新与契约漂移检查
-web/public/assets/        305 份处理后的静态素材与视频
+web/public/assets/        334 份处理后的静态素材与视频
 docker-compose.yml        PostgreSQL + 单后端 + 前端/Nginx 完整栈
 docker-compose.dev.yml    可选的本机数据库/后端端口映射
 .github/workflows/        持续验证与标签版本发布

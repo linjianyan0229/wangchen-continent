@@ -20,6 +20,8 @@ const assetNames = new Map([...guide.matchAll(/^\| `([^`]+)` \| `([^`]+)` \|/gm)
 const unit = name => ({ name, unitId: name, hp: 100, maxHp: 100, mp: 100, maxMp: 100, shield: 0, buffs: [] })
 const before = normalizeBattle({ battleId: 'test', revision: 1, round: 1, player: unit('修士'), enemy: unit('妖兽'), recentLogs: [{ round: 1, text: '开战' }] }, 'test')
 const event = { seq: 1, actor: 'player', target: 'enemy', kind: 'CAST_SKILL', actionCode: 'skill_thunder', actionName: '九霄引雷诀', dodged: false, crit: false, damage: 30, shieldAbsorbed: 10, shieldBroken: true, healHp: 0, restoreMp: 0, buffCode: null, fleeSuccess: false, killed: false }
+assert.equal(before.background, '问道剑巅.webp')
+assert.equal(normalizeBattle({ ...before, background: 'scenes/幽雾竹林.webp' }, 'test').background, 'scenes/幽雾竹林.webp')
 const after = normalizeBattle({ ...before, revision: 2, lastTurnEvents: [event], enemy: { ...before.enemy, hp: 70 } }, 'test', before)
 assert.deepEqual(turnEvents(after, before), [event])
 assert.equal(normalizeBattle({ ...after, revision: 3, lastTurnEvents: undefined }, 'test', after).lastTurnEvents, undefined)

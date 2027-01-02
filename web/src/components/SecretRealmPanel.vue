@@ -10,8 +10,8 @@ import { useRaidStore } from '../stores/raid'
 import { useChatStore } from '../stores/chat'
 import { useGameDataStore, usePlayerStore } from '../stores/game'
 import { useActiveBattle } from '../composables/useActiveBattle'
-import { savingData } from '../composables/usePreferences'
 import { useSceneBackground } from '../composables/useSceneBackground'
+import { savingData } from '../composables/usePreferences'
 import { roots } from '../utils/spiritRoots'
 import type { Raid, RaidLog, Team } from '../types/raid'
 import PixelModal from './pixel/PixelModal.vue'
@@ -36,7 +36,7 @@ const team = computed(() => store.team)
 const region = computed(
   () => regions.value.find((r) => r.code === (team.value?.regionCode ?? selected.value)) ?? regions.value[0],
 )
-const regionBackground = useSceneBackground(() => region.value ? assetUrl(region.value.background) : '')
+const gateScene = useSceneBackground(() => region.value ? assetUrl(region.value.background) : '')
 const boss = computed(() => data.bundle?.bosses.find((b) => b.regionCode === region.value?.code))
 const item = (code?: string) => data.bundle?.items.find((i) => i.code === code)
 const realm = (order: number) => data.bundle?.realms.find((r) => r.order === order)?.name
@@ -190,6 +190,9 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 <template>
   <section v-if="boss && region" class="secret-hall">
+    <nav class="trial-tabs" aria-label="试炼类型">
+      <RouterLink to="/secret">组队秘境</RouterLink><RouterLink to="/solo-dungeon">单人副本</RouterLink>
+    </nav>
     <nav aria-label="选择秘境" class="gates">
       <button
         v-for="r in regions"
@@ -198,7 +201,7 @@ onBeforeUnmount(() => clearInterval(timer))
         :aria-pressed="region.code === r.code"
         @click="selected = r.code"
       >
-        <strong>{{ r.name }} <i v-if="progress(r.code)?.cleared">通</i></strong>
+        <strong>{{ r.name }} <i v-if="progress(r.code)?.cleared" class="seal">已通</i></strong>
         <small>{{ realm(r.requiredRealmOrder) }}</small>
         <span
           ><img :src="assetUrl('icons/' + item(r.teamUnlockRule?.keyItemCode)?.icon)" alt="" />{{
@@ -211,23 +214,17 @@ onBeforeUnmount(() => clearInterval(timer))
     <PixelPanel
       class="gate-banner"
       :class="{ compact: team }"
-      :style="{
-        backgroundImage:
-          'linear-gradient(90deg,#0c1e1eb0,#0b191e77,#102526e6),url(' + JSON.stringify(regionBackground) + ')',
-      }"
+      :style="{ backgroundImage: 'linear-gradient(105deg, #0c11145c, #0c1114db 52%, #0c1114aa), url(' + JSON.stringify(gateScene) + ')' }"
     >
       <img :key="boss.code" class="guardian" :src="assetUrl(boss.portrait)" alt="" />
       <div>
         <small>{{ boss.title }} · 推荐 {{ realm(boss.recommendedRealmOrder) }}</small>
         <h2>{{ boss.name }}</h2>
-        <div class="prizes">
-          <img
-            v-for="drop in boss.rewards.drops"
-            :key="drop.itemCode"
-            :src="assetUrl('icons/' + item(drop.itemCode)?.icon)"
-            :title="item(drop.itemCode)?.name"
-            :alt="item(drop.itemCode)?.name"
-          />
+        <div class="trial-drops" aria-label="秘境掉率">
+          <span v-for="drop in boss.rewards.drops" :key="drop.itemCode">
+            <img :src="assetUrl('icons/' + item(drop.itemCode)?.icon)" :title="item(drop.itemCode)?.name" :alt="item(drop.itemCode)?.name" />
+            {{ +(drop.chance * 100).toFixed(2) }}%
+          </span>
         </div>
       </div>
       <div v-if="store.loaded && !team" class="offers">
@@ -311,7 +308,7 @@ onBeforeUnmount(() => clearInterval(timer))
         ><button @click="store.respond(i.inviteId, false)">婉拒</button>
       </div>
       <header>
-        <strong><img :src="assetUrl('icons/组队战旗.png')" alt="" /> 招募大厅</strong>
+        <strong><img :src="assetUrl('icons/hud-recruit.svg')" alt="" /> 招募大厅</strong>
         <button @click="all = !all">{{ all ? '只看' + region.name : '全部秘境' }}</button><button
           @click="store.refresh()"
         >
@@ -422,7 +419,7 @@ button:disabled {
 }
 .gates i {
   font: 11px serif;
-  background: #913b2b;
+  background:#172127de;
   padding: 2px;
   color: #ffdeb0;
 }
@@ -433,7 +430,7 @@ article span {
   color: #c6cfb4;
 }
 img {
-  image-rendering: pixelated;
+  image-rendering:auto;
   object-fit: contain;
   vertical-align: middle;
 }
@@ -507,8 +504,8 @@ footer,
 }
 .gold:not(:disabled),
 .recruit button {
-  background: #cfa65f;
-  color: #282111;
+  background:#172127de;
+  color:var(--text-primary);
   border: 2px solid #ffdf92;
   box-shadow: inset 0 0 0 1px #865933;
   font-weight: bold;
@@ -599,7 +596,7 @@ summary {
   color: #e3c482;
 }
 .recruit {
-  color: #49361c;
+  color:var(--text-primary);
   margin-top: 16px;
 }
 .recruit label {
@@ -611,8 +608,8 @@ summary {
   width: 100%;
   min-width: 0;
   padding: 9px;
-  background: #fff3cf;
-  color: #513715;
+  background:#172127de;
+  color:var(--text-primary);
   border: 1px solid #907447;
 }
 @media (max-width: 720px) {

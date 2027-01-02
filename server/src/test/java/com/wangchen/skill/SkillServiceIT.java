@@ -159,6 +159,18 @@ class SkillServiceIT {
     }
 
     @Test
+    void switchingMainRetainsBothFractionsWhenTheRateChanges() {
+        jdbc.update("UPDATE players SET idle_settled_at=? WHERE id=?", Timestamp.from(NOW.minusSeconds(34)), playerId);
+        authenticated(() -> service.switchMain("cult_azure_cloud"));
+        assertThat(player()).containsEntry("exp", 14L).containsEntry("spirit_stones", 20L);
+        now.set(NOW.plusSeconds(36));
+        IdleResult next = authenticated(idle::settle);
+        assertThat(next.rewards()).isEqualTo(new IdleResult.Rewards(5, 1));
+        assertThat(next.idleExpRemainder()).isEqualByComparingTo(".1224");
+        assertThat(next.idleStonesRemainder()).isEqualByComparingTo(".05");
+    }
+
+    @Test
     void switchingToSameMainCannotDuplicateSettlement() {
         authenticated(() -> service.switchMain("cult_basic_breath"));
         authenticated(() -> service.switchMain("cult_basic_breath"));

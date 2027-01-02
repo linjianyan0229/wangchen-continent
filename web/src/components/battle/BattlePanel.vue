@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { assetUrl } from '../../utils/assets'
+import { actorCenterY, assetUrl } from '../../utils/assets'
 import { useBattle } from '../../composables/useBattle'
 import { usePreferences } from '../../composables/usePreferences'
 import { useSceneBackground } from '../../composables/useSceneBackground'
@@ -23,7 +23,7 @@ const { snapshot, connection, error, isAwaitingTurn, isRecovering, sessionMissin
 } = useBattle({ battleId: () => props.battleId, initialSnapshot: () => props.initialSnapshot,
   onFinished: state => emit('finished', state) })
 const arenaBackground = useSceneBackground(() => snapshot.value
-  ? battleAsset(snapshot.value.background, 'scenes', '青石荒野.webp') : '')
+  ? battleAsset(snapshot.value.background, 'scenes', '问道剑巅.webp') : '')
 
 const panel = ref<HTMLElement | null>(null)
 const resultSurface = ref<HTMLElement | null>(null)
@@ -47,25 +47,71 @@ function potionKind(item: BattleItem) {
   if (effect === 'RESTORE_MP' || /elixir_mp|restore_mp|回灵/.test(item.itemCode + item.name)) return 1
   return 2
 }
-// A missing category never moves another potion onto its shortcut.
-const potionChoices = computed(() => potionKeys.map((_, kind) => {
-  const distinct = new Map<string, BattleItem>()
+// One entry per code, but keep the ID of a usable stack for the server command.
+const pillStacks = computed(() => {
+  const byCode = new Map<string, { item: BattleItem; stock: number }>()
   for (const item of snapshot.value?.items ?? []) {
-    if (item.usableInBattle === false || potionKind(item) !== kind) continue
-    if (!distinct.get(item.itemCode)?.quantity) distinct.set(item.itemCode, item)
+    if (item.usableInBattle === false) continue
+    const stack = byCode.get(item.itemCode)
+    if (!stack) byCode.set(item.itemCode, { item, stock: item.quantity })
+    else {
+      stack.stock += item.quantity
+      if (stack.item.quantity <= 0 && item.quantity > 0) stack.item = item
+    }
   }
-  return [...distinct.values()]
-}))
-const preferredPills = ref<string[]>([])
-const pills = computed(() => potionChoices.value.map((items, index) =>
-  items.find(item => item.itemCode === preferredPills.value[index]) ?? items.find(item => item.quantity > 0) ?? items[0]))
-function switchPotion(index: number, event: Event) {
-  preferredPills.value[index] = (event.target as HTMLSelectElement).value
-  panel.value?.focus({ preventScroll: true })
-}
+  return byCode
+})
 function itemStock(item: BattleItem) {
-  return (snapshot.value?.items ?? []).filter(entry => entry.itemCode === item.itemCode).reduce((sum, entry) => sum + entry.quantity, 0)
+  return pillStacks.value.get(item.itemCode)?.stock ?? 0
 }
+// A missing category never moves another potion onto its shortcut.
+const potionChoices = computed(() => {
+  const choices = potionKeys.map(() => [] as BattleItem[])
+  for (const { item } of pillStacks.value.values()) choices[potionKind(item)].push(item)
+  return choices
+})
+const preferredPills = ref<string[]>([])
+const pillboxOpen = ref(false), pillboxToggle = ref<HTMLButtonElement>()
+const pillFilter = ref(0), pinning = ref(''), pillHint = ref('')
+const stocked = computed(() => potionChoices.value.flat().filter(item => itemStock(item) > 0))
+const boxItems = computed(() => stocked.value.filter(item => !pillFilter.value
+  || (potionKind(item) === 2 ? 2 : 1) === pillFilter.value))
+const pills = computed(() => potionChoices.value.map((items, index) =>
+  pillStacks.value.get(preferredPills.value[index])?.item
+  ?? items.find(item => item.quantity > 0) ?? items[0]))
+function switchPotion(index: number, choice: string | Event) {
+  preferredPills.value[index] = typeof choice === 'string' ? choice : (choice.target as HTMLSelectElement).value
+  pinning.value = ''
+  pillHint.value = '已设为快捷丹位 ' + potionKeys[index]
+  pillboxToggle.value?.focus({ preventScroll: true })
+}
+function toggleBox() {
+  pillboxOpen.value = !pillboxOpen.value
+  if (pillboxOpen.value) {
+    pillFilter.value = 0
+    void nextTick(() => {
+      const drawer = panel.value?.querySelector<HTMLElement>('.box-drawer')
+      if (!drawer) return
+      // On short screens keep the drawer in view first, then as much of the controls as fits.
+      panel.value?.querySelector('.battle-basic-actions')?.scrollIntoView({ block: 'nearest' })
+      drawer.scrollIntoView({ block: 'nearest' })
+      drawer.querySelector('button')?.focus({ preventScroll: true })
+    })
+  }
+  pinning.value = pillHint.value = ''
+  if (!pillboxOpen.value) void nextTick(() => pillboxToggle.value?.focus())
+}
+function outsideBox(event: Event) {
+  if (pillboxOpen.value && event.target instanceof Element && !event.target.closest('.pillbox, .box-drawer')) pillboxOpen.value = false
+}
+function takeFromBox(item: BattleItem) {
+  pillHint.value = itemReason(item)
+  if (!actionsReady.value && !pillHint.value) pillHint.value = '正在结算回合，请稍候'
+  if (pillHint.value) return
+  toggleBox()
+  performItem(item)
+}
+watch(showResult, done => { if (done) pillboxOpen.value = false })
 const orderedUnits = computed(() => snapshot.value ? [snapshot.value.player, snapshot.value.enemy].sort((a, b) => b.spd - a.spd) : [])
 const connectionLabel = computed(() => ({ idle: '待连接', connecting: '正在传音', connected: '战局已连接', reconnecting: '断线重连中', offline: '网络已断开', unauthenticated: '会话已失效', closed: '战局已结束', dead: '道消身陨' })[connection.value])
 const actionBlockReason = computed(() => {
@@ -295,8 +341,15 @@ function keydown(event: KeyboardEvent) {
   const key = event.key.toLowerCase()
   if (key === 'tab') { trapFocus(event); return }
   if (event.repeat) return
-  if (key === 'escape') { event.preventDefault(); event.stopPropagation(); closePanel(); return }
+  if (key === 'escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    if (pillboxOpen.value) toggleBox()
+    else closePanel()
+    return
+  }
   if (!panel.value?.contains(target) || target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]') || showResult.value) return
+  if (key === 'b' && snapshot.value && !isFinished.value) { event.preventDefault(); toggleBox(); return }
   if (/^[1-4]$/.test(key)) { event.preventDefault(); performSkill(slots.value[Number(key) - 1]?.skill) }
   else if (['q', 'w', 'e'].includes(key)) { event.preventDefault(); performItem(pills.value[['q', 'w', 'e'].indexOf(key)]) }
   else if (key === 'a') { event.preventDefault(); performBasic('attack') }
@@ -337,7 +390,7 @@ onBeforeUnmount(() => {
 defineExpose({ reconnect })
 </script>
 <template>
-  <section ref="panel" class="battle-panel" :class="{ 'reduce-motion': reducedMotion }" role="dialog" aria-modal="true" :aria-labelledby="showResult ? 'battle-result-title' : 'battle-title'" tabindex="-1" :aria-busy="isRecovering">
+  <section :style="arenaBackground ? { backgroundImage: 'linear-gradient(#060c10ab,transparent 45%,#050a0ed6),url(' + JSON.stringify(arenaBackground) + ')' } : undefined" ref="panel" @click.capture="outsideBox" class="battle-panel" :class="{ 'reduce-motion': reducedMotion }" role="dialog" aria-modal="true" :aria-labelledby="showResult ? 'battle-result-title' : 'battle-title'" tabindex="-1" :aria-busy="isRecovering">
     <div v-if="!tribulationDeath" class="battle-content" :inert="showResult">
       <header class="battle-heading">
         <div><span class="eyebrow">望尘大陆 · 剑试山海</span><h1 id="battle-title">临阵斗法</h1></div>
@@ -359,7 +412,8 @@ defineExpose({ reconnect })
           <BattleUnitCard :unit="units!.enemy" enemy />
         </div>
 
-        <div class="battle-arena" :class="[arenaShake, { 'hit-stop': playback?.hitStop }]" :data-phase="playback?.phase" :style="{ backgroundImage: 'url(' + JSON.stringify(arenaBackground) + ')' }">
+        <div class="battle-arena" :class="[arenaShake, { 'hit-stop': playback?.hitStop }]" :data-phase="playback?.phase"
+          :style="{ '--player-center': actorCenterY(snapshot.player.portrait), '--enemy-center': actorCenterY(snapshot.enemy.portrait) }">
           <span class="battle-arena-caption">{{ isFinished && !isPresenting ? resultTitle : '青锋出鞘 · 生死一瞬' }}</span>
           <div v-for="side in sides" :key="side" class="battle-actor" :class="['battle-actor-' + side, { casting: playback?.event.actor === side && playback.phase === 'CAST', releasing: playback?.event.actor === side && playback.phase === 'RELEASE' && playback.move.move === 'melee', 'impact-hold': playback?.event.actor === side && playback.hitStop && playback.move.move === 'melee', dodging: dodging === side, struck: struck === side, 'hit-flash': struck === side && hitFlash, heavy: playback?.move.shake === 'heavy' || playback?.move.shake === 'medium', dying: dying === side && !reducedMotion, 'flee-success': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase !== 'CAST' && playback.event.fleeSuccess, 'flee-blocked': playback?.event.actor === side && playback.move.move === 'flee' && playback.phase === 'RELEASE' && !playback.event.fleeSuccess }]">
             <span v-if="side === 'player' && actionsReady" class="battle-turn-marker" aria-hidden="true">▼</span>
@@ -370,53 +424,84 @@ defineExpose({ reconnect })
             <span v-for="entry in feedback.filter(value => value.side === side)" :key="entry.key" class="battle-float" :class="['float-' + entry.kind, { 'float-heavy': entry.heavy }]" :style="{ '--float-line': entry.line }" aria-hidden="true">{{ entry.label }}</span>
           </div>
           <BattleVfxLayer :playback="playback" />
-          <p class="battle-command-hint" role="status" aria-atomic="true">{{ commandHint }}</p>
         </div>
 
-        <div class="battle-console" :class="{ 'is-busy': isConsoleBusy }" aria-label="古玉指令台">
-          <PixelPanel class="battle-journal">
-            <div class="battle-section-title"><h2 id="battle-journal-title">战报卷宗</h2><small>最近 {{ snapshot.recentLogs.length }} 条</small></div>
-            <div ref="journal" class="battle-journal-entries" role="log" aria-labelledby="battle-journal-title" aria-live="polite" aria-relevant="additions" tabindex="0">
-              <p v-if="!snapshot.recentLogs.length" class="muted">风过竹林，静候第一招。</p>
-              <p v-for="(log, index) in snapshot.recentLogs" :key="log.round + '-' + index + '-' + log.text" :class="{ latest: log.round === snapshot.recentLogs[snapshot.recentLogs.length - 1]?.round, 'is-playing': log.round + ':' + log.text === activeLog }"><span>[{{ log.round }}]</span>{{ log.text }}</p>
-            </div>
-          </PixelPanel>
-
-          <PixelPanel class="battle-skills">
-            <div class="battle-section-title"><h2>神通</h2><small>四式 · 1 / 2 / 3 / 4</small></div>
-            <div class="battle-skill-slots">
-              <div v-for="entry in slots" :key="entry.slot" class="battle-slot-wrap" :class="{ 'is-hover-dismissed': dismissedHoverSlot === 'skill-' + entry.slot }" @pointerenter="enterSlot('skill-' + entry.slot)" @pointerleave="leaveSlot('skill-' + entry.slot)">
-                <button type="button" class="battle-slot" :class="{ 'is-empty': !entry.skill }" :aria-disabled="!actionsReady || !!skillReason(entry.skill)" :aria-label="'神通 ' + entry.slot + '：' + (entry.skill?.name ?? '待装配')" :aria-describedby="'battle-skill-info-' + entry.slot" :aria-keyshortcuts="String(entry.slot)" @click="performSkill(entry.skill, $event)">
-                  <span class="battle-slot-art"><kbd>{{ entry.slot }}</kbd><img v-if="entry.skill" :src="battleAsset(entry.skill.icon, 'icons', '功法书卷.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="entry.skill" class="battle-mp-cost">{{ entry.skill.mpCost }} MP</small><span v-if="entry.skill && entry.skill.remainingCooldown > 0" class="battle-cooldown"><b>{{ entry.skill.remainingCooldown }}</b><small>回合 CD</small></span></span>
-                  <strong>{{ entry.skill?.name ?? '待装配' }}</strong><small class="battle-slot-state">{{ entry.skill ? skillReason(entry.skill) || '可施展' : '空槽 · 可装配' }}</small>
+        <div class="battle-controls">
+          <p class="battle-command-hint" role="status" aria-atomic="true">{{ commandHint }}</p>
+          <div v-if="pillboxOpen" id="battle-pillbox" class="box-drawer" role="region" aria-label="随身丹匣">
+            <img class="corner top-left" :src="assetUrl('icons/ornament-corner-fret.svg')" alt="" />
+            <img class="corner top-right" :src="assetUrl('icons/ornament-corner-fret.svg')" alt="" />
+            <header>
+              <button v-for="(label, i) in ['全部', '恢复', '增益']" :key="label" :aria-pressed="pillFilter === i"
+                @click="pillFilter = i; pinning = pillHint = ''">{{ label }}</button>
+              <button aria-label="关闭丹匣" @click="toggleBox">×</button>
+            </header>
+            <div :key="pillFilter" class="box-grid">
+              <div v-for="entry in boxItems" :key="entry.itemCode" class="box-cell"
+                @contextmenu.prevent="pinning = entry.itemCode; pillHint = ''">
+                <button class="box-dose" :title="itemTitle(entry)" :aria-disabled="!actionsReady || !!itemReason(entry)"
+                  @click="takeFromBox(entry)">
+                  <img :src="battleAsset(entry.icon, 'icons', '回春灵符.png')" alt="" />
+                  <b>×{{ itemStock(entry) }}</b>{{ entry.name }}
+                  <small>本场 {{ entry.used }}/{{ entry.combatUseLimit }}</small>
                 </button>
-                <span :id="'battle-skill-info-' + entry.slot" class="battle-slot-tooltip" role="tooltip"><b>{{ entry.skill?.name ?? '神通 ' + entry.slot }}</b>{{ skillTitle(entry.skill) }}</span>
+                <div v-if="pinning === entry.itemCode" class="pin-keys">
+                  <button v-for="(key, i) in potionKeys" :key="key" :aria-label="'设为 ' + key" @click="switchPotion(i,entry.itemCode)">{{ key }}</button>
+                </div>
+                <button v-else class="pin-trigger" @click="pinning = entry.itemCode; pillHint = ''">设为快捷</button>
               </div>
             </div>
-          </PixelPanel>
+            <p role="status">{{ !boxItems.length ? '暂无此类丹药' : pillHint || '点选服用 · 右键或点设为快捷分配丹位' }}</p>
+          </div>
 
-          <PixelPanel class="battle-potions">
-            <div class="battle-section-title"><h2>丹药</h2><small>三味 · Q / W / E</small></div>
-            <div class="battle-potion-slots">
-              <div v-for="(item, index) in pills" :key="potionKeys[index]" class="battle-slot-wrap" :class="{ 'is-hover-dismissed': dismissedHoverSlot === 'potion-' + index }" @pointerenter="enterSlot('potion-' + index)" @pointerleave="leaveSlot('potion-' + index)">
-                <button type="button" class="battle-slot" :class="{ 'is-empty': !item }" :aria-disabled="!actionsReady || !!itemReason(item)" :aria-label="'丹药 ' + potionKeys[index] + '：' + (item?.name ?? potionNames[index])" :aria-describedby="'battle-potion-info-' + index" :aria-keyshortcuts="potionKeys[index]" @click="performItem(item, $event)">
-                  <span class="battle-slot-art"><kbd>{{ potionKeys[index] }}</kbd><img v-if="item" :src="battleAsset(item.icon, 'icons', '回春灵符.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="item" class="battle-quantity">×{{ itemStock(item) }}</small><span v-if="item && item.remainingCooldown > 0" class="battle-cooldown"><b>{{ item.remainingCooldown }}</b><small>回合 CD</small></span></span>
-                  <strong>{{ item?.name ?? potionNames[index] }}</strong><small v-if="item" class="battle-slot-limit">本场余 {{ Math.max(0, item.combatUseLimit - item.used) }}/{{ item.combatUseLimit }} 次</small><small class="battle-slot-state">{{ item ? itemReason(item) || '可服用' : '行囊暂无' }}</small>
-                </button>
-                <select v-if="(potionChoices[index]?.length ?? 0) > 1" class="battle-potion-picker" :aria-label="`切换 ${potionKeys[index]} 丹药`" :value="item?.itemCode" :disabled="!actionsReady" @change="switchPotion(index, $event)">
-                  <option v-for="choice in potionChoices[index]" :key="choice.itemCode" :value="choice.itemCode">{{ choice.name }}</option>
-                </select>
-                <span :id="'battle-potion-info-' + index" class="battle-slot-tooltip" role="tooltip"><b>{{ item?.name ?? potionNames[index] }}</b>{{ itemTitle(item) }}</span>
+          <div class="battle-console" :class="{ 'is-busy': isConsoleBusy }" aria-label="古玉指令台">
+            <PixelPanel class="battle-journal">
+              <div class="battle-section-title"><h2 id="battle-journal-title">战报卷宗</h2><small>最近 {{ snapshot.recentLogs.length }} 条</small></div>
+              <div ref="journal" class="battle-journal-entries" role="log" aria-labelledby="battle-journal-title" aria-live="polite" aria-relevant="additions" tabindex="0">
+                <p v-if="!snapshot.recentLogs.length" class="muted">风过竹林，静候第一招。</p>
+                <p v-for="(log, index) in snapshot.recentLogs" :key="log.round + '-' + index + '-' + log.text" :class="{ latest: log.round === snapshot.recentLogs[snapshot.recentLogs.length - 1]?.round, 'is-playing': log.round + ':' + log.text === activeLog }"><span>[{{ log.round }}]</span>{{ log.text }}</p>
               </div>
-            </div>
-          </PixelPanel>
+            </PixelPanel>
 
-          <PixelPanel class="battle-basic-actions">
-            <PixelButton type="button" tone="gold" :aria-disabled="!actionsReady" :title="actionBlockReason || '普攻不耗灵力'" aria-keyshortcuts="A" @click="performBasic('attack')"><span>普攻</span><kbd>A</kbd></PixelButton>
-            <PixelButton type="button" :aria-disabled="!actionsReady" :title="actionBlockReason || '尝试脱离战斗，是否成功由战况决定'" aria-keyshortcuts="R" @click="performBasic('flee')"><span>逃跑</span><kbd>R</kbd></PixelButton>
-            <small>{{ actionBlockReason || '普攻 · 零灵耗' }}</small>
+            <PixelPanel class="battle-skills">
+              <div class="battle-section-title"><h2>神通</h2><small>四式 · 1 / 2 / 3 / 4</small></div>
+              <div class="battle-skill-slots">
+                <div v-for="entry in slots" :key="entry.slot" class="battle-slot-wrap" :class="{ 'is-hover-dismissed': dismissedHoverSlot === 'skill-' + entry.slot }" @pointerenter="enterSlot('skill-' + entry.slot)" @pointerleave="leaveSlot('skill-' + entry.slot)">
+                  <button type="button" class="battle-slot" :class="{ 'is-empty': !entry.skill }" :aria-disabled="!actionsReady || !!skillReason(entry.skill)" :aria-label="'神通 ' + entry.slot + '：' + (entry.skill?.name ?? '待装配')" :aria-describedby="'battle-skill-info-' + entry.slot" :aria-keyshortcuts="String(entry.slot)" @click="performSkill(entry.skill, $event)">
+                    <span class="battle-slot-art"><kbd>{{ entry.slot }}</kbd><img v-if="entry.skill" :src="battleAsset(entry.skill.icon, 'icons', '功法书卷.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="entry.skill" class="battle-mp-cost">{{ entry.skill.mpCost }} MP</small><span v-if="entry.skill && entry.skill.remainingCooldown > 0" class="battle-cooldown"><b>{{ entry.skill.remainingCooldown }}</b><small>回合 CD</small></span></span>
+                    <strong>{{ entry.skill?.name ?? '待装配' }}</strong><small class="battle-slot-state">{{ entry.skill ? skillReason(entry.skill) || '可施展' : '空槽 · 可装配' }}</small>
+                  </button>
+                  <span :id="'battle-skill-info-' + entry.slot" class="battle-slot-tooltip" role="tooltip"><b>{{ entry.skill?.name ?? '神通 ' + entry.slot }}</b>{{ skillTitle(entry.skill) }}</span>
+                </div>
+              </div>
+            </PixelPanel>
 
-          </PixelPanel>
+            <PixelPanel class="battle-potions">
+              <div class="battle-section-title"><h2>丹药</h2><small>Q / W / E · B 丹匣</small></div>
+              <div class="battle-potion-slots">
+                <div v-for="(item, index) in pills" :key="potionKeys[index]" class="battle-slot-wrap" :class="{ 'is-hover-dismissed': dismissedHoverSlot === 'potion-' + index }" @pointerenter="enterSlot('potion-' + index)" @pointerleave="leaveSlot('potion-' + index)">
+                  <button type="button" class="battle-slot" :class="{ 'is-empty': !item }" :aria-disabled="!actionsReady || !!itemReason(item)" :aria-label="'丹药 ' + potionKeys[index] + '：' + (item?.name ?? potionNames[index])" :aria-describedby="'battle-potion-info-' + index" :aria-keyshortcuts="potionKeys[index]" @click="performItem(item, $event)">
+                    <span class="battle-slot-art"><kbd>{{ potionKeys[index] }}</kbd><img v-if="item" :src="battleAsset(item.icon, 'icons', '回春灵符.png')" alt="" /><span v-else class="battle-empty" aria-hidden="true">◇</span><small v-if="item" class="battle-quantity">×{{ itemStock(item) }}</small><span v-if="item && item.remainingCooldown > 0" class="battle-cooldown"><b>{{ item.remainingCooldown }}</b><small>回合 CD</small></span></span>
+                    <strong>{{ item?.name ?? potionNames[index] }}</strong><small v-if="item" class="battle-slot-limit">本场余 {{ Math.max(0, item.combatUseLimit - item.used) }}/{{ item.combatUseLimit }} 次</small><small class="battle-slot-state">{{ item ? itemReason(item) || '可服用' : '行囊暂无' }}</small>
+                  </button>
+                  <span :id="'battle-potion-info-' + index" class="battle-slot-tooltip" role="tooltip"><b>{{ item?.name ?? potionNames[index] }}</b>{{ itemTitle(item) }}</span>
+                </div>
+                <div class="pillbox">
+                  <button ref="pillboxToggle" type="button" class="box-toggle" aria-keyshortcuts="B"
+                    aria-controls="battle-pillbox" :aria-expanded="pillboxOpen" @click="toggleBox">
+                    <kbd>B</kbd><img :src="assetUrl('icons/hud-pillbox.svg')" width="28" height="28" alt="" />丹匣 <b>{{ stocked.length }}</b>
+                  </button>
+                </div>
+              </div>
+            </PixelPanel>
+
+            <PixelPanel class="battle-basic-actions">
+              <PixelButton type="button" tone="gold" :aria-disabled="!actionsReady" :title="actionBlockReason || '普攻不耗灵力'" aria-keyshortcuts="A" @click="performBasic('attack')"><span>普攻</span><kbd>A</kbd></PixelButton>
+              <PixelButton type="button" :aria-disabled="!actionsReady" :title="actionBlockReason || '尝试脱离战斗，是否成功由战况决定'" aria-keyshortcuts="R" @click="performBasic('flee')"><span>逃跑</span><kbd>R</kbd></PixelButton>
+              <small>{{ actionBlockReason || '普攻 · 零灵耗' }}</small>
+
+            </PixelPanel>
+          </div>
         </div>
       </template>
 

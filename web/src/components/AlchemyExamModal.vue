@@ -41,7 +41,7 @@ async function submit() {
 </script>
 
 <template>
-  <PixelModal :title="alchemist(targetRank)?.title + '考核'" :dismissible="!busy" @close="emit('close')">
+  <PixelModal scene="炼丹室" :title="alchemist(targetRank)?.title + '考核'" :dismissible="!busy" @close="emit('close')">
     <template v-if="grade">
       <h3>{{ grade.passed ? '考核通过 · ' + alchemist(grade.alchemyRank)?.title : '尚未通过 · 五分钟后可重考' }}</h3>
       <p>总分 {{ (grade.totalScore ?? 0) * 10 }}/100　基础 {{ grade.generalScore }}/5　方程式 {{ grade.equationScore }}/5</p>
@@ -73,13 +73,13 @@ async function submit() {
 </template>
 <style scoped>
 .score, nav { display: flex; justify-content: space-between; gap: 3px; margin-bottom: 16px; font-variant-numeric: tabular-nums; }
-nav button, .choices button { color: #49391f; border: 1px solid #ae965e; background: #ffefbf75; min-width: 0; padding: 0; font-size: 13px; }
+nav button, .choices button { color:var(--text-primary); border: 1px solid #ae965e; background:#172127de; min-width: 0; padding: 0; font-size: 13px; }
 nav button { flex: 1; height: 32px; }
-.answered { background: #98be8c; }
+.answered { background:#304638; }
 [aria-current], .choices [aria-pressed=true] { background: #234e42; color: #fff2ba; }
 .choices { display: grid; gap: 8px; margin: 16px 0; }
 .choices button { padding: 10px; text-align: left; overflow-wrap: anywhere; min-height: 44px; }
 .review { max-height: 44dvh; overflow-y: auto; padding: 0 8px 0 24px; }
 .review li { margin-bottom: 12px; font-size: 13px; line-height: 1.7; }
-.missed { color: #952e1c; }
+.missed { color:#ffb7a6; }
 </style>

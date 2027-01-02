@@ -84,7 +84,14 @@ watch(() => rows.value.at(-1)?.id, (id, previous) => {
   if (atBottom.value || previous == null) void bottom()
   else unread.value++
 })
-watch(() => props.open, async open => { if (open) { await bottom(); input.value?.focus() } })
+watch(() => props.open, async open => {
+  if (!open) return
+  await nextTick()
+  if (!props.open) return
+  virtualizer.value.measure()
+  await bottom()
+  if (props.open) input.value?.focus({ preventScroll: true })
+})
 async function older() {
   const channel = chat.selected
   const first = virtualizer.value.getVirtualItems()[0]
@@ -175,8 +182,86 @@ function time(value: string) {
 </template>
 
 <style scoped>
-.room-sect-name{min-width:0;flex:1;text-align:right;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:#e4c887}
-.room-scroll .room-empty{min-height:0;padding:0 8px;line-height:1.7;text-align:center;gap:4px}
-.room-scroll .room-empty>span{font-size:clamp(22px,4vh,46px);line-height:1.1}
-.chat-room{min-height:0;overflow:hidden;padding:20px;gap:9px}.room-heading{display:flex;align-items:center;justify-content:space-between;color:#ead39e;letter-spacing:2px;font-size:13px}.room-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;border-bottom:1px solid #697652;padding-bottom:6px}.room-tabs button{padding:7px 2px;border:1px solid transparent;background:transparent;color:#afc3a8;font-size:12px}.room-tabs .selected{border-color:#a49563;background:#2a4f3c;color:#f3dca4}.room-tabs button:disabled{opacity:.45}.room-tabs small{display:block;font-size:8px;margin-top:2px}.room-status{display:flex;align-items:center;gap:7px;font-size:10px;color:#a5b59c}.disconnected{background:#ad8b62;box-shadow:none}.room-broadcast{padding:7px 8px;border:1px solid #a68a4c;background:#493a22;color:#ffe19a;font-size:11px;text-align:left;line-height:1.7;max-height:70px;overflow:auto;overflow-wrap:anywhere}.room-channel{display:flex;flex-direction:column;flex:1;min-height:0;position:relative}.room-history{font-size:9px;text-align:center;color:#a5b59c;min-height:26px;padding:3px}.room-history button{background:none;border:0;color:#e5ca8a;font-size:10px}.room-scroll{min-height:100px;flex:1;overflow:auto;overflow-anchor:none;scrollbar-gutter:stable;contain:strict}.room-virtual{position:relative;width:100%}.room-message{position:absolute;top:0;left:0;width:100%;padding:8px 5px 13px;border-bottom:1px solid #81997626;box-sizing:border-box}.message-meta{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.message-meta strong{font-size:11px;color:#9bcbac;overflow-wrap:anywhere}.message-meta time{font-size:9px;white-space:nowrap;color:#91a58e}.room-message p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.9;color:#ccdac0;margin:4px 0 0}.room-message.system{background:#c59b3a0c;border-color:#b1945940}.room-message.system p,.room-message.system strong{color:#f5d58b}.room-empty{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#90a88c;font-size:11px;position:absolute;inset:0}.room-empty>span{font-size:56px;color:#7f9d713d}.room-new{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:7px 10px;border:1px solid #c7ad72;background:#355640;color:#ffe4a0;font-size:11px}.room-compose{border-top:1px solid #506b51;padding-top:8px}.room-compose textarea{resize:none;width:100%;min-height:55px;padding:8px;font-size:12px;line-height:1.6;color:#e6dec3;background:#10261e;border:1px solid #697d55;border-radius:0;box-sizing:border-box}.room-compose textarea:disabled{opacity:.55}.compose-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}.compose-footer small{font-size:9px;color:#a0b497}.compose-footer button{min-height:31px;font-size:11px;padding:5px 16px}.room-error{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px;color:#ffceab;background:#59352b;font-size:11px;line-height:1.6;overflow-wrap:anywhere}.room-error button{flex-shrink:0;color:inherit;border:1px solid #bd9066;background:#342820;padding:4px 7px;font-size:10px}.send-feedback{margin:0}.room-delivery{font-size:9px;line-height:1.6;color:#c8b981;margin:0}.room-online{display:flex;gap:6px;align-items:center;border:0;border-top:1px solid #56704c;background:none;padding:10px 2px 2px;color:#b7c5a7;font-size:10px;text-align:left}.room-online strong{color:#f3dca4}.room-online>span:last-child{margin-left:auto;font-size:9px;color:#bcaa7e;white-space:nowrap;flex-shrink:0}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.online-heading{display:flex;justify-content:space-between;gap:14px;align-items:center;font-size:12px;margin-bottom:13px;color:#5e5438}.online-heading button{font-size:11px}.online-list{max-height:55dvh;overflow:auto;min-width:min(420px,100%)}.online-labels,.online-player{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #a3927060;font-size:11px;color:#4e4c32}.online-labels{color:#8b704c;font-size:10px}.online-player>div{display:flex;gap:8px;align-items:center;min-width:0}.online-player img{width:28px;height:28px;object-fit:cover;border:1px solid #9a8558;background:#425a3e;flex-shrink:0;image-rendering:pixelated}.online-player strong,.online-player>span{overflow-wrap:anywhere}.online-player strong{font-size:12px}.online-list>p{padding:20px 0;text-align:center;font-size:12px;color:#746142}@media(max-width:640px){.chat-room{gap:8px}.room-scroll{min-height:70px}.online-labels,.online-player{gap:7px;font-size:10px}.online-player strong{font-size:11px}.online-player img{width:22px;height:22px}.online-player>div{gap:5px}}
+.room-sect-name { min-width:0; flex:1; text-align:right; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; color:#e4c887 }
+.room-scroll .room-empty { min-height:0; padding:0 8px; line-height:1.7; text-align:center; gap:4px }
+.room-scroll .room-empty>span { font-size:clamp(22px,4vh,46px); line-height:1.1 }
+.chat-room { display:flex; flex-direction:column; min-height:0; overflow:auto; padding:14px 16px; gap:6px }
+.room-heading { display:flex; align-items:center; justify-content:space-between; color:#ead39e; letter-spacing:2px; font-size:13px }
+.room-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; border-bottom:1px solid var(--gold-line); padding-bottom:6px }
+.room-tabs button { padding:7px 2px; border:1px solid transparent; background:transparent; color:var(--text-secondary); font-size:12px }
+.room-tabs .selected,.room-compose textarea,.room-new { background:rgba(14,19,22,.85); border:1px solid var(--gold-line) }
+.room-tabs .selected { color:#f3dca4 }
+.room-tabs button:disabled { opacity:.45 }
+.room-tabs small { display:block; font-size:8px; margin-top:2px }
+.room-status { display:flex; align-items:center; gap:7px; font-size:10px; color:var(--text-secondary) }
+.disconnected { background:#ad8b62; box-shadow:none }
+.room-broadcast { padding:7px 8px; border:1px solid #a68a4c; background:#493a22; color:#ffe19a; font-size:11px; text-align:left; line-height:1.7; max-height:70px; overflow:auto; overflow-wrap:anywhere }
+.room-channel { display:flex; flex-direction:column; flex:1 0 auto; position:relative }
+.room-history { font-size:9px; text-align:center; color:var(--text-secondary); min-height:26px; padding:3px }
+.room-history button { background:none; border:0; color:#e5ca8a; font-size:10px }
+.room-scroll { min-height:220px; flex:1 1 auto; overflow:auto; overscroll-behavior:contain; overflow-anchor:none; scrollbar-gutter:stable; contain:strict }
+.room-virtual { position:relative; width:100% }
+.room-message { position:absolute; top:0; left:0; width:100%; padding:8px 5px 13px; border-bottom:1px solid #81997626; box-sizing:border-box }
+.message-meta { display:flex; justify-content:space-between; gap:8px; align-items:baseline }
+.message-meta strong { font-size:11px; color:var(--gold-bright); overflow-wrap:anywhere }
+.message-meta time { font-size:9px; white-space:nowrap; color:var(--text-secondary) }
+.room-message p { white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; line-height:1.65; color:var(--text-primary); margin:4px 0 0 }
+.room-message.system { background:#c59b3a0c; border-color:#b1945940 }
+.room-message.system p,.room-message.system strong { color:#f5d58b }
+.room-empty { min-height:180px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:#90a88c; font-size:11px; position:absolute; inset:0 }
+.room-empty>span { font-size:56px; color:#7f9d713d }
+.room-new { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:7px 10px; color:#ffe4a0; font-size:11px }
+.room-compose { border-top:1px solid var(--gold-line); padding-top:8px }
+.room-compose textarea { display:block; resize:none; width:100%; min-height:44px; padding:3px 8px; font-size:12px; line-height:1.5; color:var(--text-primary); border-radius:0; box-sizing:border-box }
+.room-compose textarea:disabled { opacity:.55 }
+.compose-footer { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px }
+.compose-footer small { font-size:9px; color:#a0b497 }
+.compose-footer button { min-height:31px; font-size:11px; padding:5px 16px }
+.room-error { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px; color:#ffceab; background:#59352b; font-size:11px; line-height:1.6; overflow-wrap:anywhere }
+.room-error button { flex-shrink:0; color:inherit; border:1px solid #bd9066; background:#342820; padding:4px 7px; font-size:10px }
+.send-feedback { margin:0 }
+.room-delivery { font-size:9px; line-height:1.6; color:#c8b981; margin:0 }
+.room-online { display:flex; gap:6px; align-items:center; border:0; border-top:1px solid var(--gold-line); background:none; padding:10px 2px 2px; color:var(--text-secondary); font-size:10px; text-align:left }
+.room-online strong { color:#f3dca4 }
+.room-online>span:last-child { margin-left:auto; font-size:9px; color:#bcaa7e; white-space:nowrap; flex-shrink:0 }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.online-heading { display:flex; justify-content:space-between; gap:14px; align-items:center; font-size:12px; margin-bottom:13px; color:var(--gold-bright) }
+.online-heading button { font-size:11px }
+.online-list { max-height:55dvh; overflow:auto; min-width:min(420px,100%) }
+.online-labels,.online-player { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr); align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid #a3927060; font-size:11px; color:var(--text-primary) }
+.online-labels { color:var(--gold-accent); font-size:10px }
+.online-player>div { display:flex; gap:8px; align-items:center; min-width:0 }
+.online-player img { width:28px; height:28px; object-fit:cover; border:1px solid #9a8558; background:#425a3e; flex-shrink:0; image-rendering:auto }
+.online-player strong,.online-player>span { overflow-wrap:anywhere }
+.online-player strong { font-size:12px }
+.online-list>p { padding:20px 0; text-align:center; font-size:12px; color:var(--text-secondary) }
+@media (max-width:640px) {
+  .room-scroll { min-height:180px }
+  .online-labels,.online-player { gap:7px; font-size:10px }
+  .online-player strong { font-size:11px }
+  .online-player img { width:22px; height:22px }
+  .online-player>div { gap:5px }
+}
+/* Keep a readable message and the send controls together on short screens. */
+@media (max-height:720px) {
+  .chat-room { padding:8px 12px; gap:4px }
+  .chat-close { padding-block:0 }
+  .room-tabs { padding-bottom:3px }
+  .room-tabs button { padding-block:3px }
+  .room-broadcast { max-height:36px; padding:3px 6px }
+  .room-history { min-height:20px; padding:1px }
+  .room-compose { padding-top:4px }
+  .compose-footer { margin-top:3px }
+  .room-online { padding-top:4px }
+}
+@media (max-height:620px) {
+  .chat-room { gap:2px; padding-block:5px }
+  .room-broadcast { max-height:26px }
+  .room-compose { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px }
+  .compose-footer { flex-direction:column; gap:0; margin:0 }
+  .compose-footer button { padding:2px 10px; min-height:28px }
+}
+@media (max-height:560px) {
+  .room-scroll { min-height:72px }
+}
 </style>

@@ -2464,10 +2464,12 @@ export interface components {
             /** Format: int64 */
             exp?: number;
             idleExpPerSec?: number;
+            idleExpRemainder?: number;
             idleRegionCode?: string;
             /** Format: date-time */
             idleSettledAt?: string;
             idleStonesPerSec?: number;
+            idleStonesRemainder?: number;
             /** Format: int64 */
             maxOfflineSeconds?: number;
             /** Format: int32 */

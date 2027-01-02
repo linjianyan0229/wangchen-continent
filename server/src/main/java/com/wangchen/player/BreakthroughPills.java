@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.wangchen.common.BusinessException;
 import com.wangchen.gamedata.GameDataRegistry;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Shared authoritative pill policy for breakthroughs and lightning gates. */
@@ -34,31 +36,104 @@ public final class BreakthroughPills {
     public static BigDecimal rate(JsonNode realm, String code, int count) {
         int order = realm.path("order").asInt();
         BigDecimal added = bonus(code, order).multiply(BigDecimal.valueOf(count));
-        BigDecimal cap = order <= 3 ? BigDecimal.ONE : order <= 14 ? new BigDecimal("0.90") : new BigDecimal("0.85");
         return realm.path("breakthroughRate").decimalValue()
                 .add(added.min(realm.path("pillBonusCap").decimalValue()))
-                .min(cap);
+                .min(rateCap(realm));
+    }
+    public static BigDecimal rateCap(JsonNode realm) {
+        int order = realm.path("order").asInt();
+        return order <= 3 ? BigDecimal.ONE : order <= 14 ? new BigDecimal("0.90") : new BigDecimal("0.85");
+    }
+    public static BigDecimal shieldRatio(JsonNode item) {
+        return item.path("useEffect").path("shieldMaxHpRatio").decimalValue();
+    }
+
+    public enum UnavailableReason {
+        HIGHEST_REALM("已达当前版本最高境界"),
+        REALM_TOO_LOW("境界不足，无法服用此破境丹"),
+        INEFFECTIVE("此丹对当前境界已无效"),
+        RATE_CAPPED("当前成功率已封顶，无需服用此丹"),
+        OUT_OF_STOCK("破境丹不足");
+
+        private final String message;
+        UnavailableReason(String message) { this.message = message; }
+    }
+
+    private record DoseLimit(int effectivePills, UnavailableReason reason) {}
+
+    private static DoseLimit limit(JsonNode realm, JsonNode item, String code, boolean hasNext) {
+        if (!hasNext) return new DoseLimit(0, UnavailableReason.HIGHEST_REALM);
+        int order = realm.path("order").asInt();
+        if (order < item.path("requiredRealmOrder").asInt(1)) return new DoseLimit(0, UnavailableReason.REALM_TOO_LOW);
+        BigDecimal bonus = bonus(code, order);
+        if (bonus.signum() == 0) return new DoseLimit(0, UnavailableReason.INEFFECTIVE);
+        BigDecimal headroom = rateCap(realm).subtract(realm.path("breakthroughRate").decimalValue());
+        BigDecimal gain = headroom.min(realm.path("pillBonusCap").decimalValue());
+        if (gain.signum() <= 0) return new DoseLimit(0, UnavailableReason.RATE_CAPPED);
+        int effectivePills = gain.divide(bonus, 0, RoundingMode.CEILING).min(BigDecimal.valueOf(100)).intValueExact();
+        return new DoseLimit(effectivePills, null);
+    }
+
+    public record Preview(String code, String name, long owned, BigDecimal bonus, int requiredRealmOrder,
+                          boolean available, UnavailableReason unavailableReason, int effectivePills, int maxPills,
+                          BigDecimal firstDoseBonus, BigDecimal effectiveBonusCap, BigDecimal shieldMaxHpRatio,
+                          List<BigDecimal> rates) {}
+
+    public static Preview preview(JsonNode realm, JsonNode item, String code, long owned, boolean hasNext) {
+        DoseLimit limit = limit(realm, item, code, hasNext);
+        int effective = limit.effectivePills();
+        int max = (int) Math.min(effective, owned);
+        List<BigDecimal> rates = IntStream.rangeClosed(0, effective).mapToObj(count -> rate(realm, code, count)).toList();
+        BigDecimal base = rates.getFirst();
+        return new Preview(code, item.path("name").asText(), owned, bonus(code, realm.path("order").asInt()),
+                item.path("requiredRealmOrder").asInt(1), effective > 0,
+                limit.reason() == null && owned == 0 ? UnavailableReason.OUT_OF_STOCK : limit.reason(),
+                effective, max, effective > 0 ? rates.get(1).subtract(base) : BigDecimal.ZERO,
+                rates.getLast().subtract(base), effective > 0 && realm.has("tribulation") ? shieldRatio(item) : BigDecimal.ZERO,
+                rates);
     }
     public static long count(JdbcTemplate jdbc, long playerId, String code) {
         return jdbc.queryForObject("SELECT COALESCE(SUM(quantity),0) FROM player_items WHERE player_id=? AND item_code=? AND category='ELIXIR' AND status='BAG'", Long.class, playerId, code);
     }
-    public static void consume(JdbcTemplate jdbc, GameDataRegistry.ReadView view, PlayerEntity player, String code, int count, Instant now) {
+    /** Validate and lock the required inventory before either gate spends any resources. */
+    public static PillUse prepare(JdbcTemplate jdbc, GameDataRegistry.ReadView view, PlayerEntity player, JsonNode realm,
+                                  String code, int count, boolean hasNext) {
         code(code);
         if (count < 0 || count > 100) throw new BusinessException(400, "破境丹数量须为 0 至 100");
-        if (count == 0) return;
-        if (player.getRealmOrder() < view.require("items", code).path("requiredRealmOrder").asInt(1))
-            throw new BusinessException(409, "境界不足，无法服用此破境丹");
-        if (bonus(code, player.getRealmOrder()).signum() == 0) throw new BusinessException(409, "此丹对当前境界已无效");
+        if (count == 0) return new PillUse(player.getId(), 0, List.of());
+        DoseLimit limit = limit(realm, view.require("items", code), code, hasNext);
+        if (limit.reason() != null) throw new BusinessException(409, limit.reason().message);
+        if (count > limit.effectivePills())
+            throw new BusinessException(409, "超过当前境界的丹药有效上限（" + limit.effectivePills() + " 颗）");
         var stacks = jdbc.query("SELECT id,quantity FROM player_items WHERE player_id=? AND item_code=? AND category='ELIXIR' AND status='BAG' ORDER BY id FOR UPDATE",
-                (rs, row) -> new long[]{rs.getLong(1), rs.getLong(2)}, player.getId(), code);
-        if (stacks.stream().mapToLong(s -> s[1]).sum() < count) throw new BusinessException(409, "破境丹不足");
-        int remaining = count;
-        for (long[] stack : stacks) {
-            int used = (int) Math.min(stack[1], remaining);
-            if (used == stack[1]) jdbc.update("DELETE FROM player_items WHERE id=? AND player_id=?", stack[0], player.getId());
-            else jdbc.update("UPDATE player_items SET quantity=quantity-?,version=version+1,updated_at=? WHERE id=? AND player_id=?", used, Timestamp.from(now), stack[0], player.getId());
-            remaining -= used;
-            if (remaining == 0) return;
+                (rs, row) -> new Stack(rs.getLong(1), rs.getLong(2)), player.getId(), code);
+        if (stacks.stream().mapToLong(Stack::quantity).sum() < count)
+            throw new BusinessException(409, UnavailableReason.OUT_OF_STOCK.message);
+        return new PillUse(player.getId(), count, stacks);
+    }
+
+    private record Stack(long id, long quantity) {}
+
+    public static final class PillUse {
+        private final long playerId;
+        private final int count;
+        private final List<Stack> stacks;
+
+        private PillUse(long playerId, int count, List<Stack> stacks) {
+            this.playerId = playerId;
+            this.count = count;
+            this.stacks = stacks;
+        }
+
+        public void consume(JdbcTemplate jdbc, Instant now) {
+            int remaining = count;
+            for (Stack stack : stacks) {
+                int used = (int) Math.min(stack.quantity(), remaining);
+                if (used == stack.quantity()) jdbc.update("DELETE FROM player_items WHERE id=? AND player_id=?", stack.id(), playerId);
+                else jdbc.update("UPDATE player_items SET quantity=quantity-?,version=version+1,updated_at=? WHERE id=? AND player_id=?", used, Timestamp.from(now), stack.id(), playerId);
+                remaining -= used;
+                if (remaining == 0) return;
+            }
         }
     }
 }

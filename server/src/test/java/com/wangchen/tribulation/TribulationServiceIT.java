@@ -227,14 +227,55 @@ class TribulationServiceIT {
     @Test void masterWardAndSupremePillApplyFullReductionAndOneShield() throws Exception {
         realm(14, 10000);
         long ward = item("elixir_thunder_ward_master", 1);
-        item("elixir_breakthrough_supreme", 2);
-        logged(() -> service.start(new TribulationStartRequest(2, ward, "elixir_breakthrough_supreme")));
+        item("elixir_breakthrough_supreme", 1);
+        logged(() -> service.start(new TribulationStartRequest(1, ward, "elixir_breakthrough_supreme")));
         assertThat(active().path("shield").asInt()).isEqualTo(2500);
         assertThat(active().path("wardResistance").asDouble()).isEqualTo(.45);
         assertThat(items("elixir_thunder_ward_master") + items("elixir_breakthrough_supreme")).isZero();
         random.set(.5);
         assertThat(action("ENDURE", null).get("shieldAbsorbed")).isEqualTo((int) Math.round(1660 * .70 * .55));
         assertThat(active().path("wardResistance").asDouble()).isEqualTo(.45);
+    }
+
+    @Test void rejectsWastedDoseBeforeSpendingWardOrStartingSession() throws Exception {
+        realm(14, 10000);
+        long ward = item("elixir_thunder_ward_master", 1);
+        item("elixir_breakthrough_supreme", 2);
+        var before = jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId);
+        assertThatThrownBy(() -> logged(() -> service.start(new TribulationStartRequest(2, ward, "elixir_breakthrough_supreme"))))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("有效上限");
+        assertThat(jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId)).isEqualTo(before);
+        assertThat(items("elixir_breakthrough_supreme")).isEqualTo(2);
+        assertThat(items("elixir_thunder_ward_master")).isOne();
+        assertThat(logged(service::current).get("active")).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM economy_logs WHERE player_id=?", Long.class, playerId)).isZero();
+    }
+
+    @Test void twoEffectivePillsAtRealm22ApplyOnlyOneShield() throws Exception {
+        realm(22, 10000);
+        jdbc.update("UPDATE players SET exp=18500000,spirit_stones=90000 WHERE id=?", playerId);
+        item("elixir_breakthrough_supreme", 2);
+        var result = logged(() -> service.start(new TribulationStartRequest(2, null, "elixir_breakthrough_supreme")));
+        assertThat(result).containsEntry("outcome", "STARTED");
+        assertThat(active().path("shield").asInt()).isEqualTo(2500);
+        assertThat(items("elixir_breakthrough_supreme")).isZero();
+    }
+
+    @Test void rejectsMissingOrIneffectivePillBeforeSpendingWard() throws Exception {
+        realm(22, 10000);
+        jdbc.update("UPDATE players SET exp=18500000,spirit_stones=90000 WHERE id=?", playerId);
+        long ward = item("elixir_thunder_ward_master", 1);
+        item("elixir_dujie", 1);
+        var before = jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId);
+        assertThatThrownBy(() -> logged(() -> service.start(new TribulationStartRequest(1, ward, "elixir_dujie"))))
+                .hasMessageContaining("当前境界已无效");
+        assertThatThrownBy(() -> logged(() -> service.start(new TribulationStartRequest(1, ward, "elixir_breakthrough_supreme"))))
+                .hasMessageContaining("破境丹不足");
+        assertThat(jdbc.queryForMap("SELECT * FROM players WHERE id=?", playerId)).isEqualTo(before);
+        assertThat(items("elixir_dujie")).isOne();
+        assertThat(items("elixir_thunder_ward_master")).isOne();
+        assertThat(logged(service::current).get("active")).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM economy_logs WHERE player_id=?", Long.class, playerId)).isZero();
     }
 
     @Test void greaterWardRequiresNinthRealmAndAppliesToTheWholeTribulation() throws Exception {

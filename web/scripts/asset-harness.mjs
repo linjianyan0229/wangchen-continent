@@ -8,7 +8,7 @@ export const localPath = key => '/assets/' + key.split('/').map(encodeURICompone
 
 const modules = new Map()
 for (const name of ['utils/cdnAssets', 'utils/assets', 'utils/assetFallback', 'utils/vfxPreload',
-  'components/battle/battleChoreography', 'composables/useSceneBackground']) {
+  'components/battle/battleChoreography', 'composables/useSceneBackground', 'composables/usePreferences']) {
   const source = await readFile(new URL('../src/' + name + '.ts', import.meta.url), 'utf8')
   const { outputText, diagnostics } = ts.transpileModule(source.replace('import.meta.env.VITE_ASSET_BASE_URL', 'globalThis.__assetBaseUrl'), {
     fileName: name + '.ts', reportDiagnostics: true,
@@ -18,7 +18,7 @@ for (const name of ['utils/cdnAssets', 'utils/assets', 'utils/assetFallback', 'u
   modules.set(name, outputText)
 }
 
-export function harness(base = '') {
+export function harness(base = '', savedPreferences = {}) {
   let now = 0, nextTimer = 0, observer, lazy
   const probes = [], timers = new Map(), listeners = new Map(), images = []
   const origin = 'http://localhost:4173'
@@ -43,7 +43,9 @@ export function harness(base = '') {
   }
   const globals = {
     __assetBaseUrl: base, Element, HTMLImageElement: Image, Image,
-    document: { documentElement: new Element(), images },
+    document: { documentElement: Object.assign(new Element(), { dataset: {} }), images, addEventListener() {} },
+    matchMedia: () => ({ matches: false }),
+    localStorage: { getItem: () => JSON.stringify(savedPreferences), setItem() {} },
     window: {
       addEventListener(type, listener, capture) { assert.equal(capture, true); listeners.set(type, listener) },
       removeEventListener(type, listener, capture) {

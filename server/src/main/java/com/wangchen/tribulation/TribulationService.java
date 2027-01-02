@@ -110,11 +110,12 @@ public class TribulationService {
         if (player.getExp() < requiredExp) throw new BusinessException(409, "修为不足，请先收功修炼");
         if (player.getSpiritStones() < requiredStones) throw new BusinessException(409, "叩关灵石不足");
         String pillCode = BreakthroughPills.code(request.pillCode());
+        var pillUse = BreakthroughPills.prepare(jdbc, view, player, current, pillCode, pills, true);
 
         Instant now = time.now();
         long wardItemId = request.wardPillItemId() == null ? 0L : request.wardPillItemId();
         double wardResistance = wardItemId > 0 ? consumeWard(player, view, wardItemId, now) : 0;
-        BreakthroughPills.consume(jdbc, view, player, pillCode, pills, now);
+        pillUse.consume(jdbc, now);
         List<String> consumedPills = java.util.Collections.nCopies(pills, pillCode);
         BigDecimal rate = BreakthroughPills.rate(current, pillCode, pills);
         boolean passed = roll.nextDouble() < rate.doubleValue();
@@ -147,7 +148,7 @@ public class TribulationService {
         created.put("revision", 0);
         created.put("talismanUsed", 0);
         created.put("healUsed", 0);
-        double shieldRatio = pills > 0 ? view.require("items", pillCode).path("useEffect").path("shieldMaxHpRatio").asDouble() : 0;
+        double shieldRatio = pills > 0 ? BreakthroughPills.shieldRatio(view.require("items", pillCode)).doubleValue() : 0;
         created.put("shield", (int) Math.round(player.getMaxHp() * shieldRatio));
         created.put("wardResistance", wardResistance);
         created.put("createdAt", now.toString());

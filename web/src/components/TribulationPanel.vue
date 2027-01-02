@@ -125,7 +125,7 @@ onBeforeUnmount(() => { disposed = true; stopFilm(); clearInterval(restoreTimer)
 
 <template>
   <button v-if="active && !visible" class="tribulation-resume" @click="visible = true; restore()">天劫进行中 · 继续应劫</button>
-  <PixelModal v-if="visible && !hasPlayerDied()" :title="active?.name ?? '天劫结算'" :dismissible="!busy" @close="visible = false; confirmedAbort = false">
+  <PixelModal scene="天劫雷台" v-if="visible && !hasPlayerDied()" :title="active?.name ?? '天劫结算'" :dismissible="!busy" @close="visible = false; confirmedAbort = false">
     <section class="tribulation-panel">
       <template v-if="active">
         <div class="tribulation-heading">
@@ -170,19 +170,19 @@ onBeforeUnmount(() => { disposed = true; stopFilm(); clearInterval(restoreTimer)
 </template>
 
 <style scoped>
-.tribulation-panel { display:grid; gap:12px; min-width:0; color:#3e321e; }
+.tribulation-panel { display:grid; gap:12px; min-width:0; color:var(--text-primary); }
 .tribulation-panel p { margin:0; line-height:1.7; }
-.tribulation-panel .detail-muted { color:#614a2a; }
+.tribulation-panel .detail-muted { color:var(--text-primary); }
 .tribulation-heading { display:flex; align-items:center; gap:12px; }
-.tribulation-heading h3 { margin:0 0 6px; color:#614007; }
+.tribulation-heading h3 { margin:0 0 6px; color:var(--gold-bright); }
 .tribulation-vitals,.tribulation-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.tribulation-vitals { color:#342b1c; font-weight:bold; }
-.tribulation-warning { padding:10px 12px; border:1px solid #96622c; color:#5b3210; background:#ad78281a; }
-.tribulation-warning.lethal { color:#761e16; background:#a93e2a19; border:2px solid #9b3023; }
+.tribulation-vitals { color:var(--text-primary); font-weight:bold; }
+.tribulation-warning { padding:10px 12px; border:1px solid #96622c; color:var(--gold-bright); background:#172127de; }
+.tribulation-warning.lethal { color:#ffb7a6; background:#172127de; border:2px solid #9b3023; }
 .lethal strong { display:block; }
 .tribulation-warning .dialog-actions { margin:10px 0 0; gap:10px; }
 .tribulation-heal { display:flex; gap:8px; }
-.tribulation-heal select { flex:1; min-width:0; padding:6px; background:#efe3c8; color:#49371c; border:1px solid #9c8659; }
+.tribulation-heal select { flex:1; min-width:0; padding:6px; background:#172127de; color:var(--text-primary); border:1px solid #9c8659; }
 .tribulation-film { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:180; pointer-events:none; mix-blend-mode:screen; }
 .tribulation-resume { position:fixed; bottom:80px; right:12px; z-index:90; background:#352043; color:#ffcf66; border:2px solid #c988ff; padding:12px; }
 .tribulation-panel button { white-space:normal; min-width:0; min-height:44px; }

@@ -15,6 +15,8 @@ const data = useGameDataStore(), player = usePlayerStore()
 const { busy, error, notice, run } = usePlayerAction()
 const { inActiveBattle } = useActiveBattle()
 const statuses = ref<SoloDungeonStatus[]>([])
+const selected = ref('')
+const current = computed(() => statuses.value.find(s => s.dungeon.code === selected.value) ?? statuses.value[0])
 const logs = ref<SoloDungeonLog[]>([])
 const result = ref<SoloDungeonResult>()
 const waveIndex = ref(0), cooldown = ref(0)
@@ -82,23 +84,29 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
 
 <template>
   <div class="solo-page">
-    <PixelPanel class="solo-heading">
-      <span class="eyebrow">山海历练</span>
-      <h1>单人副本</h1>
-      <p>每本每日有两次免费通关机会。挑战和扫荡消耗精力，挑战失败保留次数与真实气血、灵力。</p>
-      <p>每日北京时间零点重置次数。历史首通后可扫荡。</p>
-    </PixelPanel>
+    <nav class="trial-tabs" aria-label="试炼类型">
+      <RouterLink to="/secret">组队秘境</RouterLink><RouterLink to="/solo-dungeon">单人副本</RouterLink>
+    </nav>
     <div v-if="error" role="alert" class="solo-error">
       {{ error }} <PixelButton :disabled="busy" @click="run(load)">刷新</PixelButton>
     </div>
     <p v-if="notice" role="status">{{ notice }}</p>
     <p v-if="inBattle" class="solo-note">请先结束当前战斗或天劫。</p>
     <p v-if="!statuses.length && busy" role="status">正在读取副本记录…</p>
-    <div class="solo-cards">
-      <SoloDungeonCard v-for="status in statuses" :key="status.dungeon.code" :status="status"
-        :realm-name="realmNames.get(status.dungeon.requiredRealmOrder) ?? '第 ' + status.dungeon.requiredRealmOrder + ' 阶'"
-        :unlocked="unlocked(status)" :can-play="canPlay(status)" :pass-owned="passOwned(status)" :can-add="canAdd(status)"
-        @challenge="play(status)" @sweep="play(status, true)" @add="addAttempt(status)" />
+    <div v-if="current" class="trial-layout">
+      <nav class="trial-paths ink-plate" aria-label="选择副本">
+        <h1>单人副本</h1>
+        <button v-for="entry in statuses" :key="entry.dungeon.code" :aria-pressed="entry === current" @click="selected = entry.dungeon.code">
+          <strong>{{ entry.dungeon.name }}</strong>
+          <span v-if="entry.progress.firstCleared" class="seal">已通</span>
+          <small>{{ realmNames.get(entry.dungeon.requiredRealmOrder) }}解锁 · {{ entry.dungeon.staminaCost }} 精力</small>
+        </button>
+        <p>每本每日两次免费通关机会，北京时间零点重置。失败保留次数与真实气血、灵力。</p>
+      </nav>
+      <SoloDungeonCard :key="current.dungeon.code" :status="current"
+        :realm-name="realmNames.get(current.dungeon.requiredRealmOrder) ?? '第 ' + current.dungeon.requiredRealmOrder + ' 阶'"
+        :unlocked="unlocked(current)" :can-play="canPlay(current)" :pass-owned="passOwned(current)" :can-add="canAdd(current)"
+        @challenge="play(current)" @sweep="play(current, true)" @add="addAttempt(current)" />
     </div>
     <p v-if="cooldown > 0" role="status" class="solo-note">{{ cooldown }} 秒后可再次挑战或扫荡</p>
     <PixelPanel class="solo-history">
@@ -134,8 +142,6 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
 .solo-page h1 { font-size: 26px; }
 .solo-page h2 { font-size: 18px; }
 .solo-page p { margin: 5px 0; line-height: 1.6; font-size: 12px; }
-.solo-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.solo-cards:empty { display: none; }
 .solo-wave-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .solo-wave-actions .pixel-button, .solo-error .pixel-button { padding: 5px 8px; min-height: 31px; font-size: 12px; }
 .solo-history-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; }
@@ -144,7 +150,7 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
 .solo-note, .solo-history small { color: #bbcca9; }
 .solo-error, .loss { color: #ffc2a4; }
 .win { color: #c2e4a7; }
-.solo-outcome, .solo-reward { color: #573c22; }
+.solo-outcome, .solo-reward { color:var(--text-primary); }
 .solo-replay { margin-top: 10px; }
 @media (max-width: 720px) {
   .solo-cards { grid-template-columns: minmax(0, 1fr); }

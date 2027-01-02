@@ -145,25 +145,25 @@ function collect(action: 'claim' | 'all' | 'cleanup') {
 
 <style scoped>
 :global(.modal-wrap:has(.wc-paper.letters)) { max-width: 890px }
-.summary { padding-block: 5px; color: #684a21 }
-.received { color: #16584b; padding: 5px 0 }
+.summary { padding-block: 5px; color:var(--gold-bright) }
+.received { color:#a1e4bf; padding: 5px 0 }
 .desk { display: grid; grid-template-columns: 34% 1fr; border-block: 3px double #9d8154; margin: 10px 0 15px }
 .index, .letter { height: clamp(240px, 52dvh, 520px); padding: 10px 0 }
 .index { display: flex; flex-direction: column; border-right: 1px solid #ac9063; padding-right: 10px }
 .stack, .letter { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin }
 .stack { flex: 1 }
-.envelope { width: 100%; text-align: left; display: grid; gap: 3px; padding: 10px; background: transparent; border: 0; border-bottom: 1px solid #bda577; color: #6a5433; font-size: 12px; overflow-wrap: anywhere }
+.envelope { width: 100%; text-align: left; display: grid; gap: 3px; padding: 10px; background: transparent; border: 0; border-bottom: 1px solid #bda577; color:var(--text-secondary); font-size: 12px; overflow-wrap: anywhere }
 .previews { display:flex; align-items:center; gap:4px; flex-wrap:wrap }
-.envelope strong { color: #43311e; font-size: 14px; font-weight: 400 }
+.envelope strong { color:var(--text-primary); font-size: 14px; font-weight: 400 }
 .envelope.unread strong { font-weight: bold }
-.unread { color: #85391c }
-.envelope[aria-pressed=true] { background: #c5af805e; box-shadow: inset 3px 0 #346350 }
+.unread { color:#ffb7a6 }
+.envelope[aria-pressed=true] { background:#172127de; box-shadow: inset 2px 0 var(--gold-accent) }
 .letters .envelope:focus-visible { outline-offset: -2px; outline-color: #306253 }
 .letter { padding: 18px clamp(12px, 3vw, 30px); background: linear-gradient(90deg,#80531a10,transparent 12%) }
 .letter h3 { margin: 8px 0 18px; font-size: 20px }
 .letter .body { white-space: pre-wrap; line-height: 2; font-size: 15px; margin-bottom: 20px }
 .letter .sc-empty img { display: block; margin: 26px auto 16px }
-.date { font-size: 12px; color: #72562d }
+.date { font-size: 12px; color:var(--gold-bright) }
 .gifts { display: grid; gap: 10px }
 .return { display: none }
 @media (max-width: 720px) {

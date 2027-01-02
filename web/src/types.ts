@@ -27,7 +27,8 @@ export interface Bundle { bosses: import('./types/raid').BossData[]; soloDungeon
 export interface OwnedItem { id: number; itemCode: string; category: string; quantity: number; status: string; equipSlot: string | null; extraData?: { affixes?: ItemAffix[]; enhanceLevel?: number; enhanceBlessing?: number; pendingAffixes?: ItemAffix[] | null } }
 export interface OwnedSkill { id: number; skillCode: string; level: number; proficiency: number; isMainCultivation: boolean; combatSlot: number | null }
 type PlayerIdleFields = Pick<IdleResult, 'exp' | 'spiritStones' | 'stamina' | 'maxStamina' | 'staminaUpdatedAt' | 'idleRegionCode' | 'idleSettledAt'>
-  & Partial<Pick<IdleResult, 'idleExpPerSec' | 'idleStonesPerSec' | 'maxOfflineSeconds'>>
+  & { idleServerTime?: number; idleReceivedAt?: number }
+  & Partial<Pick<IdleResult, 'idleExpPerSec' | 'idleStonesPerSec' | 'idleExpRemainder' | 'idleStonesRemainder' | 'maxOfflineSeconds'>>
 export interface Player extends Stats, PlayerIdleFields { expBuffStartedAt?: string | null; expBuffUntil?: string | null; expBuffRatio?: number; activeTribulation?: TribulationSession | null; id: number; daoName: string; avatarCode: string; spiritRoot: string; realmCode: string; realmOrder: number; hp: number; mp: number; staminaRecoverySeconds: number; sectName: string; sectTitle: string; alchemyRank: string; mutedUntil: string | null; vitalsUpdatedAt: string; items: OwnedItem[]; skills: OwnedSkill[]; elixirUsage?: Record<string, number>; metNpcs?: Record<string, number>; storyFlags?: Record<string, boolean>; unlockedRegions: Region[] }
 export type RankingEntry = Required<ApiSchema<'RankingEntry'>>
 export type RankingResult = Omit<Required<ApiSchema<'RankingResponse'>>, 'myRank' | 'entries'> & { myRank: RankingEntry | null; entries: RankingEntry[] }
@@ -89,7 +90,14 @@ export type DuelResult = Omit<Required<ApiSchema<'DuelResult'>>, 'winnerId' | 'b
 export type DuelLog = DuelResult & Pick<Required<ApiSchema<'DuelLog'>>, 'challengerId' | 'defenderId' | 'createdAt'>
 export type SermonStatus = Required<ApiSchema<'SermonStatus'>>
 export type SermonResult = Required<ApiSchema<'SermonResult'>>
-export interface BreakthroughPreview { breakthroughStones: number; requiresTribulation: boolean; pillOptions: { code: string; name: string; owned: number; bonus: number; requiredRealmOrder: number }[]; currentRealm: Realm; nextRealm: Realm | null; expRequired: number; baseRate: number; pillBonus: number; pillsOwned: number; ready: boolean; failureExpLoss: number; stats: Stats | null }
+export type PillUnavailableReason = 'HIGHEST_REALM' | 'REALM_TOO_LOW' | 'INEFFECTIVE' | 'RATE_CAPPED' | 'OUT_OF_STOCK'
+export interface BreakthroughPillPreview {
+  code: string; name: string; owned: number; bonus: number; requiredRealmOrder: number
+  available: boolean; unavailableReason: PillUnavailableReason | null
+  effectivePills: number; maxPills: number; firstDoseBonus: number; effectiveBonusCap: number
+  shieldMaxHpRatio: number; rates: number[]
+}
+export interface BreakthroughPreview { breakthroughStones: number; requiresTribulation: boolean; pillOptions: BreakthroughPillPreview[]; currentRealm: Realm; nextRealm: Realm | null; expRequired: number; baseRate: number; rateCap: number; pillBonus: number; pillsOwned: number; ready: boolean; actionLocked: boolean; failureExpLoss: number; stats: Stats | null }
 export interface BreakthroughResult { success: boolean; message: string; realmCode: string; expLost: number; expSpent: number; pillsUsed: number; successRate: number; unlockedRegions: { code: string; name: string }[]; player: Player }
 export interface MessageResult { message: string }
 export interface AuthResult { tokenName: string; tokenValue: string; userId: number; role: string; hasPlayer: boolean }

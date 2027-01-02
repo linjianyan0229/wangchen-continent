@@ -71,6 +71,10 @@ class PhaseOneIT {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry properties) {
+        databaseProperties(properties, "public");
+    }
+
+    static void databaseProperties(DynamicPropertyRegistry properties, String schema) {
         String url = environmentOrDefault("TEST_DATABASE_URL", DEFAULT_DATABASE_URL);
         requireTestDatabaseUrl(url); // Runs before Spring creates a pool or Flyway migrates.
         String username = environmentOrDefault("TEST_DATABASE_USERNAME", "wangchen");
@@ -85,8 +89,9 @@ class PhaseOneIT {
         properties.add("spring.flyway.url", () -> url);
         properties.add("spring.flyway.user", () -> username);
         properties.add("spring.flyway.password", () -> password);
-        properties.add("spring.flyway.default-schema", () -> "public");
-        properties.add("spring.flyway.schemas", () -> "public");
+        properties.add("spring.datasource.hikari.schema", () -> schema);
+        properties.add("spring.flyway.default-schema", () -> schema);
+        properties.add("spring.flyway.schemas", () -> schema);
         properties.add("spring.flyway.clean-disabled", () -> "true");
     }
 
@@ -123,8 +128,8 @@ class PhaseOneIT {
         assertThat(tables).containsExactlyInAnyOrderElementsOf(expected);
         assertThat(jdbc.queryForList("""
                 SELECT version FROM public.flyway_schema_history
-                WHERE version IN ('1', '10', '11', '12', '13', '14', '15') AND success = TRUE
-                """, String.class)).containsExactlyInAnyOrder("1", "10", "11", "12", "13", "14", "15");
+                WHERE version IN ('1', '10', '11', '12', '13', '14', '15', '16') AND success = TRUE
+                """, String.class)).containsExactlyInAnyOrder("1", "10", "11", "12", "13", "14", "15", "16");
 
         // /swagger-ui.html redirects to this actual HTML resource.
         ResponseEntity<String> alias = http.getForEntity("/swagger-ui.html", String.class);

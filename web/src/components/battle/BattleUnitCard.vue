@@ -35,7 +35,7 @@ function buffDetails(buff: BattleBuff) {
 </template>
 
 <style scoped>
-.battle-unit-card { padding: 20px; min-width: 0; border-color: #779985; background: linear-gradient(125deg, #213e38f5, #102c27f5); box-shadow: 0 0 0 2px #10251e, inset 0 0 0 1px #b2bc8d, inset 0 0 0 5px #183b33; }
+.battle-unit-card { padding:14px 18px; min-width:0; border-color:var(--gold-line); background:linear-gradient(100deg,#0d1519f2,#10171bc7); box-shadow:none }
 .battle-unit-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
 .battle-unit-card header img { width: 38px; height: 42px; flex: none; object-fit: contain; background: #0a211e; border: 1px solid #7b9880; box-shadow: inset 0 0 0 2px #1d3d32; }
 .battle-unit-identity { flex: 1; min-width: 0; }
@@ -48,14 +48,8 @@ function buffDetails(buff: BattleBuff) {
 .battle-unit-enemy h2 { color: #f1d5ca; }.battle-unit-enemy header small { color: #e2a39c; }
 .battle-unit-card :deep(.bar-row) { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 10px; }
 .battle-unit-card :deep(.bar-row > span) { position: static; color: #c0d4b6; font-size: inherit; }
-.battle-unit-card :deep(.pixel-bar) { position: relative; min-width: 0; height: 20px; border: 2px solid #729077; background: #091b16; }
-.battle-unit-card :deep(.pixel-bar > div) { height: 100%; transition: none; background: #78b47a; border-top-color: #b8d995; }
-.battle-unit-card :deep(.pixel-bar.mp > div) { background: #6cbbd7; border-top-color: #b0e0e8; }
-.battle-unit-enemy :deep(.pixel-bar.hp) { border-color: #b56b63; background: #241315; }
-.battle-unit-enemy :deep(.pixel-bar.hp > div) { background: #d76e67; border-top-color: #eea08c; }
-/* Retain the same DOM and a local overlay when the shared segmented mask is unavailable. */
-.battle-unit-card :deep(.pixel-bar)::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0, transparent calc(5% - 2px), #10251fdd calc(5% - 2px), #10251fdd 5%); pointer-events: none; }
-.battle-unit-card :deep(.bar-value) { padding: 1px 4px; background: #0a1e1b; color: #fff4da; font-family: inherit; font-size: 11px; line-height: 16px; }
+.battle-unit-card :deep(.pixel-bar) { height:7px }
+.battle-unit-card :deep(.bar-value) { color:var(--text-primary); font-size:11px; line-height:16px }
 .battle-buffs { position: relative; display: flex; flex-wrap: wrap; gap: 5px; min-height: 20px; align-items: center; }
 .battle-buff { max-width: 100%; font-size: 10px; padding: 3px 5px; border: 1px solid #7f956c; background: #142b24; color: #d9e1b9; overflow-wrap: anywhere; line-height: 1.5; }
 .battle-buff > small { font-size: inherit; white-space: nowrap; color: #bbd297; }
@@ -73,8 +67,17 @@ function buffDetails(buff: BattleBuff) {
   .battle-unit-title, .battle-shield, .battle-unit-state { font-size: 10px; }
   .battle-unit-card :deep(.bar-row) { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 6px; margin-bottom: 6px; font-size: 10px; }
   .battle-unit-card :deep(.bar-value) { font-size: 10px; }
-  .battle-unit-card :deep(.pixel-bar) { height: 20px; }
+  .battle-unit-card :deep(.pixel-bar) { height: 7px; grid-column:1/-1; grid-row:2; }
   .battle-buffs > small, .battle-buff { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .battle-unit-card :deep(*) { transition: none; } }
+.battle-unit-card.pixel-panel { padding:10px 16px; border:1px solid var(--gold-line); background:var(--ink-glass); box-shadow:none }
+.battle-unit-card header { margin:0 0 6px }
+.battle-unit-card header img { height:36px; width:36px; image-rendering:auto }
+.battle-unit-card :deep(.bar-row) { margin-bottom:4px }
+.battle-unit-card :deep(.corner) { display:none }
+@media(max-width:700px) {
+  .battle-unit-card.pixel-panel { padding:8px }
+  .battle-unit-card header img { display:none }
+}
 </style>

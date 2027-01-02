@@ -161,8 +161,12 @@ function harness(t, initial = snapshot()) {
   const media = { ...eventTarget(), matches: false }
   const window = { ...eventTarget(), matchMedia: () => media }
   const document = { ...eventTarget(), activeElement: null, querySelectorAll: () => [] }
+  class Element {
+    constructor(selector) { this.selector = selector }
+    closest(selectors) { return selectors.split(',').some(sel => sel.trim() === this.selector) ? this : null }
+  }
   const globals = {
-    window, document, HTMLElement: class HTMLElement {}, Image: class Image {},
+    window, document, Element, HTMLElement: class HTMLElement extends Element {}, Image: class Image {},
     setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [clock.now])) }
@@ -179,6 +183,7 @@ function harness(t, initial = snapshot()) {
   const isFinished = vue.computed(() => !!input.snapshot.value && input.snapshot.value.status !== 'ACTIVE')
   const canAct = vue.computed(() => input.connection.value === 'connected' && !isFinished.value
     && !input.isRecovering.value && !input.isAwaitingTurn.value)
+  const doses = []
   let options, mounted = true
   const noop = () => true
   const component = execute(panelCode, fileURLToPath(panelUrl), globals, {
@@ -190,7 +195,7 @@ function harness(t, initial = snapshot()) {
       vue.onBeforeUnmount(() => { input.connection.value = 'closed' })
       return {
         ...Object.fromEntries(Object.entries(input).map(([key, value]) => [key, vue.readonly(value)])),
-        isFinished, canAct, attack: noop, flee: noop, castSkill: noop, useItem: noop, reconnect: noop,
+        isFinished, canAct, attack: noop, flee: noop, castSkill: noop, useItem: id => doses.push(id), reconnect: noop,
         skillDisabledReason: () => '', itemDisabledReason: () => '',
       }
     } },
@@ -216,7 +221,7 @@ function harness(t, initial = snapshot()) {
   const unmount = () => { if (mounted) { mounted = false; app.unmount() } }
   t.after(async () => { unmount(); await vue.nextTick() })
   return {
-    clock, input, state, audio, preferences, media, window, document, unmount,
+    clock, input, state, audio, preferences, media, window, document, unmount, doses, Element,
     publish(value, connection = value.status === 'ACTIVE' ? 'connected' : 'closed') {
       // Match useBattle.accept: assign snapshot before notifyFinished closes transport.
       input.snapshot.value = value
@@ -256,6 +261,67 @@ test('Q/W select the chosen recovery tier, combine split stacks and preserve the
   h.publish(snapshot({ revision: 2, player: { hp: 50, mp: 50 }, items: items.filter(item => item.itemId !== 4) }))
   assert.deepEqual(selected(), [7, 5, 6])
   assert.equal(h.state.itemReason(h.state.pills[1]), '灵力已满')
+})
+
+test('the separate pillbox drawer and its trigger both count as inside clicks', async t => {
+  const { state, Element } = harness(t)
+  const calls = []
+  const drawer = {
+    scrollIntoView() { calls.push('drawer') },
+    querySelector() { return { focus() { calls.push('filter') } } },
+  }
+  state.panel = { querySelector(selector) {
+    if (selector === '.box-drawer') return drawer
+    if (selector === '.battle-basic-actions') return { scrollIntoView() { calls.push('actions') } }
+  } }
+  state.pillboxToggle = { focus() { calls.push('toggle') } }
+  state.toggleBox()
+  await vue.nextTick()
+  assert.deepEqual(calls, ['actions', 'drawer', 'filter'])
+  for (const selector of ['.pillbox', '.box-drawer']) {
+    state.outsideBox({ target: new Element(selector) })
+    assert.equal(state.pillboxOpen, true)
+  }
+  state.toggleBox()
+  await vue.nextTick()
+  assert.equal(calls.at(-1), 'toggle')
+  state.toggleBox()
+  state.outsideBox({ target: new Element('.battle-basic-actions') })
+  assert.equal(state.pillboxOpen, false)
+})
+
+test('pillbox deduplicates stocked doses, respects restrictions, filters, pins and updates after use', t => {
+  const pill = (itemId, itemCode, type, quantity) => ({ itemId, itemCode, quantity, useEffect: { type } })
+  const items = [pill(1, 'heal', 'HEAL', 2), pill(2, 'dual', 'DUAL_RECOVERY', 1),
+    pill(3, 'buff', 'BUFF', 1), pill(4, 'empty', 'BUFF', 0), pill(5, 'heal', 'HEAL', 1),
+    { ...pill(6, 'raid', 'BUFF', 1), usableInBattle: false },
+    { ...pill(7, 'heal', 'HEAL', 30), usableInBattle: false }]
+  const h = harness(t, snapshot({ player: { mp: 50 }, items }))
+  const s = h.state
+  s.toggleBox()
+  assert.equal(s.stocked.length, 3)
+  s.pillFilter = 1
+  assert.deepEqual(Array.from(s.boxItems, item => item.itemCode), ['heal', 'dual'])
+  assert.equal(s.itemStock(s.boxItems[0]), 3)
+  s.takeFromBox(s.boxItems[1])
+  assert.equal(s.pillHint, '气血与灵力已满')
+  assert.ok(s.pillboxOpen)
+  assert.deepEqual(h.doses, [])
+  s.pillFilter = 2
+  assert.equal(s.boxItems.length, 1)
+  s.switchPotion(0, 'buff')
+  assert.equal(s.pills[0].itemId, 3)
+  s.takeFromBox(s.boxItems[0])
+  assert.deepEqual(h.doses, [3])
+  assert.equal(s.pillboxOpen, false)
+  h.publish(snapshot({ revision: 2, items: items.filter(i => i.itemId !== 3 && i.itemId !== 1) }))
+  assert.equal(s.stocked.length, 2)
+  assert.equal(s.boxItems.length, 0)
+  assert.equal(s.pills[0].itemId, 2) // the first stocked recovery after the pinned buff disappears
+  s.pillFilter = 1
+  const remaining = s.boxItems.find(i => i.itemCode === 'heal')
+  assert.equal(remaining.itemId, 5)
+  assert.equal(s.itemStock(remaining), 1)
 })
 
 test('the substitute doll keeps a defeat playable even if a stale deletion flag is present', t => {

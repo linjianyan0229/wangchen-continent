@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
-import { compileScript, parse } from '@vue/compiler-sfc'
+import { compileScript, compileStyle, parse } from '@vue/compiler-sfc'
+import postcss from 'postcss'
 import ts from 'typescript'
 import * as vue from 'vue'
 import { harness } from './asset-harness.mjs'
@@ -150,6 +151,27 @@ test('serial preloads handle unknown codes, decode rejection and a missing local
   assert.equal(v.isVfxReady(warning), true)
 })
 
+test('the raid layer retains an opacity-only completion animation under the global motion reset', async () => {
+  const file = 'RaidVfxLayer.vue'
+  const sfc = parse(await readFile(new URL('../src/components/battle/' + file, import.meta.url), 'utf8'), { filename: file })
+  const { code, errors } = compileStyle({ source: sfc.descriptor.styles[0].content, id: 'data-v-raid', filename: file, scoped: true })
+  assert.deepEqual(errors, [])
+  const css = postcss.parse(code)
+  const cues = []
+  css.walkDecls('animation', decl => {
+    if (decl.value.startsWith('vfx-static')) {
+      assert.ok(decl.important)
+      cues.push(decl.parent.parent.params ?? 'preference')
+    }
+  })
+  assert.deepEqual(cues.sort(), ['(prefers-reduced-motion: reduce)', 'preference'])
+  const properties = new Set()
+  css.walkAtRules('keyframes', rule => {
+    if (rule.params.startsWith('vfx-static')) rule.walkDecls(decl => properties.add(decl.prop))
+  })
+  assert.deepEqual([...properties], ['opacity'])
+})
+
 // Exercise the real script setup, watchers and lifecycle with a lightweight Vue host.
 const filename = 'RaidBattlePanel.vue'
 const source = await readFile(new URL('../src/components/' + filename, import.meta.url), 'utf8')
@@ -170,7 +192,7 @@ function mountPanel(t, effects) {
     '../stores/raid': { useRaidStore: () => ({}) },
     '../composables/usePreferences': { usePreferences: () => ({}), sceneVideoEnabled: vue.ref(true) },
     '../composables/useSceneBackground': { useSceneBackground: () => vue.ref('') },
-    '../utils/spiritRoots': {}, './pixel/PixelModal.vue': {},
+    '../utils/spiritRoots': {}, './pixel/PixelModal.vue': {}, './battle/RaidVfxLayer.vue': {},
   }
   runInNewContext(outputText, { exports, require: id => imports[id],
     setTimeout, clearTimeout, setInterval, clearInterval, document: { addEventListener() {}, removeEventListener() {} },
@@ -206,6 +228,9 @@ test('the global CDN handler gets the first error, then the raid tries a spark a
 test('unrelated snapshots retain the batch, empty rounds keep visible frames but discard late ones', async t => {
   const { a, state, raid } = mountPanel(t, [revive, ...ultimates.slice(0, 1)])
   const [first, late] = state.frames
+  assert.equal(state.allyFrames[0], first)
+  assert.equal(state.bossFrames[0], late)
+  assert.equal(state.allyFrames.length + state.bossFrames.length, state.frames.length)
   assert.equal(state.intro, true)
   assert.equal(state.locked, false)
   a.probes[0].onload()

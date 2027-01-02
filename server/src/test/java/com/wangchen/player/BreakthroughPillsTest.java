@@ -1,8 +1,10 @@
 package com.wangchen.player;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wangchen.gamedata.GameDataRegistry;
 import java.util.List;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -60,5 +62,52 @@ class BreakthroughPillsTest {
     })
     void liveRealmRatesRespectBothCaps(String realm, String code, int count, String expected) {
         assertThat(BreakthroughPills.rate(DATA.require("realms", realm), code, count)).isEqualByComparingTo(expected);
+    }
+
+    @Test
+    void goldenImmortalRatesShowThePartialThirdDoseWithoutInventory() {
+        var preview = preview("JINXIAN_1", "elixir_breakthrough_supreme", 0, true);
+        assertThat(preview.available()).isTrue();
+        assertThat(preview.unavailableReason()).isEqualTo(BreakthroughPills.UnavailableReason.OUT_OF_STOCK);
+        assertThat(preview.effectivePills()).isEqualTo(3);
+        assertThat(preview.maxPills()).isZero();
+        assertThat(preview.rates()).usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal(".08"), new BigDecimal(".16"), new BigDecimal(".24"), new BigDecimal(".26"));
+        assertThat(preview.firstDoseBonus()).isEqualByComparingTo(".08");
+        assertThat(preview.effectiveBonusCap()).isEqualByComparingTo(".18");
+        assertThat(preview.shieldMaxHpRatio()).isZero();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LIANQI_1,elixir_dujie,REALM_TOO_LOW", "ZHENXIAN_1,elixir_dujie,INEFFECTIVE",
+            "FEISHENG_1,elixir_feisheng_supreme,HIGHEST_REALM"})
+    void unavailablePillsAreNotSelectableEvenInStock(String realm, String code, BreakthroughPills.UnavailableReason reason) {
+        var preview = preview(realm, code, 5, !realm.equals("FEISHENG_1"));
+        assertThat(preview.available()).isFalse();
+        assertThat(preview.unavailableReason()).isEqualTo(reason);
+        assertThat(preview.effectivePills()).isZero();
+        assertThat(preview.maxPills()).isZero();
+        assertThat(preview.rates()).hasSize(1);
+        assertThat(preview.shieldMaxHpRatio()).isZero();
+    }
+
+    @Test
+    void distinctCapsAndGateShieldsShareTheDoseLimit() {
+        var basic = preview("LIANQI_1", "elixir_breakthrough", 5, true);
+        assertThat(basic.maxPills()).isEqualTo(1);
+        assertThat(basic.firstDoseBonus()).isEqualByComparingTo(".08");
+        var supreme = preview("HUASHEN_2", "elixir_breakthrough_supreme", 5, true);
+        assertThat(supreme.maxPills()).isEqualTo(1);
+        assertThat(supreme.firstDoseBonus()).isEqualByComparingTo(".22");
+        assertThat(supreme.shieldMaxHpRatio()).isEqualByComparingTo(".25");
+        assertThat(preview("HUASHEN_2", "elixir_dujie", 5, true).shieldMaxHpRatio()).isEqualByComparingTo(".20");
+        JsonNode capped = JSON.createObjectNode().put("order", 1).put("breakthroughRate", 1).put("pillBonusCap", .2);
+        var noMore = BreakthroughPills.preview(capped, DATA.require("items", basic.code()), basic.code(), 5, true);
+        assertThat(noMore.unavailableReason()).isEqualTo(BreakthroughPills.UnavailableReason.RATE_CAPPED);
+        assertThat(noMore.maxPills()).isZero();
+    }
+
+    private static BreakthroughPills.Preview preview(String realm, String code, long owned, boolean hasNext) {
+        return BreakthroughPills.preview(DATA.require("realms", realm), DATA.require("items", code), code, owned, hasNext);
     }
 }

@@ -37,6 +37,8 @@ class IdleControllerTest {
                 .andExpect(jsonPath("$.data.spiritStones").value(35))
                 .andExpect(jsonPath("$.data.idleRegionCode").value("mist_bamboo"))
                 .andExpect(jsonPath("$.data.idleSettledAt").exists())
+                .andExpect(jsonPath("$.data.idleExpRemainder").value(0.284))
+                .andExpect(jsonPath("$.data.idleStonesRemainder").value(0.510))
                 .andExpect(jsonPath("$.data.rewards.exp").value(120))
                 .andExpect(jsonPath("$.data.rewards.spiritStones").value(15))
                 .andExpect(jsonPath("$.data.stamina").value(42))
@@ -68,6 +70,7 @@ class IdleControllerTest {
         Instant now = Instant.parse("2026-12-10T12:00:00Z");
         return new IdleResult(42, 130, 35, "mist_bamboo", now, 42, 100, now.minusSeconds(2),
                 "wild_bluestone", 1_000, 43_200, new BigDecimal("0.19"),
-                new BigDecimal("0.022"), new IdleResult.Rewards(120, 15));
+                new BigDecimal("0.022"), new BigDecimal("0.284"), new BigDecimal("0.510"),
+                new IdleResult.Rewards(120, 15));
     }
 }

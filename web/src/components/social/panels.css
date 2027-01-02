@@ -1,6 +1,6 @@
 .wc-social.pixel-panel {
   flex: none; container: social / inline-size; padding: clamp(12px, 1.5vw, 20px);
-  color: #eee5cf; background: linear-gradient(150deg,#213f36,#112420 65%); font-size: 14px;
+  color: #eee5cf; background:var(--ink-glass-strong); font-size: 14px;
 }
 .wc-social, .wc-paper { min-width: 0; line-height: 1.65; overflow-wrap: anywhere }
 :is(.wc-social,.wc-paper) * { min-width: 0 }
@@ -30,20 +30,23 @@
   min-height: 40px; padding: 7px 13px; font: inherit; font-size: 13px; line-height: 1.4; color: #e9dfc9;
   border: 1px solid #797b5e; background: #203e36; box-shadow: inset 1px 1px #ffffff14,inset -1px -2px #0e211c88;
 }
-.wc-paper .sc-btn { color: #4c391e; background: #dac69e; border-color: #9a794c; box-shadow: inset 1px 1px #fff2ce88 }
-:is(.wc-social,.wc-paper) .sc-btn.main { color: #fff7dc; background: linear-gradient(#377664,#204c40); border-color: #90aa87 }
-:is(.wc-social,.wc-paper) .sc-btn.gold, .wc-social .sc-tabs [aria-pressed=true] { color: #291e0c; background: linear-gradient(#e9ce8c,#bd9756); border-color: #f1d69a }
+.wc-paper .sc-btn { color:var(--text-primary); background:#172127de; border-color: #9a794c; box-shadow: inset 1px 1px #fff2ce88 }
+:is(.wc-social,.wc-paper) .sc-btn.main { color: #fff7dc; background:var(--ink-glass-strong); border-color: #90aa87 }
+:is(.wc-social,.wc-paper) .sc-btn.gold, .wc-social .sc-tabs [aria-pressed=true] { color:var(--text-primary); background:var(--ink-glass-strong); border-color: #f1d69a }
 :is(.wc-social,.wc-paper) .sc-btn.danger { color: #ffe5cf; background: #78382b; border-color: #be8061 }
 :is(.wc-social,.wc-paper) button:enabled:hover { filter: brightness(1.15) }
 :is(.wc-social,.wc-paper) button:disabled { opacity: .55 }
 :is(.wc-social,.wc-paper) :is(button, input, select, textarea):focus-visible { outline: 2px solid #e3ae4a; outline-offset: 2px }
 :is(.wc-social,.wc-paper) :is(input, select, textarea) { max-width: 100%; min-height: 42px; padding: 9px; border: 1px solid #728876; background: #0f231e; color: #f2e7cd; font: inherit; font-size: 14px; letter-spacing: 0 }
 .wc-paper { font-size: 14px }
-.wc-paper label { margin: 12px 0; color: #573f20; letter-spacing: 0; font-size: 14px }
-.wc-paper :is(input,select,textarea) { display: block; width: 100%; margin-top: 4px; color: #352816; background: #faf0d8; border-color: #a38a60; box-shadow: inset 1px 2px #87662a22 }
-.wc-paper input::placeholder, .wc-paper textarea::placeholder { color: #7e705a }
-.wc-paper .sc-box { margin: 12px 0; padding: 12px; border: 1px solid #af955e; background: #fff8df70 }
-.wc-social .sc-empty, .wc-paper .sc-empty { text-align: center; padding: 34px 12px; font-size: 14px }
+.wc-paper label { margin: 12px 0; color:var(--text-primary); letter-spacing: 0; font-size: 14px }
+.wc-paper :is(input,select,textarea) { display: block; width: 100%; margin-top: 4px; color:var(--text-primary); background:#172127de; border-color: #a38a60; box-shadow: inset 1px 2px #87662a22 }
+.wc-paper input::placeholder, .wc-paper textarea::placeholder { color:var(--text-secondary) }
+.wc-paper .sc-box { margin: 12px 0; padding: 12px; border: 1px solid #af955e; background:#172127de }
+.wc-social .sc-empty, .wc-paper .sc-empty {
+  padding: 24px 20px; text-align: center; font-size: 14px; color: var(--text-primary);
+  background: var(--ink-glass-strong); backdrop-filter: var(--ink-blur); border: 1px solid var(--gold-line);
+}
 .wc-social .sc-feedback { margin: 10px 0; padding: 9px 12px; background: #183d32; color: #b0e3c6; border-left: 3px solid #90cbac; font-size: 13px }
 .wc-social .sc-feedback.fail { background: #462c23; color: #ffcab1; border-color: #db9374 }
 :is(.wc-social,.wc-paper) .sc-pages { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 13px; margin-top: 12px }

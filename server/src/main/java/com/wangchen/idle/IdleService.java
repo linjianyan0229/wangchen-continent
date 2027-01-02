@@ -104,6 +104,7 @@ public class IdleService {
         List<PlayerEntity> locked = jdbc.query("""
                 SELECT id, user_id, realm_order, exp, spirit_stones, stamina,
                        max_stamina, stamina_updated_at, idle_region_code, idle_settled_at,
+                       idle_exp_remainder, idle_stones_remainder,
                        exp_buff_started_at, exp_buff_until, exp_buff_ratio, flags->>'activeTribulationId' AS tribulation
                 FROM players WHERE id = ? AND user_id = ? FOR UPDATE
                 """, (rs, row) -> {
@@ -120,6 +121,8 @@ public class IdleService {
             player.setStaminaUpdatedAt(rs.getTimestamp("stamina_updated_at").toInstant());
             player.setIdleRegionCode(rs.getString("idle_region_code"));
             player.setIdleSettledAt(rs.getTimestamp("idle_settled_at").toInstant());
+            player.setIdleExpRemainder(rs.getBigDecimal("idle_exp_remainder"));
+            player.setIdleStonesRemainder(rs.getBigDecimal("idle_stones_remainder"));
             Timestamp buffUntil = rs.getTimestamp("exp_buff_until");
             Timestamp buffStartedAt = rs.getTimestamp("exp_buff_started_at");
             player.setExpBuffStartedAt(buffStartedAt == null ? null : buffStartedAt.toInstant());
@@ -142,8 +145,8 @@ public class IdleService {
         long deltaSec = Math.min(Duration.between(player.getIdleSettledAt(), now).getSeconds(),
                 MAX_OFFLINE_SECONDS);
         BigDecimal expMultiplier = cultivationEffects.idleExpMultiplier(player.getId());
-        long expReward;
-        long stonesReward;
+        SettlementReward expReward;
+        SettlementReward stonesReward;
         long exp;
         long stones;
         try {
@@ -160,10 +163,11 @@ public class IdleService {
             BigDecimal baseRate = oldRegion.path("idleExpPerSec").decimalValue().multiply(expMultiplier);
             BigDecimal weightedSeconds = BigDecimal.valueOf(deltaSec);
             if (boostedSeconds > 0) weightedSeconds = weightedSeconds.add(player.getExpBuffRatio().multiply(BigDecimal.valueOf(boostedSeconds)));
-            expReward = baseRate.multiply(weightedSeconds).setScale(0, RoundingMode.FLOOR).longValueExact();
-            stonesReward = reward(oldRegion.path("idleStonesPerSec").decimalValue(), deltaSec);
-            exp = Math.addExact(player.getExp(), expReward);
-            stones = Math.addExact(player.getSpiritStones(), stonesReward);
+            expReward = reward(baseRate, weightedSeconds, player.getIdleExpRemainder());
+            stonesReward = reward(oldRegion.path("idleStonesPerSec").decimalValue(), BigDecimal.valueOf(deltaSec),
+                    player.getIdleStonesRemainder());
+            exp = Math.addExact(player.getExp(), expReward.whole());
+            stones = Math.addExact(player.getSpiritStones(), stonesReward.whole());
         } catch (ArithmeticException error) {
             throw new BusinessException(409, "资源数值超出上限");
         }
@@ -174,31 +178,35 @@ public class IdleService {
         // Advancing all the way to now discards time beyond the offline cap.
         int updated = jdbc.update("""
                 UPDATE players SET exp = ?, spirit_stones = ?, idle_region_code = ?,
-                    idle_settled_at = ?, stamina = ?, stamina_updated_at = ?, version = version + 1
+                    idle_settled_at = ?, stamina = ?, stamina_updated_at = ?,
+                    idle_exp_remainder = ?, idle_stones_remainder = ?, version = version + 1
                 WHERE id = ? AND user_id = ?
                 """, exp, stones, nextRegionCode, Timestamp.from(now), stamina.stamina(),
-                Timestamp.from(stamina.updatedAt()), player.getId(), player.getUserId());
+                Timestamp.from(stamina.updatedAt()), expReward.remainder(), stonesReward.remainder(),
+                player.getId(), player.getUserId());
         if (updated != 1) {
             throw new BusinessException(409, "角色状态发生变化，请重试");
         }
-        if (expReward > 0 || stonesReward > 0) {
+        if (expReward.whole() > 0 || stonesReward.whole() > 0) {
             jdbc.update("""
                     INSERT INTO economy_logs (player_id, source_type, delta_stones, item_changes, created_at)
                     VALUES (?, 'IDLE', ?, '[]'::jsonb, ?)
-                    """, player.getId(), stonesReward, Timestamp.from(now));
+                    """, player.getId(), stonesReward.whole(), Timestamp.from(now));
         }
         return new IdleResult(player.getId(), exp, stones, nextRegionCode, now,
                 stamina.stamina(), player.getMaxStamina(), stamina.updatedAt(),
                 player.getIdleRegionCode(), deltaSec, MAX_OFFLINE_SECONDS,
                 nextRegion.path("idleExpPerSec").decimalValue().multiply(expMultiplier),
                 nextRegion.path("idleStonesPerSec").decimalValue(),
-                new IdleResult.Rewards(expReward, stonesReward));
+                expReward.remainder(), stonesReward.remainder(),
+                new IdleResult.Rewards(expReward.whole(), stonesReward.whole()));
     }
 
-    private static long reward(BigDecimal rate, long seconds) {
-        // Decimal arithmetic avoids binary floating-point truncation (e.g. 0.19).
-        // Fractional resources are discarded per settlement; they are not banked.
-        return rate.multiply(BigDecimal.valueOf(seconds))
-                .setScale(0, RoundingMode.FLOOR).longValueExact();
+    private static SettlementReward reward(BigDecimal rate, BigDecimal seconds, BigDecimal remainder) {
+        BigDecimal total = rate.multiply(seconds).add(remainder);
+        BigDecimal whole = total.setScale(0, RoundingMode.FLOOR);
+        return new SettlementReward(whole.longValueExact(), total.subtract(whole));
     }
+
+    private record SettlementReward(long whole, BigDecimal remainder) {}
 }

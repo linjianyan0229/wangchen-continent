@@ -21,8 +21,8 @@ function effect(e: ReplayEvent) {
   </ol>
 </template>
 <style scoped>
-.replay { margin: 14px 0 0; max-height: 46vh; overflow-y: auto; font-size: 12px; line-height: 1.9; color: #49351e; overflow-wrap: anywhere; }
+.replay { margin: 14px 0 0; max-height: 46vh; overflow-y: auto; font-size: 12px; line-height: 1.9; color:var(--text-primary); overflow-wrap: anywhere; }
 li { padding: 10px 0; border-top: 1px solid #9a8058; }
-header { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; color: #735633; }
-.player { color: #22563e; } .enemy { color: #81372a; }
+header { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; color:var(--gold-bright); }
+.player { color:#a1e4bf; } .enemy { color:#ffb7a6; }
 </style>

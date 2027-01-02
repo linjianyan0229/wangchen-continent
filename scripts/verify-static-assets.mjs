@@ -11,7 +11,7 @@ const guide = await readFile(new URL('../docs/ASSET_RENAME_GUIDE.md', import.met
 const expansion = await readFile(new URL('../docs/V100_REALM_DUNGEON_EXPANSION_PLAN.md', import.meta.url), 'utf8')
 const mimeTypes = {
   '.mp4': 'video/mp4', '.webm': 'video/webm', '.png': 'image/png',
-  '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
+  '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
 }
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 
@@ -55,13 +55,25 @@ const additions = [...expansion.matchAll(/^\| `([^`]+)` \| `https:\/\/[^`]+` \|/
 assert.equal(additions.length, 18, 'Expected 18 new v1.0 assets')
 for (const [, key] of additions) expected.add('assets/' + key)
 assert.equal(expected.size, 305, 'Expansion assets must be unique and distinct from renamed files')
+// UI batches also replace existing artwork. Only new local paths grow the inventory.
+for (const [guideName, count] of [
+  ['V200_UI_REFACTOR_EXECUTION_GUIDE.md', 38],
+  ['V201_BATCH_A_ASSETS_AND_UI_POLISH.md', 51],
+]) {
+  const document = await readFile(new URL('../docs/' + guideName, import.meta.url), 'utf8')
+  const paths = [...document.matchAll(/^\| `([^`]+)` \| `https:\/\/[^`]+` \|/gm)].map(match => match[1])
+  assert.equal(paths.length, count, guideName)
+  assert.equal(new Set(paths).size, count, guideName + ': duplicate asset path')
+  for (const path of paths) expected.add('assets/' + path)
+}
+assert.equal(expected.size, 334, 'Expected the complete v2.0.1 inventory')
 const categoryCounts = new Map()
 for (const path of expected) {
   const folder = path.split('/')[1]
   categoryCounts.set(folder, (categoryCounts.get(folder) ?? 0) + 1)
 }
 assert.deepEqual(Object.fromEntries([...categoryCounts].sort()), {
-  actors: 31, icons: 169, npcs: 6, scenes: 24, vfx: 64, video: 11,
+  actors: 31, icons: 193, npcs: 6, scenes: 29, vfx: 64, video: 11,
 })
 
 const paths = await files(publicDir)
