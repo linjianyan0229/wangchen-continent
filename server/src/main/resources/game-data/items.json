@@ -2645,7 +2645,7 @@
     "rarity": "RARE",
     "requiredRealmOrder": 5,
     "icon": "孤星试炼令.png",
-    "description": "单人副本额外挑战令牌，可为指定单人副本当日挑战次数加 1（每本每日最多额外 3 次）。",
+    "description": "为指定的单人秘境增加 1 次当日挑战机会，每处秘境每日最多额外增加 3 次。",
     "usableInBattle": false
   }
 ]

@@ -135,7 +135,7 @@ public class SoloDungeonService {
         Instant now = time.now();
         SavedProgress progress = progress(id, code, today(now));
         if (sweep && !progress.firstCleared()) throw new BusinessException(409, "首次通关后才能扫荡");
-        if (progress.dailyAttempts() >= dailyLimit(dungeon, progress)) throw new BusinessException(429, "今日副本次数已用完");
+        if (progress.dailyAttempts() >= dailyLimit(dungeon, progress)) throw new BusinessException(429, "今日该单人秘境的挑战次数已用完");
         Boolean coolingDown = jdbc.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM solo_dungeon_logs WHERE player_id=? AND created_at>?)
                 """, Boolean.class, id, Timestamp.from(now.minusSeconds(COOLDOWN_SECONDS)));
@@ -190,7 +190,7 @@ public class SoloDungeonService {
         Instant now = time.now();
         SavedProgress progress = progress(id, code, today(now));
         if (progress.dailyExtra() >= dungeon.path("dailyExtraLimit").asInt()) {
-            throw new BusinessException(409, "今日该副本的令牌加次已达上限");
+            throw new BusinessException(409, "今日该单人秘境的令牌加次已达上限");
         }
         String pass = passCode(dungeon);
         record Stack(long id, int quantity) {}
@@ -221,7 +221,7 @@ public class SoloDungeonService {
     private static JsonNode requireUnlocked(ReadView view, PlayerEntity player, String code) {
         JsonNode dungeon = view.require("solo_dungeons", code);
         if (player.getRealmOrder() < dungeon.path("requiredRealmOrder").asInt()) {
-            throw new BusinessException(409, "境界不足，尚未解锁此副本");
+            throw new BusinessException(409, "境界不足，尚未解锁此单人秘境");
         }
         return dungeon;
     }
@@ -272,7 +272,7 @@ public class SoloDungeonService {
             grants.grant(player.getId(), code, quantity, now, item);
             items.add(new SoloDungeonDrop(code, quantity));
             if (drop.path("broadcast").asBoolean()) {
-                announcements.announce("【副本捷报】%s 于%s获得%s！".formatted(player.getDaoName(),
+                announcements.announce("【单人秘境捷报】%s 于%s获得%s！".formatted(player.getDaoName(),
                         dungeon.path("name").asText(), item.path("name").asText()));
             }
         }
@@ -304,7 +304,7 @@ public class SoloDungeonService {
         try {
             return mapper.readValue(json, SoloDungeonReward.class);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException("单人副本奖励记录无效", e);
+            throw new IllegalStateException("单人秘境奖励记录无效", e);
         }
     }
 

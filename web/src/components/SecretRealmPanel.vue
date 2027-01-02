@@ -190,9 +190,6 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 <template>
   <section v-if="boss && region" class="secret-hall">
-    <nav class="trial-tabs" aria-label="试炼类型">
-      <RouterLink to="/secret">组队秘境</RouterLink><RouterLink to="/solo-dungeon">单人副本</RouterLink>
-    </nav>
     <nav aria-label="选择秘境" class="gates">
       <button
         v-for="r in regions"

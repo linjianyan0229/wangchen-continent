@@ -6,28 +6,30 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { compileScript, parse } from '@vue/compiler-sfc'
+import postcss from 'postcss'
 import ts from 'typescript'
 import * as vue from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 
 // Exercise the panels' real setup functions with a reactive player and stubbed transport.
 const srcDir = fileURLToPath(new URL('../src/', import.meta.url))
 const epoch = Date.parse('2026-12-10T12:00:00Z')
 
-async function mount(t, filename, api, player, log = () => {}, props = {}, bundle = {}) {
+async function mount(t, filename, api, player, log = () => {}, props = {}, bundle = {}, route = {}) {
   const path = resolve(srcDir, 'components', filename)
   const source = await readFile(path, 'utf8')
   const script = compileScript(parse(source, { filename }).descriptor, { id: 'progression-test' })
   const imports = {
-    vue, 'vue-router': { useRouter: () => ({ push: async () => {} }) },
+    vue, 'vue-router': { useRouter: () => ({ push: async () => {} }), useRoute: () => route },
     '../api': { api, ApiError: class extends Error {} },
     '../stores/game': {
       useGameDataStore: () => ({ bundle: { realms: [], items: [], regions: [], ...bundle } }),
-      usePlayerStore: () => player, useExploreStore: () => ({ log }),
+      usePlayerStore: () => player, useExploreStore: () => ({ log, logs: [] }),
     },
     '../composables/useActiveBattle': { useActiveBattle: () => ({ inActiveBattle: vue.ref(false) }) },
     '../composables/usePreferences': { sceneVideoEnabled: vue.ref(false) },
     '../services/authSession': { readToken: () => null },
-    '../services/playerDeath': { hasPlayerDied: () => false },
+    '../services/playerDeath': { hasPlayerDied: () => false, playerDeath: vue.ref(null) },
     '../services/gameSocket': {},
     '../utils/assets': {},
     './social/panel': { usePanel: load => ({ refresh: load, loading: vue.ref(false), busy: vue.ref(false),
@@ -79,6 +81,41 @@ function basicPill(owned) {
     available: true, maxPills: Math.min(owned, 1), rates: [.92, 1] }
 }
 
+test('items and skills share five distinct grade colors with a common fallback', async () => {
+  const { outputText } = ts.transpileModule(await readFile(resolve(srcDir, 'utils/rarity.ts'), 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  })
+  const exports = {}
+  runInNewContext(outputText, { exports })
+  const { rarityStyle, rarityLabel } = exports
+  const grades = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'].map(rarity => ({ rarity }))
+  const color = entry => rarityStyle(entry)['--rarity-color']
+  assert.deepEqual(grades.map(rarityLabel), ['凡品', '灵品', '玄品', '地品', '天品'])
+  assert.equal(new Set(grades.map(color)).size, grades.length)
+  assert.equal(color(undefined), color(grades[0]))
+  assert.equal(color({ rarity: 'unknown' }), color(grades[0]))
+})
+
+test('bag and skill cards preserve rarity colors under the hall theme and selection', async () => {
+  const painted = new Set()
+  for (const sheet of ['collection', 'halls']) {
+    const css = postcss.parse(await readFile(resolve(srcDir, 'styles', sheet + '.css'), 'utf8'))
+    css.walkRules(rule => {
+      for (const selector of rule.selectors) {
+        if (selector.includes('.wc-collection') && selector.includes('button:is(') && selector.includes(':hover')) {
+          assert.match(selector, /:not\([^)]*\.wc-item-card/, 'generic gold hover must exclude the cards')
+        }
+        if (!/\.wc-item-card\b(?:[.:]\S*)?(?: (?:> )?strong)?$/.test(selector)) continue
+        rule.walkDecls(/^(border(-color)?|background(-image)?|color)$/, decl => {
+          assert.match(decl.value, /var\(--rarity-color/, selector + ' ' + decl.prop)
+          painted.add(decl.prop.split('-')[0])
+        })
+      }
+    })
+  }
+  assert.deepEqual(painted, new Set(['border', 'background', 'color']))
+})
+
 test('skill shelf keeps the selected skill across slot changes and clears it on filtering', async t => {
   const skills = [
     { code: 'breath', type: 'CULTIVATION', name: '引气诀', unlockRealmOrder: 1 },
@@ -121,6 +158,114 @@ test('skill shelf keeps the selected skill across slot changes and clears it on 
   player.player.activeTribulation = null
   await panel.setSlot('ward', null)
   assert.deepEqual(calls, [['/skill/slot', 'ward', 2], ['/skill/slot', 'ward', null]])
+})
+
+test('journey keeps locked and unlocked open-world regions and leaves secret gates to the trial page', async t => {
+  const regions = [
+    { code: 'home', type: 'OPEN_WORLD', unlocked: true },
+    { code: 'raid', type: 'SECRET_REALM', unlocked: true },
+    { code: 'mountain', type: 'OPEN_WORLD', unlocked: false },
+    { code: 'abyss', type: 'SECRET_REALM', unlocked: false },
+  ]
+  const route = vue.reactive({ path: '/explore', query: {} })
+  const panel = await mount(t, '../views/JourneyView.vue', async () => ({ regions, currentRegionCode: 'home' }),
+    { player: snapshot() }, undefined, {}, { regions }, route)
+  assert.deepEqual(Array.from(panel.regions, r => r.code), ['home', 'mountain'])
+  assert.equal(panel.regions[1].unlocked, false)
+  assert.equal(regions.length, 4)
+  route.path = '/secret'
+  assert.equal(panel.soloTrial, false)
+  route.query = { trial: 'solo' }
+  assert.equal(panel.soloTrial, true)
+  route.query = { region: 'raid' }
+  assert.equal(panel.soloTrial, false)
+})
+
+test('legacy solo links open the single-player tab of the same secret realm route', async () => {
+  const source = await readFile(resolve(srcDir, 'router.ts'), 'utf8')
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  })
+  const imports = {
+    'vue-router': { createRouter, createWebHistory: createMemoryHistory },
+    './services/authSession': { captureLaunch() {}, isPlatformSession: () => false },
+    './services/playerDeath': { hasPlayerDied: () => false, holdBattleForDeath: () => false },
+    './stores/game': {
+      useAuthStore: () => ({ token: 'test', role: 'PLAYER' }),
+      useGameDataStore: () => ({ async load() {} }),
+      usePlayerStore: () => ({ player: snapshot() }),
+    },
+  }
+  const exports = {}
+  runInNewContext(outputText, { exports, require: id => id.endsWith('.vue') ? { default: {} } : imports[id] })
+  const { router } = exports
+  await router.push('/solo-dungeon')
+  assert.equal(router.currentRoute.value.fullPath, '/secret?trial=solo')
+  const solo = router.currentRoute.value.matched.at(-1)
+  await router.push('/secret')
+  assert.equal(router.currentRoute.value.matched.at(-1), solo)
+  assert.equal(router.currentRoute.value.query.trial, undefined)
+})
+
+test('ranking pages preserve the original ranks and filter peers before slicing ten at a time', async t => {
+  const entries = Array.from({ length: 50 }, (_, i) => ({
+    rank: i + 1, playerId: i + 1, daoName: '道友' + i, avatarCode: 'cyan', realmName: '炼气',
+    realmOrder: i % 2 + 1, exp: 1, sectName: '', sectTitle: '', metricValue: 50 - i,
+  }))
+  const player = vue.reactive({ player: snapshot() })
+  const requests = []
+  const panel = await mount(t, 'RankingPanel.vue', async path => {
+    requests.push(path)
+    return { entries: [...entries], totalPlayers: 83, myRank: entries[0], updatedAt: new Date(epoch).toISOString() }
+  }, player)
+  const ranks = () => Array.from(panel.shown, e => e.rank)
+  assert.equal(panel.shown.length, 10)
+  assert.equal(panel.pages, 5)
+  const seen = []
+  for (let i = 1; i <= 5; i++) {
+    panel.page = i
+    seen.push(...ranks())
+  }
+  assert.deepEqual(seen, entries.map(e => e.rank))
+  assert.equal(requests.length, 1)
+  panel.choose('REALM')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(panel.page, 1)
+  panel.page = 2
+  panel.choose('REALM', true)
+  assert.equal(panel.page, 1)
+  assert.equal(panel.pages, 3)
+  assert.deepEqual(ranks(), [3, 5, 7, 9, 11, 13, 15, 17, 19, 21])
+  panel.page = 3
+  assert.deepEqual(ranks(), [43, 45, 47, 49])
+  entries.splice(13)
+  panel.nextRefresh = 0
+  await panel.refresh()
+  assert.equal(panel.page, 1)
+  assert.deepEqual(ranks(), [3, 5, 7, 9, 11, 13])
+  player.player.realmOrder = 3
+  await vue.nextTick()
+  assert.deepEqual(ranks(), [])
+  assert.equal(panel.page, 1)
+  panel.choose('REALM')
+  assert.equal(panel.pages, 2)
+  assert.equal(panel.shown.length, 10)
+})
+
+test('fallen hall requests ten inscriptions per page and resets the page on sort', async t => {
+  const requests = []
+  const panel = await mount(t, 'FallenHall.vue', async path => {
+    requests.push(path)
+    return { totalFallen: 21, entries: [], pageSize: 10 }
+  }, { player: snapshot() }, undefined, { pageSize: 10 })
+  await panel.load(2)
+  await panel.load(1, 'REALM')
+  assert.equal(panel.pages, 3)
+  assert.deepEqual(requests, [
+    '/ranking/fallen?sort=LATEST&page=1&pageSize=10',
+    '/ranking/fallen?sort=LATEST&page=2&pageSize=10',
+    '/ranking/fallen?sort=REALM&page=1&pageSize=10',
+  ])
 })
 
 test('mail claims and spending update all matching dungeon passes without reloading the page', async t => {

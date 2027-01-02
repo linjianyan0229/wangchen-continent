@@ -273,10 +273,11 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       <aside class="wc-equipment" aria-labelledby="wc-equipment-title">
         <h3 id="wc-equipment-title" class="wc-visually-hidden">随身法器 · 四位护身</h3>
         <div class="wc-equipment-grid">
-          <div v-for="slot in equipmentSlots" :key="slot.code" class="wc-equipment-slot" :class="{ 'wc-slot-filled': slot.item }">
+          <div v-for="slot in equipmentSlots" :key="slot.code" class="wc-equipment-slot" :class="{ 'wc-slot-filled': slot.item }"
+            :style="slot.item && rarityStyle(config(slot.item))">
             <button v-if="slot.item" type="button" :disabled="recycleMode" :title="recycleMode ? '请先卸下装备' : undefined" :aria-label="`${slot.name}：${name(slot.item)}，查看属性或卸下`" @click="selectItem(slot.item)">
               <span class="wc-slot-label">{{ slot.name }}</span>
-              <span class="wc-rarity-frame" :style="rarityStyle(config(slot.item))">
+              <span class="wc-rarity-frame">
                 <img :src="assetUrl('icons/' + (config(slot.item)?.icon ?? '储物袋.png'))" alt="" width="36" height="36" />
                 <EnhanceBadge class="wc-slot-enhancement" :level="slot.item.extraData?.enhanceLevel" />
               </span>
@@ -302,7 +303,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
         </ul>
         <div v-else class="wc-empty"><span aria-hidden="true">藏</span><h3>{{ items.length ? '未寻得相符藏物' : '行囊尚空' }}</h3><p>{{ items.length ? '试试其他分类，或更换搜寻文字。' : '前往山野历练，收集属于你的机缘。' }}</p><button v-if="filter !== 'ALL' || search" type="button" class="wc-inline-button" @click="clearFilters">查看全部藏物</button><RouterLink v-else to="/explore" class="wc-inline-link">前往历练 →</RouterLink></div>
         <footer v-if="selected && !recycleMode" class="bag-inspector" aria-live="polite">
-          <div><strong>{{ name(selected) }} ×{{ selected.quantity }}</strong><small>{{ selectedConfig?.description }}</small></div>
+          <div><strong :style="rarityStyle(selectedConfig)">{{ name(selected) }} ×{{ selected.quantity }} · {{ rarityLabel(selectedConfig) }}</strong><small>{{ selectedConfig?.description }}</small></div>
           <button class="pixel-button" @click="detailsOpen = true">详情</button>
           <template v-if="selected.category === 'EQUIP'">
             <button class="pixel-button button-gold" :disabled="actionLocked || !!equipHint(selected)"

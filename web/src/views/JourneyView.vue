@@ -20,12 +20,14 @@ import { nextStaminaSeconds, recoveredStamina, staminaRecoveryText } from '../ut
 import { idleSettlementMessage, pendingIdleRewards } from '../utils/idleRewards'
 import type { IdleResult } from '../api/contracts'
 import SecretRealmPanel from '../components/SecretRealmPanel.vue'
+const SoloDungeonPanel = defineAsyncComponent(() => import('../components/SoloDungeonPanel.vue'))
 const ForgeChamberModal = defineAsyncComponent(() => import('../components/ForgeChamberModal.vue'))
 const AlchemyFurnace = defineAsyncComponent(() => import('../components/AlchemyFurnace.vue'))
 const route = useRoute(), router = useRouter(), data = useGameDataStore(), store = usePlayerStore(), journal = useExploreStore()
 const { inActiveBattle, reopenBattle } = useActiveBattle()
 const now = ref(Date.now()), busy = ref(false), error = ref(''), chooseRegion = ref(false), pending = ref<PendingEvent | null>(null), regions = ref<Region[]>([]), logElement = ref<HTMLElement>()
 const page = computed(() => route.path.slice(1)), player = computed(() => store.player!)
+const soloTrial = computed(() => route.query.trial === 'solo')
 const actionLocked = computed(() => busy.value || inActiveBattle.value || !!store.player?.activeTribulation)
 const exploreRegionCode = computed(() => journal.exploreRegionCode)
 const journalOpen = ref(false)
@@ -36,7 +38,6 @@ const meditateMissing = ref(false)
 const actorSource = computed(() => page.value === 'idle' && !meditateMissing.value ? actorMeditatePath(player.value.avatarCode) : actorPortraitPath(player.value.avatarCode))
 function actorError() { if (page.value === 'idle') meditateMissing.value = true }
 watch(() => player.value.avatarCode, () => { meditateMissing.value = false })
-function showSecretPreview(code: string) { if (!inActiveBattle.value) void router.push({ path: '/secret', query: { region: code } }) }
 let rewardTimer: ReturnType<typeof setTimeout> | undefined
 let disposed = false
 let errorEpoch = 0
@@ -83,7 +84,8 @@ async function loadRegions() {
   try {
     const result = await api<ExploreResult>('/explore/regions')
     if (disposed || hasPlayerDied() || serial !== regionsRequestSerial) return
-    regions.value = result.regions ?? []; pending.value = result.pendingEvent ?? null
+    regions.value = result.regions?.filter(region => region.type === 'OPEN_WORLD') ?? []
+    pending.value = result.pendingEvent ?? null
     journal.exploreRegionCode = result.currentRegionCode ?? store.player?.idleRegionCode ?? ''
   } catch (cause) {
     if (!disposed && serial === regionsRequestSerial) throw cause
@@ -166,7 +168,14 @@ onBeforeUnmount(() => { disposed = true; regionsRequestSerial++; clearInterval(t
 <template><div class="journey-content">
   <p v-if="error" class="error-banner" role="alert">{{ error }}<button aria-label="关闭提示" @click="error = ''">✕</button></p>
   <template v-if="page === 'idle' || page === 'explore'">
-    <div v-if="page === 'explore'" class="region-strip"><button v-for="region in regions" :key="region.code" :disabled="(region.type === 'OPEN_WORLD' && !region.unlocked) || actionLocked" :class="{ selected: region.code === (exploreRegionCode || player.idleRegionCode) }" :title="region.reason ?? region.description" @click="region.type === 'SECRET_REALM' ? showSecretPreview(region.code) : region.code !== (exploreRegionCode || player.idleRegionCode) && switchRegion(region)"><strong><img v-if="region.type === 'SECRET_REALM'" class="region-type-mark" :src="assetUrl('icons/秘境古钥.png')" alt="秘境" />{{ region.name }}</strong><small>{{ region.code === (exploreRegionCode || player.idleRegionCode) ? '当前所在' : region.type === 'SECRET_REALM' ? '前往组队 →' : region.unlocked ? '移步此地' : `需${realmName(region.requiredRealmOrder)}` }}</small></button></div>
+    <div v-if="page === 'explore'" class="region-strip">
+      <button v-for="region in regions" :key="region.code" :disabled="!region.unlocked || actionLocked"
+        :class="{ selected: region.code === currentRegion?.code }" :title="region.reason ?? region.description"
+        @click="region.code !== currentRegion?.code && switchRegion(region)">
+        <strong>{{ region.name }}</strong>
+        <small>{{ region.code === currentRegion?.code ? '当前所在' : region.unlocked ? '移步此地' : `需${realmName(region.requiredRealmOrder)}` }}</small>
+      </button>
+    </div>
     <div class="mountain-actor" :class="{ meditating: page === 'idle' }">
       <img :src="actorSource" :alt="player.daoName" @error="actorError" />
       <div v-if="page === 'idle'" class="qi-particles"><i v-for="n in 6" :key="n"></i></div>
@@ -208,10 +217,17 @@ onBeforeUnmount(() => { disposed = true; regionsRequestSerial++; clearInterval(t
   <SkillsPanel v-else-if="page === 'skills'" />
   <MarketPanel v-else-if="page === 'market'" />
   <SectPanel v-else-if="page === 'sect'" />
-  <SecretRealmPanel v-else />
+  <div v-else-if="page === 'secret'" class="trial-page">
+    <nav class="trial-tabs" aria-label="试炼类型">
+      <button :aria-pressed="!soloTrial" @click="router.push('/secret')">组队秘境</button>
+      <button :aria-pressed="soloTrial" @click="router.push('/secret?trial=solo')">单人秘境</button>
+    </nav>
+    <SoloDungeonPanel v-if="soloTrial" />
+    <SecretRealmPanel v-else />
+  </div>
   <ForgeChamberModal v-if="forgeId !== undefined" :item-id="forgeId" @close="forgeId = undefined" />
   <AlchemyFurnace v-if="furnaceOpen" @close="furnaceOpen = false" />
-  <PixelModal v-if="chooseRegion" title="寻一处灵地" dismissible @close="!busy && (chooseRegion = false)"><p>移步前将自动结算当前修行所得。</p><div class="region-choices"><button v-for="region in regions.filter(r => r.type === 'OPEN_WORLD')" :key="region.code" :disabled="!region.unlocked || actionLocked || region.code === player.idleRegionCode" @click="switchRegion(region)"><strong>{{ region.name }}</strong><small>{{ region.code === player.idleRegionCode ? '正在此地修行' : region.unlocked ? '前往修行' : region.reason }}</small></button></div><p v-if="error" class="error-text" role="alert">{{ error }}</p></PixelModal>
+  <PixelModal v-if="chooseRegion" title="寻一处灵地" dismissible @close="!busy && (chooseRegion = false)"><p>移步前将自动结算当前修行所得。</p><div class="region-choices"><button v-for="region in regions" :key="region.code" :disabled="!region.unlocked || actionLocked || region.code === player.idleRegionCode" @click="switchRegion(region)"><strong>{{ region.name }}</strong><small>{{ region.code === player.idleRegionCode ? '正在此地修行' : region.unlocked ? '前往修行' : region.reason }}</small></button></div><p v-if="error" class="error-text" role="alert">{{ error }}</p></PixelModal>
   <PixelModal v-if="pending" :title="pending.name ?? '山野奇遇'"><div class="encounter-layout" :class="{ 'has-npc': pending.npcPortrait }">
     <aside v-if="pending.npcPortrait" class="encounter-npc"><img :src="npcPortraitSource(pending.npcPortrait)" :alt="pending.npcName ?? '奇遇人物'" /><strong>{{ pending.npcName }}</strong><span>{{ pending.npcTitle }}</span><small v-if="pending.storyLine">山海奇缘<span v-if="pending.storyChapter"> · 第 {{ pending.storyChapter }} 章</span></small></aside>
     <section class="encounter-story"><div v-if="!pending.npcPortrait" class="encounter-mark">缘</div><p class="encounter-text">{{ pending.text }}</p><div class="choice-options"><PixelButton v-for="option in pending.choices" :key="option.code" class="encounter-choice" :disabled="actionLocked || (option.costStones ?? 0) > (store.player?.spiritStones ?? 0)" @click="choice(option.code)"><span>{{ option.text }}</span><small v-if="(option.costStones ?? 0) > 0" class="choice-cost">消耗 {{ option.costStones }} 灵石</small><small v-if="(option.costStones ?? 0) > (store.player?.spiritStones ?? 0)" class="choice-insufficient">灵石不足</small></PixelButton></div><p v-if="error" class="error-text" role="alert">{{ error }}</p><small>此番奇遇已记入行囊，重返山海仍可续缘。</small></section>

@@ -29,7 +29,7 @@ const drops = computed(() => dungeon.value.rewards.drops.map(drop => ({
       <img :src="assetUrl(dungeon.boss.portrait)" :alt="dungeon.boss.name" width="74" height="74" />
     </div>
     <p>{{ dungeon.description }}</p>
-    <ol class="solo-waves" aria-label="副本波次">
+    <ol class="solo-waves" aria-label="单人秘境波次">
       <li v-for="(entry, index) in dungeon.waves" :key="index">{{ index + 1 }} · {{ entry.name }}</li>
     </ol>
     <div class="trial-drops" aria-label="通关掉率">

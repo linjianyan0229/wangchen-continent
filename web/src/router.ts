@@ -21,7 +21,7 @@ export const router = createRouter({
     { path: '/', component: GameShell, children: [
       { path: 'ranking', component: () => import('./components/RankingPanel.vue') },
       { path: 'tower', component: () => import('./components/TowerPanel.vue') },
-      { path: 'solo-dungeon', component: () => import('./components/SoloDungeonPanel.vue') },
+      { path: 'solo-dungeon', redirect: { path: '/secret', query: { trial: 'solo' } } },
       { path: '', redirect: '/idle' },
       ...['idle', 'explore', 'bag', 'skills', 'secret', 'market', 'sect'].map(path => ({ path, component: JourneyView })),
     ] },

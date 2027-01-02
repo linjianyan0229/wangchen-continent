@@ -52,7 +52,7 @@ const mainStage = ref<HTMLElement>(), dock = ref<HTMLElement>()
 const gameData = useGameDataStore()
 const routeScenes: Record<string, string> = {
   '/idle': '灵泉洞府', '/bag': '洞府静室', '/skills': '藏经阁', '/secret': '秘境试炼台',
-  '/solo-dungeon': '秘境试炼台', '/sect': '宗门大殿', '/market': '坊市长街',
+  '/sect': '宗门大殿', '/market': '坊市长街',
   '/ranking': '天骄仙碑殿', '/tower': '锁妖塔',
 }
 const backdrop = useSceneBackground(() => {
@@ -177,7 +177,7 @@ watch(chatOpen, async open => {
   if (open) chatDrawer.value?.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
   else chatTrigger.value?.focus({ preventScroll: true })
 })
-watch(() => router.currentRoute.value.path, async () => {
+watch([() => router.currentRoute.value.path, () => router.currentRoute.value.query.trial], async () => {
   chatOpen.value = false
   if (shellActive && router.currentRoute.value.path === '/explore') void restoreBattle()
   await nextTick()
@@ -244,7 +244,7 @@ const totalLimit = computed(() => elixirs.value.reduce((n, e) => n + e.limit, 0)
 const navs = [
   { path: 'idle', label: '洞府' }, { path: 'explore', label: '历练' }, { path: 'bag', label: '储物' },
   { path: 'skills', label: '功法' }, { path: 'ranking', label: '天骄' }, { path: 'secret', label: '秘境' },
-  { path: 'market', label: '坊市' }, { path: 'sect', label: '宗门' }, { path: 'solo-dungeon', label: '副本' },
+  { path: 'market', label: '坊市' }, { path: 'sect', label: '宗门' },
 ]
 async function logout() { if (hasPlayerDied() || waitingForFinalBattle.value) return; stopConnection(); await auth.logout().catch(() => {}); await router.push('/login') }
 async function reincarnate() {
@@ -307,7 +307,7 @@ async function reincarnate() {
       </div>
     </section>
     <p class="detail-muted">{{ staminaHint }}</p></PixelModal>
-  <PixelModal v-if="settingsOpen" title="修行设置" dismissible @close="settingsOpen = false"><div class="settings-options"><label><span><strong>界面音效</strong><small>按键与指令的轻声反馈</small></span><input v-model="preferences.sound" type="checkbox" /></label><label><span><strong>动态场景视频</strong><small>默认水墨静图，仅部分场景支持视频</small></span><input v-model="preferences.dynamicVideo" type="checkbox" /></label><label><span><strong>减少动态效果</strong><small>关闭灵气、闪光与界面过渡，始终遵循系统偏好</small></span><input v-model="preferences.reduceMotion" type="checkbox" /></label></div><div class="shortcut-guide"><h3>临阵指令</h3><p><kbd>1–4</kbd> 神通　<kbd>Q W E</kbd> 丹药　<kbd>B</kbd> 丹匣</p><p><kbd>A</kbd> 普攻　<kbd>R</kbd> 逃跑　<kbd>Esc</kbd> 收起</p><small>输入文字或打开其他弹窗时不会触发战斗快捷键。</small><p class="eyebrow">v2.0.1 · 水墨山海</p></div><button v-if="auth.role === 'GM'" class="pixel-button more-settings" @click="settingsOpen = false; gmOpen = true">天机阁 · GM 调试</button><button class="pixel-button more-settings" @click="settingsOpen = false; mailOpen = true">山门飞书{{ mailPending ? ' · 有新信或附件' : '' }}</button></PixelModal>
+  <PixelModal v-if="settingsOpen" title="修行设置" dismissible @close="settingsOpen = false"><div class="settings-options"><label><span><strong>界面音效</strong><small>按键与指令的轻声反馈</small></span><input v-model="preferences.sound" type="checkbox" /></label><label><span><strong>动态场景视频</strong><small>默认水墨静图，仅部分场景支持视频</small></span><input v-model="preferences.dynamicVideo" type="checkbox" /></label><label><span><strong>减少动态效果</strong><small>关闭灵气、闪光与界面过渡，始终遵循系统偏好</small></span><input v-model="preferences.reduceMotion" type="checkbox" /></label></div><div class="shortcut-guide"><h3>临阵指令</h3><p><kbd>1–4</kbd> 神通　<kbd>Q W E</kbd> 丹药　<kbd>B</kbd> 丹匣</p><p><kbd>A</kbd> 普攻　<kbd>R</kbd> 逃跑　<kbd>Esc</kbd> 收起</p><small>输入文字或打开其他弹窗时不会触发战斗快捷键。</small><p class="eyebrow">v2.0.2 · 水墨山海</p></div><button v-if="auth.role === 'GM'" class="pixel-button more-settings" @click="settingsOpen = false; gmOpen = true">天机阁 · GM 调试</button><button class="pixel-button more-settings" @click="settingsOpen = false; mailOpen = true">山门飞书{{ mailPending ? ' · 有新信或附件' : '' }}</button></PixelModal>
   <MailModal v-if="mailOpen" @counts="updateCounts" @close="mailOpen = false" />
   <GmPanel v-if="gmOpen && auth.role === 'GM'" @close="gmOpen = false" />
   <RaidBattlePanel v-if="raids.open && raids.raid" :key="raids.raid.raidId" :raid="raids.raid" @close="leaveRaidPanel" />

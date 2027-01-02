@@ -529,30 +529,30 @@ public class GameDataRegistry {
 
     private static void validateSoloDungeon(JsonNode dungeon, Set<Integer> orders,
                                             Map<String, Map<String, JsonNode>> indexes) {
-        check(text(dungeon, "code").length() <= 48, "单人副本 code 过长");
+        check(text(dungeon, "code").length() <= 48, "单人秘境 code 过长");
         text(dungeon, "description");
         positiveInt(dungeon, "requiredRealmOrder");
-        check(orders.contains(dungeon.path("requiredRealmOrder").asInt()), "单人副本所需境界不存在");
+        check(orders.contains(dungeon.path("requiredRealmOrder").asInt()), "单人秘境所需境界不存在");
         for (String field : List.of("staminaCost", "dailyFreeAttempts", "maxRoundsPerWave")) positiveInt(dungeon, field);
         nonnegativeInt(dungeon, "dailyExtraLimit");
         String pass = text(dungeon, "extraPassItemCode");
         reference(indexes, "items", pass);
-        check("TOKEN".equals(indexes.get("items").get(pass).path("category").asText()), "单人副本加次物品须为令牌");
+        check("TOKEN".equals(indexes.get("items").get(pass).path("category").asText()), "单人秘境加次物品须为令牌");
         text(dungeon, "background");
         JsonNode boss = dungeon.path("boss");
         for (String field : List.of("name", "title", "portrait")) text(boss, field);
         for (String stat : List.of("maxHp", "atk", "def", "spd")) positiveInt(boss.path("baseStats"), stat);
         JsonNode waves = dungeon.path("waves");
-        check(waves.isArray() && !waves.isEmpty(), "单人副本至少需要一波敌人");
+        check(waves.isArray() && !waves.isEmpty(), "单人秘境至少需要一波敌人");
         for (JsonNode wave : waves) {
             text(wave, "name");
             nonnegative(wave, "scale");
-            check(wave.path("scale").asDouble() > 0, "单人副本波次倍率须大于 0");
+            check(wave.path("scale").asDouble() > 0, "单人秘境波次倍率须大于 0");
         }
         JsonNode rewards = dungeon.path("rewards");
         nonnegativeLongRange(rewards, "expRange");
         nonnegativeLongRange(rewards, "spiritStonesRange");
-        check(rewards.path("drops").isArray(), "单人副本掉落须为数组");
+        check(rewards.path("drops").isArray(), "单人秘境掉落须为数组");
         for (JsonNode drop : rewards.path("drops")) {
             reference(indexes, "items", text(drop, "itemCode"));
             ratio(drop, "chance");
@@ -561,7 +561,7 @@ public class GameDataRegistry {
         }
         JsonNode firstClear = dungeon.path("firstClearMail");
         nonnegativeLong(firstClear, "spiritStones");
-        check(firstClear.path("items").isArray(), "单人副本首通附件须为数组");
+        check(firstClear.path("items").isArray(), "单人秘境首通附件须为数组");
         for (JsonNode item : firstClear.path("items")) {
             reference(indexes, "items", text(item, "itemCode"));
             positiveInt(item, "quantity");

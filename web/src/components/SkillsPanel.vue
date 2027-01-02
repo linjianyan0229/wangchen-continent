@@ -126,9 +126,9 @@ async function setSlot(skillCode: string, slot: number | null) {
     <div class="wc-inventory-layout">
       <aside class="wc-equipment" aria-label="周天装配栏">
         <div class="wc-section-heading"><h3>当前主修</h3><span v-if="mainOwned">第 {{ mainRank }} 重 · 熟练度 {{ mainOwned.proficiency }}</span></div>
-        <div class="wc-equipment-slot" :class="{ 'wc-slot-filled': main }">
+        <div class="wc-equipment-slot" :class="{ 'wc-slot-filled': main }" :style="main && rarityStyle(main)">
           <button v-if="main" type="button" :aria-label="main.name + '，当前主修，查看详情'" @click="selectSkill(main.code)">
-            <span class="wc-rarity-frame" :style="rarityStyle(main)"><img :src="assetUrl('icons/' + (main.icon || '功法书卷.png'))" alt="" width="36" height="36" /></span>
+            <span class="wc-rarity-frame"><img :src="assetUrl('icons/' + (main.icon || '功法书卷.png'))" alt="" width="36" height="36" /></span>
             <strong>{{ main.name }}</strong>
           </button>
           <div v-else class="wc-slot-empty"><strong>{{ mainOwned ? '功法详情暂缺' : '尚未选定主修' }}</strong></div>
@@ -137,11 +137,12 @@ async function setSlot(skillCode: string, slot: number | null) {
 
         <div class="wc-section-heading skill-slots-heading"><h3>四御神通</h3><span>战斗快捷键 1–4</span></div>
         <div class="wc-equipment-grid">
-          <div v-for="{ slot, owned: equipped, config } in combatSlots" :key="slot" class="wc-equipment-slot" :class="{ 'wc-slot-filled': equipped }">
+          <div v-for="{ slot, owned: equipped, config } in combatSlots" :key="slot" class="wc-equipment-slot" :class="{ 'wc-slot-filled': config }"
+            :style="config && rarityStyle(config)">
             <template v-if="equipped && config">
               <button type="button" :aria-label="`第${slot}槽的${config.name}，查看详情`" @click="selectSkill(config.code)">
                 <span class="wc-slot-label">{{ slot }}</span>
-                <span class="wc-rarity-frame" :style="rarityStyle(config)"><img :src="assetUrl('icons/' + (config.icon || '功法书卷.png'))" alt="" width="36" height="36" /></span>
+                <span class="wc-rarity-frame"><img :src="assetUrl('icons/' + (config.icon || '功法书卷.png'))" alt="" width="36" height="36" /></span>
                 <strong>{{ config.name }}</strong>
               </button>
               <button type="button" class="wc-slot-remove" :disabled="actionLocked || !unlocked(config)"
@@ -188,7 +189,7 @@ async function setSlot(skillCode: string, slot: number | null) {
         </div>
         <footer v-if="focusSkill" ref="inspector" class="bag-inspector" aria-live="polite">
           <div>
-            <strong>{{ focusSkill.skill.name }} · 第 {{ focusSkill.rank.level }} 重</strong>
+            <strong :style="rarityStyle(focusSkill.skill)">{{ focusSkill.skill.name }} · 第 {{ focusSkill.rank.level }} 重 · {{ rarityLabel(focusSkill.skill) }}</strong>
             <small>{{ focusSkill.effect || focusSkill.skill.description }}</small>
             <small v-if="!unlocked(focusSkill.skill)">达到{{ requiredRealm(focusSkill.skill) }}后可装配</small>
           </div>

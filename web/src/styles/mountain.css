@@ -133,7 +133,6 @@
 .region-strip button { flex:none; white-space:nowrap; background:var(--ink-glass-strong); padding:7px clamp(8px,1vw,14px); border:1px solid var(--gold-line) }
 .region-strip .selected { border-color:var(--gold-accent); color:var(--gold-bright) }
 .region-strip small { display:block; color:#d1c7ae }
-.region-type-mark { display:inline-block; width:18px }
 @media(max-width:1100px) {
   .game-layout { --gutter:12px; --foot:122px }
   .identity,.top-resources,.game-layout .topbar-actions,.top-bars { gap:3px; padding:5px }

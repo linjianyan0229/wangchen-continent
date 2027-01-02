@@ -84,24 +84,21 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
 
 <template>
   <div class="solo-page">
-    <nav class="trial-tabs" aria-label="试炼类型">
-      <RouterLink to="/secret">组队秘境</RouterLink><RouterLink to="/solo-dungeon">单人副本</RouterLink>
-    </nav>
     <div v-if="error" role="alert" class="solo-error">
       {{ error }} <PixelButton :disabled="busy" @click="run(load)">刷新</PixelButton>
     </div>
     <p v-if="notice" role="status">{{ notice }}</p>
     <p v-if="inBattle" class="solo-note">请先结束当前战斗或天劫。</p>
-    <p v-if="!statuses.length && busy" role="status">正在读取副本记录…</p>
+    <p v-if="!statuses.length && busy" role="status">正在读取单人秘境记录…</p>
     <div v-if="current" class="trial-layout">
-      <nav class="trial-paths ink-plate" aria-label="选择副本">
-        <h1>单人副本</h1>
+      <nav class="trial-paths ink-plate" aria-label="选择单人秘境">
+        <h1>单人秘境</h1>
         <button v-for="entry in statuses" :key="entry.dungeon.code" :aria-pressed="entry === current" @click="selected = entry.dungeon.code">
           <strong>{{ entry.dungeon.name }}</strong>
           <span v-if="entry.progress.firstCleared" class="seal">已通</span>
           <small>{{ realmNames.get(entry.dungeon.requiredRealmOrder) }}解锁 · {{ entry.dungeon.staminaCost }} 精力</small>
         </button>
-        <p>每本每日两次免费通关机会，北京时间零点重置。失败保留次数与真实气血、灵力。</p>
+        <p>每处秘境每日有两次免费通关机会，北京时间零点重置。失败保留次数与真实气血、灵力。</p>
       </nav>
       <SoloDungeonCard :key="current.dungeon.code" :status="current"
         :realm-name="realmNames.get(current.dungeon.requiredRealmOrder) ?? '第 ' + current.dungeon.requiredRealmOrder + ' 阶'"
@@ -111,7 +108,7 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
     <p v-if="cooldown > 0" role="status" class="solo-note">{{ cooldown }} 秒后可再次挑战或扫荡</p>
     <PixelPanel class="solo-history">
       <div class="solo-history-heading"><h2>最近记录</h2><small>最近 20 条 · 北京时间</small></div>
-      <p v-if="!logs.length" class="solo-note">尚无副本记录。</p>
+      <p v-if="!logs.length" class="solo-note">尚无单人秘境记录。</p>
       <ul v-else>
         <li v-for="log in logs" :key="log.id">
           <strong>{{ dungeonNames.get(log.dungeonCode) ?? log.dungeonCode }}</strong>
@@ -120,7 +117,7 @@ onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
         </li>
       </ul>
     </PixelPanel>
-    <PixelModal v-if="result" :title="(dungeonNames.get(result.dungeonCode) ?? '单人副本') + '战报'" dismissible @close="result = undefined">
+    <PixelModal v-if="result" :title="(dungeonNames.get(result.dungeonCode) ?? '单人秘境') + '战报'" dismissible @close="result = undefined">
       <p class="solo-outcome"><strong>{{ result.sweep ? '扫荡完成' : result.victory ? '挑战通关' : '挑战未通关' }}</strong> · 已通过 {{ result.wavesCleared }} 波<span v-if="!result.sweep"> · 共 {{ result.rounds }} 回合</span></p>
       <p class="solo-reward">{{ result.victory ? rewardText(result.rewards) : '已消耗本次精力。今日通关次数与真实气血、灵力保持不变。' }}</p>
       <p v-if="result.firstClear" class="solo-reward">首通礼匣已发送至山门飞书。</p>

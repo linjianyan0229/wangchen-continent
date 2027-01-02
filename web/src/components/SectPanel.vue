@@ -310,7 +310,7 @@ function offer(paid: boolean) {
         <div class="sc-row sc-between"><h3>成员名册 · {{ home.memberCount }}/{{ home.memberCap }}</h3><span class="sc-muted">长老 {{ elders }}/2</span></div>
         <article v-for="m in me.members" :key="m.playerId" class="sc-row sc-between person">
           <div>
-            <div class="sc-row"><b>{{ m.daoName }}{{ m.playerId === me.playerId ? '（我）' : '' }}</b>
+            <div class="sc-row"><b :title="m.daoName">{{ m.daoName }}{{ m.playerId === me.playerId ? '（我）' : '' }}</b>
               <span class="sc-gold">{{ roleName(m.role) }}</span>
               <span v-if="alchemist(m.alchemyRank)" class="badge" :title="alchemist(m.alchemyRank)?.title"><img :src="assetUrl('icons/' + alchemist(m.alchemyRank)?.icon)" width="22" :alt="alchemist(m.alchemyRank)?.title" /><span>{{ alchemist(m.alchemyRank)?.title }}</span></span>
             </div>
@@ -383,7 +383,9 @@ progress { width:100%; height:9px; accent-color:#80c69f }
 .person > .sc-row .sc-btn { min-height:30px; padding:4px 7px; font-size:10px }
 .person p { white-space:pre-wrap; margin-top:4px }
 .badge { display:inline-flex; align-items:center; gap:3px; color:#b7ddc4; font-size:12px }
-.members-ledger .person { display:grid; grid-template-columns:minmax(0,1fr) auto; height:48px; min-height:48px; padding:3px 0 }
+.members-ledger { padding:12px clamp(10px, 2.5cqw, 16px) 6px; container:roster / inline-size }
+.members-ledger .person { display:grid; grid-template-columns:minmax(0,1fr) auto; min-height:48px; padding:5px 0 }
+.members-ledger .person:last-child { border-bottom:0 }
 .members-ledger .person > :first-child { min-width:0 }
 .members-ledger .person > :first-child > .sc-row { min-width:0; flex:1 }
 .members-ledger .person b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -422,11 +424,17 @@ textarea { resize:vertical }
   .person > :first-child > .sc-muted { flex-basis:100%; white-space:normal }
   .person > .sc-row { flex-wrap:nowrap; justify-content:flex-end; max-width:116px }
   .person > .sc-row .sc-btn { min-height:28px; padding:3px 5px }
+}
+@container roster (max-width: 570px) {
   .members-ledger .person { font-size:11px; line-height:1.35; gap:5px }
   .members-ledger .person > :first-child { display:grid; gap:2px }
   .members-ledger .person > :first-child > .sc-row { flex-wrap:nowrap; gap:3px }
   .members-ledger .person > :first-child > .sc-muted { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .members-ledger .badge > span { display:none }
   .members-ledger .badge img { width:18px; height:18px }
+}
+@container roster (max-width: 280px) {
+  .members-ledger .person { grid-template-columns:minmax(0,1fr) }
+  .members-ledger .person > .sc-row { justify-self:end }
 }
 </style>
