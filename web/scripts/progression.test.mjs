@@ -10,6 +10,35 @@ import postcss from 'postcss'
 import ts from 'typescript'
 import * as vue from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { smokeChoice, starterResources } from '../../scripts/smoke-fixtures.mjs'
+
+const gameData = name => JSON.parse(readFileSync(new URL(`../../server/src/main/resources/game-data/${name}.json`, import.meta.url), 'utf8'))
+
+test('deployment smoke skips paid merchant offers and preserves the pending event code', () => {
+  const paid = { code: 'buy_secret_box', costStones: 25 }
+  const free = { code: 'ask_market', costStones: 0 }
+  const event = { eventCode: 'pending', code: 'merchant', choices: [paid, free] }
+  assert.deepEqual(smokeChoice(event), { eventCode: 'pending', choiceCode: free.code })
+  assert.throws(() => smokeChoice({ ...event, choices: [paid] }), /No free choice.*pending/)
+})
+
+test('deployment smoke can resolve every starter choice without spending stones', () => {
+  const events = gameData('events').filter(event => event.regionCode === 'wild_bluestone' && event.type === 'CHOICE')
+  assert.ok(events.some(event => event.code === 'v026_merchant_wilderness'))
+  for (const event of events) {
+    const { eventCode, choiceCode } = smokeChoice(event)
+    assert.equal(eventCode, event.code)
+    const selected = event.choices.find(choice => choice.code === choiceCode)
+    assert.ok(selected, event.code)
+    assert.equal(selected.costStones ?? 0, 0, event.code)
+  }
+})
+
+test('deployment smoke can reach realm 3 independently of random stone drops', () => {
+  const cost = gameData('realms').filter(realm => realm.order < 3)
+    .reduce((sum, realm) => sum + realm.breakthroughStones, 0)
+  assert.ok((starterResources.spiritStones ?? 0) >= cost)
+})
 
 // Exercise the panels' real setup functions with a reactive player and stubbed transport.
 const srcDir = fileURLToPath(new URL('../src/', import.meta.url))

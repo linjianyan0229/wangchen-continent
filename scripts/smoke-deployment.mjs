@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { smokeChoice, starterResources } from './smoke-fixtures.mjs'
 
 const base = process.env.SMOKE_BASE_URL?.replace(/\/$/, '')
 assert(base && /^https?:\/\//.test(base), 'Set SMOKE_BASE_URL to the disposable deployment')
@@ -64,7 +65,10 @@ async function prepare() {
     account.userId = auth.userId
     account.playerId = (await api('/player/create', { daoName: account.daoName, avatarCode: index ? 'actor_cultivator_white' : 'actor_cultivator_cyan' }, auth.tokenValue)).id
     for (const itemCode of ['equip_jade_sword', 'equip_bronze_mirror', 'elixir_breakthrough', 'elixir_hp_small', 'elixir_mp_small', 'elixir_minor_tonic']) {
-      await api('/gm/grant', { playerId: account.playerId, exp: itemCode === 'equip_jade_sword' ? 1000 : 0, stamina: 100, itemCode, quantity: itemCode.startsWith('equip_') ? 1 : 10 }, gmToken)
+      await api('/gm/grant', {
+        playerId: account.playerId, ...(itemCode === 'equip_jade_sword' ? starterResources : {}),
+        stamina: 100, itemCode, quantity: itemCode.startsWith('equip_') ? 1 : 10,
+      }, gmToken)
     }
     accounts.push(account)
     if (index) await api('/auth/logout', {}, auth.tokenValue)
@@ -154,8 +158,7 @@ async function test(state) {
       }
       const step = await api('/explore/step', {}, tokens[0])
       if (step.type === 'CHOICE') {
-        const event = step.event
-        await api('/explore/choice', { eventCode: event.eventCode || event.code, choiceCode: event.choices[0].code }, tokens[0])
+        await api('/explore/choice', smokeChoice(step.event), tokens[0])
         choiceSeen = true
       }
       if (step.type === 'COMBAT') {
