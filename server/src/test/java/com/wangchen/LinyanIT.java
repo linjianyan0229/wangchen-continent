@@ -2,6 +2,7 @@ package com.wangchen;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wangchen.common.ApiResponse;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -119,7 +120,10 @@ class LinyanIT {
     @Test
     void handshakeVerifiesRawBodyGameClockAndNonce() throws Exception {
         HttpEntity<byte[]> request = signed("HANDSHAKE", "", 0);
-        assertThat(push(request).getBody().toString()).isEqualTo("{\"ok\":true}");
+        var handshake = push(request).getBody();
+        assertThat(handshake.path("ok").asBoolean()).isTrue();
+        assertThat(handshake.path("aiNotice").asText()).isEqualTo(ApiResponse.ok(null).aiNotice());
+        assertThat(handshake.size()).isEqualTo(2);
         assertThat(push(request).getStatusCode().value()).isEqualTo(401);
         assertThat(push(signed("HANDSHAKE", "", -301)).getStatusCode().value()).isEqualTo(401);
         assertThat(push(signed("HANDSHAKE", "", 360)).getStatusCode().value()).isEqualTo(401);
@@ -138,6 +142,8 @@ class LinyanIT {
     @Test
     void pushAndTicketReturnTheSameAccountAndPreserveBrowserIpPolicy() throws Exception {
         var launch = push(signed("PLAYER_LAUNCH", OPEN, 0)).getBody();
+        assertThat(launch.path("ok").asBoolean()).isTrue();
+        assertThat(launch.path("aiNotice").asText()).isEqualTo(ApiResponse.ok(null).aiNotice());
         String id = launch.path("playerId").asText();
         String code = launch.path("sessionToken").asText();
         assertThat(code).hasSize(43);

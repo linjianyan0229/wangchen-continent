@@ -3,6 +3,7 @@ package com.wangchen;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wangchen.chat.ChatService;
+import com.wangchen.common.ApiResponse;
 import com.wangchen.common.BusinessException;
 import com.wangchen.raid.SecretRaidManager;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -142,6 +143,17 @@ class PhaseOneIT {
         JsonNode openApi = expectJson(http.getForEntity("/v3/api-docs", JsonNode.class), HttpStatus.OK);
         assertThat(openApi.path("openapi").asText()).startsWith("3.");
         JsonNode paths = openApi.path("paths");
+        paths.fields().forEachRemaining(path -> path.getValue().fields().forEachRemaining(method -> {
+            String operation = method.getKey() + " " + path.getKey();
+            JsonNode content = method.getValue().at("/responses/200/content");
+            assertThat(content.size()).as(operation).isPositive();
+            content.forEach(media -> {
+                JsonNode schema = media.path("schema");
+                if (schema.has("$ref")) schema = openApi.at(schema.path("$ref").asText().substring(1));
+                assertThat(schema.at("/properties/aiNotice/type").asText()).as(operation).isEqualTo("string");
+                assertThat(schema.at("/properties/aiNotice/readOnly").asBoolean()).as(operation).isTrue();
+            });
+        }));
         for (String path : List.of("/api/auth/register", "/api/auth/login", "/api/auth/logout",
                 "/api/auth/linyan/push", "/api/auth/linyan/login", "/api/admin/users", "/api/admin/ads", "/api/admin/items",
                 "/api/player/create", "/api/player/me", "/api/game-data/bundle", "/api/tower/status",
@@ -156,6 +168,11 @@ class PhaseOneIT {
         String version = bundle.path("versionHash").asText();
         assertThat(version).matches("[0-9a-f]{64}");
         assertThat(response.getHeaders().getETag()).isEqualTo("\"" + version + "\"");
+        HttpHeaders cached = new HttpHeaders();
+        cached.setIfNoneMatch(response.getHeaders().getETag());
+        var unmodified = http.exchange("/api/game-data/bundle", HttpMethod.GET, new HttpEntity<>(cached), String.class);
+        assertThat(unmodified.getStatusCode()).isEqualTo(HttpStatus.NOT_MODIFIED);
+        assertThat(unmodified.getBody()).isNull();
         assertThat(success(get("/api/game-data/bundle", null)).path("versionHash").asText()).isEqualTo(version);
         for (String name : List.of("realms", "regions", "skills", "items", "monsters", "events", "npcs", "storyLines", "bosses")) {
             assertThat(bundle.path(name).isArray()).as("bundle.%s is an array", name).isTrue();
@@ -411,6 +428,7 @@ class PhaseOneIT {
     private static JsonNode success(ResponseEntity<JsonNode> response) {
         JsonNode body = expectJson(response, HttpStatus.OK);
         assertThat(body.path("code").asInt(-1)).isZero();
+        assertThat(body.path("aiNotice").asText()).isEqualTo(ApiResponse.ok(null).aiNotice());
         return body.path("data");
     }
 
@@ -420,6 +438,7 @@ class PhaseOneIT {
         assertThat(response.getBody()).isNotNull();
         if (status.isError()) {
             assertThat(response.getBody().path("code").asInt()).isNotZero();
+            assertThat(response.getBody().path("aiNotice").asText()).isEqualTo(ApiResponse.ok(null).aiNotice());
             assertThat(response.getBody().path("data").isNull()).isTrue();
         }
         return response.getBody();

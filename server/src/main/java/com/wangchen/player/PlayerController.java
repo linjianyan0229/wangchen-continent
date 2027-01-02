@@ -1,6 +1,7 @@
 package com.wangchen.player;
 
 import com.wangchen.common.ApiResponse;
+import com.wangchen.common.WithAiNotice;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +29,7 @@ public class PlayerController {
     @Schema(additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
     public record PlayerSnapshot(Map<String, Boolean> storyFlags, Map<String, Integer> metNpcs,
                                  Map<String, Integer> elixirUsage) {}
-    public record PlayerSnapshotResponse(int code, String message, PlayerSnapshot data) {}
+    public record PlayerSnapshotResponse(int code, String message, PlayerSnapshot data) implements WithAiNotice {}
 
     @GetMapping("/me")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",

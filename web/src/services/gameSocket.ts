@@ -4,7 +4,7 @@ import { capturePlayerDeath, hasPlayerDied, holdBattleForDeath, isDeathSnapshot,
 import { normalizeBattle, record, text } from '../components/battle/battleSnapshot'
 
 export type GameConnection = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline' | 'unauthenticated' | 'closed' | 'dead'
-export interface GameEnvelope<T = unknown> { type: string; reqId?: string | null; ts?: number; payload?: T }
+export interface GameEnvelope<T = unknown> { type: string; reqId?: string | null; ts?: number; readonly aiNotice?: string; payload?: T }
 export const isAuthError = (code: unknown) => [401, 403, 40100, 40101, 40300].includes(Number(code))
 export const gameRequestId = (prefix: string) => prefix + '-' + (crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join('-'))
 const delays = [1000, 2000, 5000, 10000]

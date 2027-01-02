@@ -1,9 +1,12 @@
 package com.wangchen.battle.ws;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.wangchen.common.WithAiNotice;
 
 @JsonInclude(JsonInclude.Include.ALWAYS)
-public record WsEnvelope(String type, String reqId, long ts, Object payload) {
+@JsonPropertyOrder({"type", "reqId", "ts", "aiNotice", "payload"})
+public record WsEnvelope(String type, String reqId, long ts, Object payload) implements WithAiNotice {
     public static WsEnvelope of(String type, String reqId, Object payload) {
         return new WsEnvelope(type, reqId, System.currentTimeMillis(), payload);
     }

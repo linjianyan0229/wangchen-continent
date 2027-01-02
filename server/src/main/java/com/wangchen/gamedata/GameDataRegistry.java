@@ -2,6 +2,7 @@ package com.wangchen.gamedata;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wangchen.common.ApiResponse;
 import com.wangchen.common.BusinessException;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
@@ -59,8 +60,9 @@ public class GameDataRegistry {
                 indexes.put(collection, Map.copyOf(index));
             }
             validate(tables, indexes);
+            // versionHash is also the bundle ETag. Invalidate cached bodies when the envelope changes.
             String version = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(mapper.writeValueAsBytes(tables)));
+                    .digest(mapper.writeValueAsBytes(ApiResponse.ok(tables))));
             snapshot = new Snapshot(Map.copyOf(tables), Map.copyOf(indexes), version);
             log.info("静态配置已加载，版本 {}，境界 {} / 地区 {} / 事件 {}", version.substring(0, 12),
                     tables.get("realms").size(), tables.get("regions").size(), tables.get("events").size());

@@ -30,7 +30,7 @@
 ## 启动和账号
 
 - 签名推送只接受 JSON 原文。按文档发送游戏 ID、时间戳、Nonce 和签名。时间窗口为正负 300 秒。服务端核对消息体中的游戏 ID、slug、时间戳。
-- `HANDSHAKE` 返回 `{"ok":true}`。`PLAYER_LAUNCH` 返回 `ok`、`playerId` 和有效期 60 秒的一次性 `sessionToken`。平台将它放在游戏入口的 `#ly_ticket` 片段中。
+- `HANDSHAKE` 成功时返回 `ok=true` 和中英文自动化访问提示 `aiNotice`。`PLAYER_LAUNCH` 还会返回 `playerId` 和有效期 60 秒的一次性 `sessionToken`。这些字段都位于响应顶层。平台将 `sessionToken` 放在游戏入口的 `#ly_ticket` 片段中。
 - 查询模式使用 `/game?ly_ticket=…&ly_game=…`。浏览器先清理地址，再由游戏后端核对游戏 ID，立即调用 `tickets/exchange`。平台负责票据的 60 秒有效期。成功后向 `players/ack` 回传游戏 UID。回执失败不会撤销已成功的登录。
 - 两种凭证都由网页 POST 到 `/api/auth/linyan/login`。数据库按平台游戏 ID 与 openId 唯一建号，回传 UID 为游戏账号 ID。首次进入由玩家自行创角，再次进入保留原角色。忽略昵称、邮箱和 isNewPlayer，不自动合并独立账号。平台新号固定为普通玩家。
 - 沿用当前服务器的 IP 限制设置。开启时按浏览器首次成功登录的 IP 占用名额。战败永久销号同时删除身份映射及关联的入口码，再次启动需重新创角。

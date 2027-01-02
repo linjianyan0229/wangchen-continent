@@ -1853,138 +1853,184 @@ export interface components {
             examId?: number;
         };
         ApiResponseAlchemyBrewResult: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AlchemyBrewResult"];
             message?: string;
         };
         ApiResponseAlchemyGrade: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AlchemyGrade"];
             message?: string;
         };
         ApiResponseAlchemyPaper: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AlchemyPaper"];
             message?: string;
         };
         ApiResponseAlchemyStatus: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AlchemyStatus"];
             message?: string;
         };
         ApiResponseChatMessage: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["ChatMessage"];
             message?: string;
         };
         ApiResponseDuelResult: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["DuelResult"];
             message?: string;
         };
         ApiResponseFallenRanking: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["FallenRanking"];
             message?: string;
         };
         ApiResponseForgeInfo: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["ForgeInfo"];
             message?: string;
         };
         ApiResponseForgeResult: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["ForgeResult"];
             message?: string;
         };
         ApiResponseIdleResult: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["IdleResult"];
             message?: string;
         };
         ApiResponseInbox: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["Inbox"];
             message?: string;
         };
         ApiResponseInvite: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["Invite"];
             message?: string;
         };
         ApiResponseListAlchemyRecipe: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AlchemyRecipe"][];
             message?: string;
         };
         ApiResponseListChatMessage: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["ChatMessage"][];
             message?: string;
         };
         ApiResponseListDuelLog: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["DuelLog"][];
             message?: string;
         };
         ApiResponseListing: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["Listing"];
             message?: string;
         };
         ApiResponseListListing: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["Listing"][];
             message?: string;
         };
         ApiResponseListRaidLog: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["RaidLog"][];
             message?: string;
         };
         ApiResponseListSoloDungeonLog: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["SoloDungeonLog"][];
             message?: string;
         };
         ApiResponseListSoloDungeonStatus: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["SoloDungeonStatus"][];
             message?: string;
         };
         ApiResponseListTowerLog: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["TowerLog"][];
             message?: string;
         };
         ApiResponseLobby: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["Lobby"];
             message?: string;
         };
         ApiResponseMapStringObject: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: {
@@ -1993,120 +2039,160 @@ export interface components {
             message?: string;
         };
         ApiResponseObject: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: unknown;
             message?: string;
         };
         ApiResponseOnlineList: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["OnlineList"];
             message?: string;
         };
         ApiResponsePage: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["Page"];
             message?: string;
         };
         ApiResponseRankingResponse: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["RankingResponse"];
             message?: string;
         };
         ApiResponseResult: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["Result"];
             message?: string;
         };
         ApiResponseSectMe: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["SectMe"];
             message?: string;
         };
         ApiResponseSectPage: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["SectPage"];
             message?: string;
         };
         ApiResponseSectShop: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["SectShop"];
             message?: string;
         };
         ApiResponseSermonResult: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["SermonResult"];
             message?: string;
         };
         ApiResponseSermonStatus: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["SermonStatus"];
             message?: string;
         };
         ApiResponseSnapshot: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["Snapshot"];
             message?: string;
         };
         ApiResponseSoloDungeonProgress: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["SoloDungeonProgress"];
             message?: string;
         };
         ApiResponseSoloDungeonResult: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["SoloDungeonResult"];
             message?: string;
         };
         ApiResponseTeamSnapshot: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["TeamSnapshot"];
             message?: string;
         };
         ApiResponseTowerResult: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["TowerResult"];
             message?: string;
         };
         ApiResponseTowerStatus: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["TowerStatus"];
             message?: string;
         };
         ApiResponseTributeResult: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["TributeResult"];
             message?: string;
         };
         ApiResponseUserPage: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["UserPage"];
             message?: string;
         };
         ApiResponseVoid: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: unknown;
             message?: string;
         };
         ApiResponseWeeklyBoss: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["WeeklyBoss"];
@@ -2413,6 +2499,8 @@ export interface components {
             [key: string]: unknown;
         };
         GameBundleResponse: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["GameBundle"];
@@ -2511,6 +2599,8 @@ export interface components {
             title?: string;
         };
         ItemCatalogResponse: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["ItemDefinition"][];
@@ -2666,6 +2756,13 @@ export interface components {
             sessionToken?: string;
             ticket?: string;
         };
+        PlatformPushResponse: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
+            ok?: boolean;
+            playerId?: string;
+            sessionToken?: string;
+        };
         PlayerSnapshot: {
             elixirUsage?: {
                 [key: string]: number;
@@ -2680,6 +2777,8 @@ export interface components {
             [key: string]: unknown;
         };
         PlayerSnapshotResponse: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["PlayerSnapshot"];
@@ -3437,9 +3536,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": {
-                        [key: string]: unknown;
-                    };
+                    "*/*": components["schemas"]["PlatformPushResponse"];
                 };
             };
         };

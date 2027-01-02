@@ -1,7 +1,9 @@
 package com.wangchen.auth;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.wangchen.common.BusinessException;
 import com.wangchen.common.TimeProvider;
+import com.wangchen.common.WithAiNotice;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -44,21 +46,24 @@ public class LinyanService {
         this.auth = auth;
     }
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record PlatformPushResponse(boolean ok, String playerId, String sessionToken) implements WithAiNotice {}
+
     @Transactional
-    public Map<String, Object> push(HttpHeaders headers, byte[] raw) {
+    public PlatformPushResponse push(HttpHeaders headers, byte[] raw) {
         String gameId = client.gameId();
         var push = verifier.verify(headers, raw, gameId, client.slug());
         // The last second in the permitted timestamp window is inclusive.
         if (!reserve(gameId, "nonce", push.nonce(), null, Instant.ofEpochSecond(push.expiresAt() + 1))) {
             throw LinyanPushVerifier.unauthorized();
         }
-        if ("HANDSHAKE".equals(push.event())) return Map.of("ok", true);
+        if ("HANDSHAKE".equals(push.event())) return new PlatformPushResponse(true, null, null);
         UserEntity user = account(gameId, push.openId());
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String code = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         if (!reserve(gameId, "launch", code, user.getId(), time.now().plusSeconds(60))) throw invalidTicket();
-        return Map.of("ok", true, "playerId", user.getId().toString(), "sessionToken", code);
+        return new PlatformPushResponse(true, user.getId().toString(), code);
     }
 
     public Map<String, Object> login(String code, String ticket, String requestedGame, String ip) {

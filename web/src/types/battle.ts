@@ -118,5 +118,6 @@ export interface BattleEnvelope<T = unknown> extends BattlePayload {
   type: string
   reqId?: string
   ts?: number
+  readonly aiNotice?: string
   payload?: T
 }

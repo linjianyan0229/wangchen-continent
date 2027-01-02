@@ -1,6 +1,7 @@
 package com.wangchen.gamedata;
 
 import com.wangchen.common.ApiResponse;
+import com.wangchen.common.WithAiNotice;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
@@ -32,7 +33,7 @@ public class GameDataController {
     @Schema(additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
     public record GameBundle(String versionHash, List<NpcProfile> npcs, List<StoryLine> storyLines, List<Map<String, Object>> bosses,
                              List<ItemDefinition> items, List<EquipmentSet> sets) {}
-    public record GameBundleResponse(int code, String message, GameBundle data) {}
+    public record GameBundleResponse(int code, String message, GameBundle data) implements WithAiNotice {}
 
     @GetMapping("/bundle")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",

@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.wangchen.chat.ChatMessage;
 import com.wangchen.common.ApiResponse;
+import com.wangchen.common.WithAiNotice;
 import com.wangchen.gamedata.GameDataController.ItemDefinition;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -38,7 +39,7 @@ public class AdminController {
         return ApiResponse.ok(service.publishAd(StpUtil.getLoginIdAsLong(), request.content()));
     }
 
-    public record ItemCatalogResponse(int code, String message, List<ItemDefinition> data) {}
+    public record ItemCatalogResponse(int code, String message, List<ItemDefinition> data) implements WithAiNotice {}
 
     @GetMapping("/items")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",

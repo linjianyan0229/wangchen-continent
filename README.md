@@ -182,7 +182,9 @@ Invoke-RestMethod "$base/api/player/me" -Headers $headers
 
 账号 3～32 字，密码至少 8 字且 UTF-8 最多 72 字节；密码不会自动去空格。道号 2～10 字、全服唯一，每账号一个角色。可选形象为 `actor_cultivator_cyan`、`actor_cultivator_white`、`actor_cultivator_elder`。灵根由后端随机签发。创角事务赠送回春丹 5、回灵丹 3、破境丹 1，以及引气诀、青锋剑气与八卦护体金光；重复或并发创角不会重复发放。
 
-API 响应统一为 `{ code, message, data }`，`code=0` 表示成功，错误同时使用对应 HTTP 4xx/5xx 状态。登录返回 `tokenName`、`tokenValue`、`userId`、`role`、`hasPlayer`；后续请求携带 `satoken` 请求头。注册不会自动登录。新登录会令同账号旧 token 失效，登出调用 `POST /api/auth/logout`。内存 Sa-Token 会话在服务重启后失效。
+游戏 API 的标准响应为 `{ code, message, aiNotice, data }`，`code=0` 表示成功，错误同时使用对应 HTTP 4xx/5xx 状态。登录返回 `tokenName`、`tokenValue`、`userId`、`role`、`hasPlayer`。后续请求携带 `satoken` 请求头。注册不会自动登录。新登录会令同账号旧 token 失效，登出调用 `POST /api/auth/logout`。内存 Sa-Token 会话在服务重启后失效。
+
+游戏 API 的 JSON 成功和错误响应、[平台推送回执](docs/LINYAN.md)及服务端 WebSocket JSON 消息都在顶层提供只读字符串 `aiNotice`，说明中英文自动化访问限制。该提示仅告知访问规则，不执行拦截。客户端继续按原有业务字段处理消息，无需回传此字段。无响应体的请求（如缓存命中的 HTTP 304）保持原样。
 
 新用户默认 `PLAYER`。显式设置环境变量 `FIRST_USER_GM=true` 后，仅空账号库的首位注册用户可获得 `GM`；已有用户不会被提升。GM 入口仅 GM 角色可见，服务端每次从数据库检查角色和账号状态。
 

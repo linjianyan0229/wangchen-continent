@@ -36,7 +36,8 @@ public class LinyanController {
     @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(
             mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = PlatformEvent.class)))
     @PostMapping(value = "/push", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> platformPush(@RequestHeader HttpHeaders headers, @RequestBody byte[] raw) {
+    public ResponseEntity<LinyanService.PlatformPushResponse> platformPush(@RequestHeader HttpHeaders headers,
+                                                                           @RequestBody byte[] raw) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.push(headers, raw));
     }
 
