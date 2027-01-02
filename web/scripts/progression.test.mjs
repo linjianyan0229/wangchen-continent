@@ -56,11 +56,12 @@ async function mount(t, filename, api, player, log = () => {}, props = {}, bundl
       usePlayerStore: () => player, useExploreStore: () => ({ log, logs: [] }),
     },
     '../composables/useActiveBattle': { useActiveBattle: () => ({ inActiveBattle: vue.ref(false) }) },
-    '../composables/usePreferences': { sceneVideoEnabled: vue.ref(false) },
+    '../composables/usePreferences': { sceneVideoEnabled: vue.ref(false), usePreferences: () => ({}) },
     '../services/authSession': { readToken: () => null },
     '../services/playerDeath': { hasPlayerDied: () => false, playerDeath: vue.ref(null) },
     '../services/gameSocket': {},
-    '../utils/assets': {},
+    '../utils/assets': { assetUrl: key => key, vfxAsset: key => key },
+    '../utils/assetFallback': { preloadAsset: async () => {} },
     './social/panel': { usePanel: load => ({ refresh: load, loading: vue.ref(false), busy: vue.ref(false),
       error: vue.ref(''), notice: vue.ref(''), now: vue.ref(epoch) }) },
   }
@@ -531,6 +532,153 @@ test('registration renders the risk notice before the submit button', async () =
   assert.match(notice, /risk-summary[\s\S]*共用网络[\s\S]*永久删除[\s\S]*<details>\s*<summary>/)
 })
 
+const marketItem = (id, fields = {}) => ({
+  id, status: 'BAG', category: 'MATERIAL', itemCode: 'mat_spirit_herb', quantity: 5, extraData: {}, ...fields,
+})
+async function sellPanel(t, options = {}) {
+  const items = options.items ?? [marketItem(1), marketItem(2)]
+  const player = vue.reactive({ player: snapshot({ items }), async refresh() {} })
+  const calls = []
+  const api = async (path, body) => {
+    if (path === '/market/prices') return options.prices ? options.prices() : [
+      { itemCode: 'mat_spirit_herb', baseUnitPrice: 10, suggestedUnitPrice: 9, discountPercent: 10, activeListings: 4, activeQuantity: 5 },
+    ]
+    if (path === '/market/my-listings') return Array(options.lots ?? 0).fill({})
+    assert.equal(path, '/market/listings')
+    calls.push({ ...body })
+    return { id: 8 }
+  }
+  const panel = await mount(t, 'MarketSellModal.vue', api, player, undefined, { initialItemId: options.id }, { items: gameData('items') })
+  return { panel, calls, player }
+}
+
+test('寄售选物只列储物袋可售物品，同名物品按实例选择，须确认后提交', async t => {
+  const equip = { category: 'EQUIP', itemCode: 'equip_jade_sword', quantity: 1 }
+  const { panel, calls } = await sellPanel(t, { items: [
+    marketItem(1), marketItem(2), marketItem(3, { quantity: 0 }), marketItem(4, { status: 'LISTED' }),
+    marketItem(5, { ...equip, status: 'EQUIPPED' }), marketItem(6, { ...equip, extraData: { pendingAffixes: [] } }),
+    marketItem(7, { ...equip, quantity: 2 }), marketItem(8, equip),
+  ] })
+  assert.deepEqual(Array.from(panel.bag, item => item.id), [1, 2, 8])
+  assert.equal(panel.chosen, undefined)
+  panel.search = '玉剑'
+  assert.deepEqual(Array.from(panel.visible, item => item.id), [8])
+  panel.search = ''
+  await panel.choose(2)
+  assert.equal(calls.length, 0)
+  assert.equal(panel.price, 9)
+  panel.quantity = 4
+  assert.equal(panel.price, 36)
+  assert.equal(panel.tax, 1)
+  panel.price = 43
+  panel.quantity = 3
+  assert.equal(panel.price, 43)
+  await panel.reloadPrices()
+  assert.equal(panel.price, 43)
+  panel.applySuggestion()
+  assert.equal(panel.price, 27)
+  await Promise.all([panel.submit(), panel.submit()])
+  assert.deepEqual(calls, [{ itemId: 2, quantity: 3, priceStones: 27 }])
+})
+
+test('储物袋寄售预选确切物品，不会在物品消失后误卖同名物品', async t => {
+  const { panel, player, calls } = await sellPanel(t, { id: 2 })
+  assert.equal(panel.chosen.id, 2)
+  assert.equal(panel.price, 9)
+  player.player.items.pop()
+  await panel.submit()
+  assert.equal(calls.length, 0)
+  assert.equal(panel.chosen, undefined)
+})
+
+test('储物袋在寄售完成后同步余量，资料同步失败时锁定操作，重试只刷新角色', async t => {
+  let reads = 0
+  const player = vue.reactive({ player: snapshot({ items: [marketItem(9)] }), async refresh() {
+    if (++reads === 1) this.player.items[0].quantity = 2
+    else if (reads === 2) throw new Error('暂时离线')
+    else this.player.items = []
+  } })
+  const logs = []
+  const bag = await mount(t, 'InventoryPanel.vue', () => assert.fail('不能重复上架'), player,
+    text => logs.push(text), {}, { items: gameData('items') }, { query: {} })
+  bag.selectedId = 9
+  bag.detailsOpen = true
+  bag.sell()
+  assert.equal(bag.listingId, 9)
+  await bag.listed()
+  assert.equal(bag.detailsOpen, false)
+  assert.equal(bag.listingId, undefined)
+  assert.equal(bag.selected.quantity, 2)
+  bag.sell()
+  await bag.listed()
+  assert.ok(bag.needsRefresh && bag.actionLocked)
+  bag.sell()
+  assert.equal(bag.listingId, undefined)
+  await bag.run(bag.refresh)
+  assert.equal(bag.selectedId, null)
+  assert.equal(bag.actionLocked, false)
+  assert.equal(logs.length, 2)
+})
+
+test('整单校验会阻止数量或总价越界、满摊位和渡劫期间的寄售', async t => {
+  const { panel, calls, player } = await sellPanel(t, { id: 1, items: [marketItem(1, { quantity: 20_000_000 })] })
+  for (const n of [0, 1.2, 20_000_001, 20_000_000]) { panel.quantity = n; await panel.submit() }
+  panel.quantity = 1
+  for (const n of [0, 1.2, 100_000_000]) { panel.price = n; await panel.submit() }
+  player.player.activeTribulation = {}
+  panel.price = 100
+  await panel.submit()
+  assert.equal(calls.length, 0)
+  const full = await sellPanel(t, { id: 1, lots: 10 })
+  await full.panel.submit()
+  assert.equal(full.calls.length, 0)
+})
+
+test('行情暂不可用时不以一灵石兜底，仍可自行定价', async t => {
+  const { panel, calls } = await sellPanel(t, { id: 1, prices: () => { throw new Error('行情不可用') } })
+  assert.equal(panel.price, '')
+  await panel.submit()
+  assert.equal(calls.length, 0)
+  panel.price = 1
+  assert.equal(panel.tax, 0)
+  await panel.submit()
+  assert.deepEqual(calls, [{ itemId: 1, quantity: 1, priceStones: 1 }])
+})
+
+test('同名法器在公共单价上按各自词条与淬炼等级估价，重选后清除上一件的手动价格', async t => {
+  const equip = { category: 'EQUIP', itemCode: 'equip_jade_sword', quantity: 1 }
+  const { panel } = await sellPanel(t, {
+    items: [marketItem(1, equip), marketItem(2, { ...equip, extraData: { affixes: [{}, {}], enhanceLevel: 3 } })],
+    prices: () => [{ itemCode: equip.itemCode, baseUnitPrice: 300, suggestedUnitPrice: 270 }],
+  })
+  await panel.choose(1)
+  assert.equal(panel.unit, 270)
+  panel.price = 8888
+  await panel.choose(2)
+  assert.equal(panel.unit, 549)
+  assert.equal(panel.price, 549)
+})
+
+test('公共价格表无需持有物品，加载失败后可重试，刷新保留搜索条件', async t => {
+  let reads = 0
+  const items = gameData('items')
+  const panel = await mount(t, 'MarketPriceTable.vue', async path => {
+    assert.equal(path, '/market/prices')
+    if (++reads === 1) throw new Error('网络中断')
+    return items.map(item => ({ itemCode: item.code, suggestedUnitPrice: item.marketBasePrice, activeQuantity: reads }))
+  }, {}, undefined, {}, { items })
+  assert.equal(panel.priceError, true)
+  await panel.reloadPrices()
+  assert.equal(panel.visible.length, items.length)
+  panel.search = ' 百年灵草 '
+  assert.equal(panel.visible.length, 1)
+  assert.equal(panel.visible[0].itemCode, 'mat_spirit_herb')
+  await panel.reloadPrices()
+  assert.equal(panel.visible[0].activeQuantity, 3)
+  panel.search = '无此物品'
+  assert.equal(panel.visible.length, 0)
+})
+
 test('eight-lot market shelves span API pages without omitting or repeating boundary listings', async t => {
   const lots = Array.from({ length: 43 }, (_, i) => ({ id: i + 1 }))
   const api = path => {
@@ -583,4 +731,95 @@ test('alchemy revalidates resources after each recipe and never retries an uncer
   assert.equal(panel.capacity, 2)
   assert.equal(panel.error, 'unable to confirm')
   assert.equal(panel.busy, false)
+})
+
+test('the idle picker settles once per unlocked change and uses the correct cover for all twelve regions', async t => {
+  const regions = gameData('regions').map(r => ({ ...r, unlocked: r.requiredRealmOrder <= 15 }))
+  const player = vue.reactive({ player: snapshot({ idleRegionCode: 'wild_bluestone' }), async refresh() {} })
+  const changes = []
+  const api = async (path, body) => {
+    if (path === '/explore/regions') return { regions, currentRegionCode: 'mist_bamboo' }
+    assert.equal(path, '/idle/switch-region')
+    changes.push(body.regionCode)
+    player.player.idleRegionCode = body.regionCode
+    return { rewards: { exp: 12, spiritStones: 3 } }
+  }
+  const panel = await mount(t, '../views/JourneyView.vue', api, player, undefined, {}, { regions }, { path: '/idle', query: {} })
+  assert.equal(panel.regions.length, 12)
+  for (const r of panel.regions) assert.equal(panel.idleCover(r), r.idleCover)
+  assert.equal(panel.idleCover(), 'scenes/灵泉洞府.webp')
+  assert.equal(panel.idleCover({ code: 'wild_bluestone', background: 'field' }), 'scenes/灵泉洞府.webp')
+  assert.equal(panel.idleCover({ code: 'other', background: 'field' }), 'field')
+  const go = code => panel.switchRegion(panel.regions.find(r => r.code === code))
+  await go('wild_bluestone')
+  await go('primordial_chaos_wilds')
+  await Promise.all([go('frost_mirror_valley'), go('frost_mirror_valley')])
+  assert.deepEqual(changes, ['frost_mirror_valley'])
+  assert.equal(panel.currentRegion.name, '寒渊镜谷')
+})
+
+test('the bag groups every new material, key and elixir by its actual category', async t => {
+  const items = gameData('items')
+  const player = { player: snapshot({ items: items.slice(127).map((i, id) =>
+    ({ ...i, id, quantity: 1, status: 'BAG', itemCode: i.code })) }) }
+  const bag = await mount(t, 'InventoryPanel.vue', assert.fail, player, undefined, {}, { items }, { query: {} })
+  for (const [key, count] of Object.entries({ ELIXIR: 100, TOKEN: 5, MATERIAL: 20, BOOK: 0 })) {
+    bag.filter = key
+    assert.equal(bag.visibleItems.length, count)
+    assert.ok(bag.visibleItems.every(i => i.category === key && bag.config(i).icon))
+  }
+})
+
+test('all 142 recipes combine effect, certification, rarity and ingredient search without batch drift', async t => {
+  const bundle = Object.fromEntries(['items', 'events', 'bosses', 'monsters', 'regions', 'realms'].map(n => [n, gameData(n)]))
+  bundle.soloDungeons = gameData('solo_dungeons')
+  const recipes = gameData('recipes').map(r => ({ ...r, unlocked: true }))
+  const herb = (itemCode, quantity, status = 'BAG') => ({ itemCode, quantity, status })
+  const stock = [herb('mat_spirit_herb', 1), herb('mat_spirit_herb', 3), herb('mat_monster_core', 2),
+    herb('mat_cinnabar_spirit_sand', 2), herb('mat_spirit_dew', 2, 'LISTED')]
+  const player = vue.reactive({ player: snapshot({ realmOrder: 24, items: stock, spiritStones: 24 }), async refresh() {} })
+  const brewed = []
+  const api = async (path, body) => {
+    if (path === '/alchemy/status') return { alchemyRank: 'GRANDMASTER_ALCHEMIST' }
+    if (path === '/alchemy/recipes') return recipes
+    if (path === '/v1/player/breakthrough-preview') return { pillOptions: [] }
+    assert.equal(path, '/alchemy/brew')
+    brewed.push(body.recipeCode)
+    player.player.items[3].quantity = 0
+    player.player.items[4].status = 'BAG'
+    return { success: true, quantity: 1 }
+  }
+  const s = await mount(t, 'AlchemyFurnace.vue', api, player, undefined, {}, bundle)
+  const seen = new Set()
+  assert.equal(s.visibleRecipes.length, 142)
+  for (const [effect, size] of Object.entries({ 气血灵力: 41, 战斗增益: 49, 永久淬体: 21, 破境渡劫: 18, 悟道秘境: 13 })) {
+    s.category = effect
+    assert.equal(s.visibleRecipes.length, size)
+    for (const r of s.visibleRecipes) seen.add(r.code)
+  }
+  assert.equal(seen.size, 142)
+  s.category = '气血灵力'
+  s.rankFilter = 'JUNIOR_ALCHEMIST'
+  s.rarity = 'COMMON'
+  s.keyword = ' 活血 '
+  assert.equal(s.recipe.name, '活血散')
+  s.keyword = '朱砂'
+  assert.ok(s.visibleRecipes.some(r => r.name === '活血散'))
+  assert.ok(s.sources.get('mat_cinnabar_spirit_sand').includes('幽篁幻境'))
+  assert.ok(s.sources.get('mat_scorching_grass').includes('幽篁幻境'))
+  s.clearFilters()
+  s.craftable = true
+  assert.equal(s.quantity('mat_spirit_dew'), 0)
+  assert.equal(s.quantity('mat_spirit_herb'), 4)
+  s.selectRecipe('recipe_hp_v2_01')
+  assert.equal(s.capacity, 2)
+  s.batch = 2
+  await s.brew()
+  assert.deepEqual(brewed, ['recipe_hp_v2_01'])
+  assert.match(s.report, /活血散/)
+  assert.ok(s.visibleRecipes.some(r => r.name === '回春丹'))
+  assert.equal(s.recipe, undefined)
+  assert.equal(s.capacity, 0)
+  s.clearFilters()
+  assert.equal(s.visibleRecipes.length, 142)
 })

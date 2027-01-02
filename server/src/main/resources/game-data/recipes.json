@@ -1006,5 +1006,2405 @@
       }
     ],
     "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST"
+  },
+  {
+    "code": "recipe_hp_v2_01",
+    "name": "活血散",
+    "outputItemCode": "elixir_hp_v2_01",
+    "requiredRealmOrder": 1,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 12,
+    "successPercent": 93,
+    "critPercent": 18,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_cinnabar_spirit_sand",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_hp_v2_02",
+    "name": "青露养血丹",
+    "outputItemCode": "elixir_hp_v2_02",
+    "requiredRealmOrder": 3,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 21,
+    "successPercent": 89,
+    "critPercent": 17,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_scorching_grass",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_hp_v2_03",
+    "name": "红莲止伤丹",
+    "outputItemCode": "elixir_hp_v2_03",
+    "requiredRealmOrder": 5,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 36,
+    "successPercent": 85,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_hp_v2_04",
+    "name": "赤参续命丹",
+    "outputItemCode": "elixir_hp_v2_04",
+    "requiredRealmOrder": 8,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 84,
+    "successPercent": 79,
+    "critPercent": 14,
+    "materials": [
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_hp_v2_05",
+    "name": "玉露回生丹",
+    "outputItemCode": "elixir_hp_v2_05",
+    "requiredRealmOrder": 11,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 193,
+    "successPercent": 74,
+    "critPercent": 13,
+    "materials": [
+      {
+        "itemCode": "mat_snow_marrow_root",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_hp_v2_06",
+    "name": "龙血复原丹",
+    "outputItemCode": "elixir_hp_v2_06",
+    "requiredRealmOrder": 14,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 443,
+    "successPercent": 68,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_hp_v2_07",
+    "name": "朱雀浴血丹",
+    "outputItemCode": "elixir_hp_v2_07",
+    "requiredRealmOrder": 16,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 772,
+    "successPercent": 64,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_crimson_basalt_core",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ice_jade_orchid",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_hp_v2_08",
+    "name": "玄元归春丹",
+    "outputItemCode": "elixir_hp_v2_08",
+    "requiredRealmOrder": 19,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1776,
+    "successPercent": 58,
+    "critPercent": 9,
+    "materials": [
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_hp_v2_09",
+    "name": "太乙长生丹",
+    "outputItemCode": "elixir_hp_v2_09",
+    "requiredRealmOrder": 21,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 3095,
+    "successPercent": 55,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_taichu_origin_crystal",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_nether_bone_essence",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_hp_v2_10",
+    "name": "鸿蒙不灭丹",
+    "outputItemCode": "elixir_hp_v2_10",
+    "requiredRealmOrder": 23,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 5393,
+    "successPercent": 51,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_starfall_iron",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_astral_dust",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_taiyi_jade_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_01",
+    "name": "清心聚气散",
+    "outputItemCode": "elixir_mp_v2_01",
+    "requiredRealmOrder": 1,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 12,
+    "successPercent": 93,
+    "critPercent": 18,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_cinnabar_spirit_sand",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_02",
+    "name": "碧水凝灵丹",
+    "outputItemCode": "elixir_mp_v2_02",
+    "requiredRealmOrder": 3,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 21,
+    "successPercent": 89,
+    "critPercent": 17,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_scorching_grass",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_03",
+    "name": "青莲蕴灵丹",
+    "outputItemCode": "elixir_mp_v2_03",
+    "requiredRealmOrder": 5,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 36,
+    "successPercent": 85,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_04",
+    "name": "星露返元丹",
+    "outputItemCode": "elixir_mp_v2_04",
+    "requiredRealmOrder": 8,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 84,
+    "successPercent": 79,
+    "critPercent": 14,
+    "materials": [
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_05",
+    "name": "冰魄回灵丹",
+    "outputItemCode": "elixir_mp_v2_05",
+    "requiredRealmOrder": 11,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 193,
+    "successPercent": 74,
+    "critPercent": 13,
+    "materials": [
+      {
+        "itemCode": "mat_frost_mirror_crystal",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_snow_marrow_root",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_06",
+    "name": "沧溟归灵丹",
+    "outputItemCode": "elixir_mp_v2_06",
+    "requiredRealmOrder": 14,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 443,
+    "successPercent": 68,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_ice_jade_orchid",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_07",
+    "name": "紫微聚星丹",
+    "outputItemCode": "elixir_mp_v2_07",
+    "requiredRealmOrder": 16,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 772,
+    "successPercent": 64,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_crimson_basalt_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_08",
+    "name": "九霄灵泉丹",
+    "outputItemCode": "elixir_mp_v2_08",
+    "requiredRealmOrder": 19,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1776,
+    "successPercent": 58,
+    "critPercent": 9,
+    "materials": [
+      {
+        "itemCode": "mat_nether_bone_essence",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_burning_cloud_fruit",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_09",
+    "name": "太乙归元丹",
+    "outputItemCode": "elixir_mp_v2_09",
+    "requiredRealmOrder": 21,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 3095,
+    "successPercent": 55,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_starfall_iron",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_astral_dust",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_taiyi_jade_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_mp_v2_10",
+    "name": "鸿蒙道源丹",
+    "outputItemCode": "elixir_mp_v2_10",
+    "requiredRealmOrder": 23,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 5393,
+    "successPercent": 51,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_void_moon_dew",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_nebula_pearl",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_nine_petal_ginseng",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_01",
+    "name": "阴阳调和散",
+    "outputItemCode": "elixir_dual_v2_01",
+    "requiredRealmOrder": 2,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 16,
+    "successPercent": 91,
+    "critPercent": 17,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_cinnabar_spirit_sand",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_02",
+    "name": "太极双元丹",
+    "outputItemCode": "elixir_dual_v2_02",
+    "requiredRealmOrder": 4,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 28,
+    "successPercent": 87,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_03",
+    "name": "青红双莲丹",
+    "outputItemCode": "elixir_dual_v2_03",
+    "requiredRealmOrder": 6,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 48,
+    "successPercent": 83,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_04",
+    "name": "乾坤养元丹",
+    "outputItemCode": "elixir_dual_v2_04",
+    "requiredRealmOrder": 9,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 111,
+    "successPercent": 77,
+    "critPercent": 14,
+    "materials": [
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_05",
+    "name": "日月同辉丹",
+    "outputItemCode": "elixir_dual_v2_05",
+    "requiredRealmOrder": 12,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 254,
+    "successPercent": 72,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_mirror_crystal",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_snow_marrow_root",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_06",
+    "name": "龙凤双修丹",
+    "outputItemCode": "elixir_dual_v2_06",
+    "requiredRealmOrder": 15,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 585,
+    "successPercent": 66,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_crimson_basalt_core",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_07",
+    "name": "冰火济世丹",
+    "outputItemCode": "elixir_dual_v2_07",
+    "requiredRealmOrder": 17,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1019,
+    "successPercent": 62,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_burning_cloud_fruit",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_mirror_crystal",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_08",
+    "name": "两仪归真丹",
+    "outputItemCode": "elixir_dual_v2_08",
+    "requiredRealmOrder": 19,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1776,
+    "successPercent": 58,
+    "critPercent": 9,
+    "materials": [
+      {
+        "itemCode": "mat_crimson_basalt_core",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ice_jade_orchid",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_09",
+    "name": "太乙混元丹",
+    "outputItemCode": "elixir_dual_v2_09",
+    "requiredRealmOrder": 21,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 3095,
+    "successPercent": 55,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_void_moon_dew",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_nebula_pearl",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_nine_petal_ginseng",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_dual_v2_10",
+    "name": "鸿蒙造化露",
+    "outputItemCode": "elixir_dual_v2_10",
+    "requiredRealmOrder": 23,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 5393,
+    "successPercent": 51,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_astral_dust",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_taiyi_jade_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_primordial_moss",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_01",
+    "name": "锐锋散",
+    "outputItemCode": "elixir_atk_v2_01",
+    "requiredRealmOrder": 1,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 12,
+    "successPercent": 93,
+    "critPercent": 18,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_cinnabar_spirit_sand",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_02",
+    "name": "青锋聚力丹",
+    "outputItemCode": "elixir_atk_v2_02",
+    "requiredRealmOrder": 3,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 21,
+    "successPercent": 89,
+    "critPercent": 17,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_scorching_grass",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_03",
+    "name": "烈阳淬刃丹",
+    "outputItemCode": "elixir_atk_v2_03",
+    "requiredRealmOrder": 6,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 48,
+    "successPercent": 83,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_04",
+    "name": "虎啸破甲丹",
+    "outputItemCode": "elixir_atk_v2_04",
+    "requiredRealmOrder": 9,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 111,
+    "successPercent": 77,
+    "critPercent": 14,
+    "materials": [
+      {
+        "itemCode": "mat_ice_jade_orchid",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_05",
+    "name": "赤焰斩岳丹",
+    "outputItemCode": "elixir_atk_v2_05",
+    "requiredRealmOrder": 12,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 254,
+    "successPercent": 72,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_snow_marrow_root",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_06",
+    "name": "庚金裂空丹",
+    "outputItemCode": "elixir_atk_v2_06",
+    "requiredRealmOrder": 15,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 585,
+    "successPercent": 66,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_07",
+    "name": "焚天剑意丹",
+    "outputItemCode": "elixir_atk_v2_07",
+    "requiredRealmOrder": 17,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1019,
+    "successPercent": 62,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_nether_bone_essence",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_burning_cloud_fruit",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_08",
+    "name": "紫霄破阵丹",
+    "outputItemCode": "elixir_atk_v2_08",
+    "requiredRealmOrder": 19,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1776,
+    "successPercent": 58,
+    "critPercent": 9,
+    "materials": [
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_crimson_basalt_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_09",
+    "name": "太乙诛邪丹",
+    "outputItemCode": "elixir_atk_v2_09",
+    "requiredRealmOrder": 21,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 3095,
+    "successPercent": 55,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_astral_dust",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_taiyi_jade_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_primordial_moss",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_atk_v2_10",
+    "name": "鸿蒙戮仙丹",
+    "outputItemCode": "elixir_atk_v2_10",
+    "requiredRealmOrder": 23,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 5393,
+    "successPercent": 51,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_nebula_pearl",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_nine_petal_ginseng",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_golden_dao_fruit",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_def_v2_01",
+    "name": "铁皮护身散",
+    "outputItemCode": "elixir_def_v2_01",
+    "requiredRealmOrder": 2,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 16,
+    "successPercent": 91,
+    "critPercent": 17,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_cinnabar_spirit_sand",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_def_v2_02",
+    "name": "厚土固元丹",
+    "outputItemCode": "elixir_def_v2_02",
+    "requiredRealmOrder": 4,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 28,
+    "successPercent": 87,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_def_v2_03",
+    "name": "玄石铁壁丹",
+    "outputItemCode": "elixir_def_v2_03",
+    "requiredRealmOrder": 7,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 63,
+    "successPercent": 81,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_def_v2_04",
+    "name": "磐石镇岳丹",
+    "outputItemCode": "elixir_def_v2_04",
+    "requiredRealmOrder": 10,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 146,
+    "successPercent": 75,
+    "critPercent": 13,
+    "materials": [
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ice_jade_orchid",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_def_v2_05",
+    "name": "玄武重甲丹",
+    "outputItemCode": "elixir_def_v2_05",
+    "requiredRealmOrder": 14,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 443,
+    "successPercent": 68,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_frost_mirror_crystal",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_snow_marrow_root",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_def_v2_06",
+    "name": "苍岩不破丹",
+    "outputItemCode": "elixir_def_v2_06",
+    "requiredRealmOrder": 17,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1019,
+    "successPercent": 62,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_nether_bone_essence",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_burning_cloud_fruit",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_def_v2_07",
+    "name": "金刚镇海丹",
+    "outputItemCode": "elixir_def_v2_07",
+    "requiredRealmOrder": 20,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 2345,
+    "successPercent": 56,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_void_moon_dew",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_nebula_pearl",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_nine_petal_ginseng",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_def_v2_08",
+    "name": "太乙金身丹",
+    "outputItemCode": "elixir_def_v2_08",
+    "requiredRealmOrder": 22,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 4085,
+    "successPercent": 53,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_astral_dust",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_taiyi_jade_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_primordial_moss",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_spd_v2_01",
+    "name": "轻身行风散",
+    "outputItemCode": "elixir_spd_v2_01",
+    "requiredRealmOrder": 2,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 16,
+    "successPercent": 91,
+    "critPercent": 17,
+    "materials": [
+      {
+        "itemCode": "mat_scorching_grass",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_spd_v2_02",
+    "name": "青风逐影丹",
+    "outputItemCode": "elixir_spd_v2_02",
+    "requiredRealmOrder": 5,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 36,
+    "successPercent": 85,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_scorching_grass",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_spd_v2_03",
+    "name": "流云踏雪丹",
+    "outputItemCode": "elixir_spd_v2_03",
+    "requiredRealmOrder": 8,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 84,
+    "successPercent": 79,
+    "critPercent": 14,
+    "materials": [
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_spd_v2_04",
+    "name": "御风逐电丹",
+    "outputItemCode": "elixir_spd_v2_04",
+    "requiredRealmOrder": 11,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 193,
+    "successPercent": 74,
+    "critPercent": 13,
+    "materials": [
+      {
+        "itemCode": "mat_ice_jade_orchid",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_spd_v2_05",
+    "name": "鹤羽凌空丹",
+    "outputItemCode": "elixir_spd_v2_05",
+    "requiredRealmOrder": 15,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 585,
+    "successPercent": 66,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_nether_bone_essence",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_burning_cloud_fruit",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_spd_v2_06",
+    "name": "虚空瞬影丹",
+    "outputItemCode": "elixir_spd_v2_06",
+    "requiredRealmOrder": 18,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1346,
+    "successPercent": 60,
+    "critPercent": 9,
+    "materials": [
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_crimson_basalt_core",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_spd_v2_07",
+    "name": "追星赶月丹",
+    "outputItemCode": "elixir_spd_v2_07",
+    "requiredRealmOrder": 20,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 2345,
+    "successPercent": 56,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_starfall_iron",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_astral_dust",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_taiyi_jade_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_spd_v2_08",
+    "name": "鸿蒙缩地丹",
+    "outputItemCode": "elixir_spd_v2_08",
+    "requiredRealmOrder": 23,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 5393,
+    "successPercent": 51,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_void_moon_dew",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_nebula_pearl",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_nine_petal_ginseng",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_shield_v2_01",
+    "name": "灵光护盾散",
+    "outputItemCode": "elixir_shield_v2_01",
+    "requiredRealmOrder": 3,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 21,
+    "successPercent": 89,
+    "critPercent": 17,
+    "materials": [
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_scorching_grass",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_shield_v2_02",
+    "name": "青玉灵罩丹",
+    "outputItemCode": "elixir_shield_v2_02",
+    "requiredRealmOrder": 6,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 48,
+    "successPercent": 83,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_shield_v2_03",
+    "name": "八卦玄盾丹",
+    "outputItemCode": "elixir_shield_v2_03",
+    "requiredRealmOrder": 9,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 111,
+    "successPercent": 77,
+    "critPercent": 14,
+    "materials": [
+      {
+        "itemCode": "mat_snow_marrow_root",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_shield_v2_04",
+    "name": "玄冰凝壁丹",
+    "outputItemCode": "elixir_shield_v2_04",
+    "requiredRealmOrder": 12,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 254,
+    "successPercent": 72,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_shield_v2_05",
+    "name": "龙鳞镇界丹",
+    "outputItemCode": "elixir_shield_v2_05",
+    "requiredRealmOrder": 15,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 585,
+    "successPercent": 66,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_crimson_basalt_core",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_shield_v2_06",
+    "name": "紫金圣盾丹",
+    "outputItemCode": "elixir_shield_v2_06",
+    "requiredRealmOrder": 18,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1346,
+    "successPercent": 60,
+    "critPercent": 9,
+    "materials": [
+      {
+        "itemCode": "mat_burning_cloud_fruit",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_mirror_crystal",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_shield_v2_07",
+    "name": "太乙玄光丹",
+    "outputItemCode": "elixir_shield_v2_07",
+    "requiredRealmOrder": 21,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 3095,
+    "successPercent": 55,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_taichu_origin_crystal",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_nether_bone_essence",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_shield_v2_08",
+    "name": "鸿蒙无垢丹",
+    "outputItemCode": "elixir_shield_v2_08",
+    "requiredRealmOrder": 23,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 5393,
+    "successPercent": 51,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_starfall_iron",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_astral_dust",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_taiyi_jade_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_berserk_v2_01",
+    "name": "沸血狂攻散",
+    "outputItemCode": "elixir_berserk_v2_01",
+    "requiredRealmOrder": 5,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 36,
+    "successPercent": 85,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_scorching_grass",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_berserk_v2_02",
+    "name": "血煞怒战丹",
+    "outputItemCode": "elixir_berserk_v2_02",
+    "requiredRealmOrder": 10,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 146,
+    "successPercent": 75,
+    "critPercent": 13,
+    "materials": [
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_berserk_v2_03",
+    "name": "赤炎焚脉丹",
+    "outputItemCode": "elixir_berserk_v2_03",
+    "requiredRealmOrder": 14,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 443,
+    "successPercent": 68,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_mirror_crystal",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_snow_marrow_root",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_berserk_v2_04",
+    "name": "修罗弑天丹",
+    "outputItemCode": "elixir_berserk_v2_04",
+    "requiredRealmOrder": 17,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1019,
+    "successPercent": 62,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_crimson_basalt_core",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_berserk_v2_05",
+    "name": "冥火狂暴丹",
+    "outputItemCode": "elixir_berserk_v2_05",
+    "requiredRealmOrder": 20,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 2345,
+    "successPercent": 56,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_nine_petal_ginseng",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_golden_dao_fruit",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_berserk_v2_06",
+    "name": "太初极道丹",
+    "outputItemCode": "elixir_berserk_v2_06",
+    "requiredRealmOrder": 23,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 5393,
+    "successPercent": 51,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_primordial_moss",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_taichu_origin_crystal",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_hp",
+    "name": "锻体壮骨丹",
+    "outputItemCode": "elixir_perm_v2_hp",
+    "requiredRealmOrder": 4,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 28,
+    "successPercent": 87,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_mp",
+    "name": "灵泉拓脉丹",
+    "outputItemCode": "elixir_perm_v2_mp",
+    "requiredRealmOrder": 4,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 28,
+    "successPercent": 87,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_atk",
+    "name": "剑意淬体丹",
+    "outputItemCode": "elixir_perm_v2_atk",
+    "requiredRealmOrder": 5,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 36,
+    "successPercent": 85,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_def",
+    "name": "玄甲筑体丹",
+    "outputItemCode": "elixir_perm_v2_def",
+    "requiredRealmOrder": 5,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 36,
+    "successPercent": 85,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_spd",
+    "name": "风灵洗足丹",
+    "outputItemCode": "elixir_perm_v2_spd",
+    "requiredRealmOrder": 6,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 48,
+    "successPercent": 83,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_scorching_grass",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_jindan",
+    "name": "金丹培元丹",
+    "outputItemCode": "elixir_perm_v2_jindan",
+    "requiredRealmOrder": 8,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 84,
+    "successPercent": 79,
+    "critPercent": 14,
+    "materials": [
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_frost_lotus",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_lianxu",
+    "name": "炼虚固本丹",
+    "outputItemCode": "elixir_perm_v2_lianxu",
+    "requiredRealmOrder": 14,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 443,
+    "successPercent": 68,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_snow_marrow_root",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_earth_ember",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_thunder_wood",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_dacheng",
+    "name": "大乘造化丹",
+    "outputItemCode": "elixir_perm_v2_dacheng",
+    "requiredRealmOrder": 18,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1346,
+    "successPercent": 60,
+    "critPercent": 9,
+    "materials": [
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_zhenxian",
+    "name": "真仙蜕凡丹",
+    "outputItemCode": "elixir_perm_v2_zhenxian",
+    "requiredRealmOrder": 21,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 3095,
+    "successPercent": 55,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_primordial_moss",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_taichu_origin_crystal",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_jinxian",
+    "name": "金仙淬道丹",
+    "outputItemCode": "elixir_perm_v2_jinxian",
+    "requiredRealmOrder": 23,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 5393,
+    "successPercent": 51,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_golden_dao_fruit",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_taiji",
+    "name": "太极无极丹",
+    "outputItemCode": "elixir_perm_v2_taiji",
+    "requiredRealmOrder": 20,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 2345,
+    "successPercent": 56,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_taichu_origin_crystal",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_nether_bone_essence",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_perm_v2_taichu",
+    "name": "太初混元仙丹",
+    "outputItemCode": "elixir_perm_v2_taichu",
+    "requiredRealmOrder": 24,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 7118,
+    "successPercent": 49,
+    "critPercent": 6,
+    "materials": [
+      {
+        "itemCode": "mat_starfall_iron",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_astral_dust",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_taiyi_jade_marrow",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_bt_zhuji",
+    "name": "筑基凝液丹",
+    "outputItemCode": "elixir_bt_zhuji",
+    "requiredRealmOrder": 3,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 21,
+    "successPercent": 89,
+    "critPercent": 17,
+    "materials": [
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_cinnabar_spirit_sand",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_bt_jindan",
+    "name": "结丹聚华丹",
+    "outputItemCode": "elixir_bt_jindan",
+    "requiredRealmOrder": 6,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 48,
+    "successPercent": 83,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_bt_lianxu",
+    "name": "炼虚破障丹",
+    "outputItemCode": "elixir_bt_lianxu",
+    "requiredRealmOrder": 13,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 336,
+    "successPercent": 70,
+    "critPercent": 12,
+    "materials": [
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_frost_mirror_crystal",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_snow_marrow_root",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_bt_dacheng",
+    "name": "大乘登阶丹",
+    "outputItemCode": "elixir_bt_dacheng",
+    "requiredRealmOrder": 17,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1019,
+    "successPercent": 62,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_nether_bone_essence",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_burning_cloud_fruit",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_bt_zhenxian",
+    "name": "真仙引道丹",
+    "outputItemCode": "elixir_bt_zhenxian",
+    "requiredRealmOrder": 20,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 2345,
+    "successPercent": 56,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_nine_petal_ginseng",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_golden_dao_fruit",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_bt_jinxian",
+    "name": "金仙证道丹",
+    "outputItemCode": "elixir_bt_jinxian",
+    "requiredRealmOrder": 22,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 4085,
+    "successPercent": 53,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_primordial_moss",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_taichu_origin_crystal",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_immortal_jade",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_ward_v2_01",
+    "name": "避雷清心散",
+    "outputItemCode": "elixir_ward_v2_01",
+    "requiredRealmOrder": 4,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 28,
+    "successPercent": 87,
+    "critPercent": 16,
+    "materials": [
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_ward_v2_02",
+    "name": "玄雷护脉丹",
+    "outputItemCode": "elixir_ward_v2_02",
+    "requiredRealmOrder": 10,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 146,
+    "successPercent": 75,
+    "critPercent": 13,
+    "materials": [
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_ward_v2_03",
+    "name": "大乘渡劫丹",
+    "outputItemCode": "elixir_ward_v2_03",
+    "requiredRealmOrder": 17,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1019,
+    "successPercent": 62,
+    "critPercent": 10,
+    "materials": [
+      {
+        "itemCode": "mat_crimson_basalt_core",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ice_jade_orchid",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_ward_v2_04",
+    "name": "鸿蒙镇劫丹",
+    "outputItemCode": "elixir_ward_v2_04",
+    "requiredRealmOrder": 22,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 4085,
+    "successPercent": 53,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_void_moon_dew",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_nebula_pearl",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_nine_petal_ginseng",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_exp_v2_01",
+    "name": "静心聚灵香",
+    "outputItemCode": "elixir_exp_v2_01",
+    "requiredRealmOrder": 2,
+    "requiredAlchemyRank": "JUNIOR_ALCHEMIST",
+    "spiritStones": 16,
+    "successPercent": 91,
+    "critPercent": 17,
+    "materials": [
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_cinnabar_spirit_sand",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_dew",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_exp_v2_02",
+    "name": "青莲悟道香",
+    "outputItemCode": "elixir_exp_v2_02",
+    "requiredRealmOrder": 8,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 84,
+    "successPercent": 79,
+    "critPercent": 14,
+    "materials": [
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_monster_core",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_exp_v2_03",
+    "name": "星辰凝神丹",
+    "outputItemCode": "elixir_exp_v2_03",
+    "requiredRealmOrder": 15,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 585,
+    "successPercent": 66,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_nether_bone_essence",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_burning_cloud_fruit",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_star_sand",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_exp_v2_04",
+    "name": "鸿蒙启慧香",
+    "outputItemCode": "elixir_exp_v2_04",
+    "requiredRealmOrder": 21,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 3095,
+    "successPercent": 55,
+    "critPercent": 8,
+    "materials": [
+      {
+        "itemCode": "mat_nine_petal_ginseng",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_golden_dao_fruit",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_raid_v2_revive1",
+    "name": "还魂续命散",
+    "outputItemCode": "elixir_raid_v2_revive1",
+    "requiredRealmOrder": 6,
+    "requiredAlchemyRank": "INTERMEDIATE_ALCHEMIST",
+    "spiritStones": 48,
+    "successPercent": 83,
+    "critPercent": 15,
+    "materials": [
+      {
+        "itemCode": "mat_jade_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ancient_furnace_ember",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_spirit_herb",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_raid_v2_tea1",
+    "name": "碧玉仙露茶",
+    "outputItemCode": "elixir_raid_v2_tea1",
+    "requiredRealmOrder": 14,
+    "requiredAlchemyRank": "SENIOR_ALCHEMIST",
+    "spiritStones": 443,
+    "successPercent": 68,
+    "critPercent": 11,
+    "materials": [
+      {
+        "itemCode": "mat_dragon_marrow",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ice_jade_orchid",
+        "quantity": 1
+      },
+      {
+        "itemCode": "mat_star_jade_mushroom",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_raid_v2_revive2",
+    "name": "凤凰涅槃丹",
+    "outputItemCode": "elixir_raid_v2_revive2",
+    "requiredRealmOrder": 18,
+    "requiredAlchemyRank": "MASTER_ALCHEMIST",
+    "spiritStones": 1346,
+    "successPercent": 60,
+    "critPercent": 9,
+    "materials": [
+      {
+        "itemCode": "mat_chaos_crystal",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_phoenix_feather",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_ghost_fire_lotus",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "code": "recipe_raid_v2_tea2",
+    "name": "太初长生茶",
+    "outputItemCode": "elixir_raid_v2_tea2",
+    "requiredRealmOrder": 22,
+    "requiredAlchemyRank": "GRANDMASTER_ALCHEMIST",
+    "spiritStones": 4085,
+    "successPercent": 53,
+    "critPercent": 7,
+    "materials": [
+      {
+        "itemCode": "mat_starfall_iron",
+        "quantity": 3
+      },
+      {
+        "itemCode": "mat_astral_dust",
+        "quantity": 2
+      },
+      {
+        "itemCode": "mat_taiyi_jade_marrow",
+        "quantity": 1
+      }
+    ]
   }
 ]

@@ -836,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["prices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/player/breakthrough": {
         parameters: {
             query?: never;
@@ -1988,6 +2004,14 @@ export interface components {
             data?: components["schemas"]["Listing"][];
             message?: string;
         };
+        ApiResponseListMarketPrice: {
+            /** @description 中英文自动化访问限制提示 */
+            readonly aiNotice: string;
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["MarketPrice"][];
+            message?: string;
+        };
         ApiResponseListRaidLog: {
             /** @description 中英文自动化访问限制提示 */
             readonly aiNotice: string;
@@ -2610,6 +2634,8 @@ export interface components {
             category?: string;
             code?: string;
             equipSlot?: string;
+            /** Format: int32 */
+            marketBasePrice?: number;
             name?: string;
             setCode?: string;
         } & {
@@ -2686,6 +2712,19 @@ export interface components {
         };
         MainRequest: {
             skillCode?: string;
+        };
+        MarketPrice: {
+            /** Format: int64 */
+            activeListings?: number;
+            /** Format: int64 */
+            activeQuantity?: number;
+            /** Format: int32 */
+            baseUnitPrice?: number;
+            /** Format: int32 */
+            discountPercent?: number;
+            itemCode?: string;
+            /** Format: int32 */
+            suggestedUnitPrice?: number;
         };
         Member: {
             /** Format: int32 */
@@ -4490,6 +4529,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListListing"];
+                };
+            };
+        };
+    };
+    prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMarketPrice"];
                 };
             };
         };

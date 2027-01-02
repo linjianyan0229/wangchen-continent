@@ -16,7 +16,9 @@ const v200Guide = await readFile(new URL('../../docs/V200_UI_REFACTOR_EXECUTION_
 const v200Mappings = [...v200Guide.matchAll(mappingRow)]
 const v201Guide = await readFile(new URL('../../docs/V201_BATCH_A_ASSETS_AND_UI_POLISH.md', import.meta.url), 'utf8')
 const v201Mappings = [...v201Guide.matchAll(mappingRow)]
-const mappings = [...baselineMappings, ...v100Mappings, ...v200Mappings, ...v201Mappings]
+const v210Guide = await readFile(new URL('../../docs/V210_CONTENT_EXPANSION_EXECUTION_GUIDE.md', import.meta.url), 'utf8')
+const v210Mappings = [...v210Guide.matchAll(mappingRow)]
+const mappings = [...baselineMappings, ...v100Mappings, ...v200Mappings, ...v201Mappings, ...v210Mappings]
 const expectedCdn = new Map(mappings.map(([, key, url]) => [key, url]))
 const localScenes = []
 
@@ -43,7 +45,7 @@ test('battle focus uses visible portrait bounds regardless of alias, encoding or
   assert.equal(a.actorCenterY('unknown.png'), .5)
 })
 
-test('exact CDN map and inverse cover 323 of the 334 real files', async () => {
+test('exact CDN map and inverse cover 480 of the 491 real files', async () => {
   const assets = harness()
   assert.equal(rows.length, 287)
   assert.equal(baselineMappings.length, 268)
@@ -52,14 +54,16 @@ test('exact CDN map and inverse cover 323 of the 334 real files', async () => {
   assert.equal(v201Mappings.length, 51)
   assert.equal(new Set(v201Mappings.map(([, key]) => key)).size, 51)
   assert.equal(new Set(v201Mappings.map(([, , url]) => url)).size, 51)
-  assert.equal(expectedCdn.size, 323)
-  assert.equal(new Set(expectedCdn.values()).size, 323)
-  assert.equal(assets.CDN_TO_LOCAL_KEY.size, 323)
+  assert.equal(v210Mappings.length, 157)
+  assert.equal(new Set(v210Mappings.map(([, key]) => key)).size, 157)
+  assert.equal(expectedCdn.size, 480)
+  assert.equal(new Set(expectedCdn.values()).size, 480)
+  assert.equal(assets.CDN_TO_LOCAL_KEY.size, 480)
   assert.deepEqual({ ...assets.CDN_ASSETS }, Object.fromEntries(expectedCdn))
   const counts = {}, localOnly = [], expectedFiles = new Set()
   const allFiles = [
     ...rows.map(([, original, localized]) => ({ key: folderFor(original) + '/' + localized, alias: folderFor(original) + '/' + original })),
-    ...[...v100Mappings, ...v200Mappings, ...v201Mappings].map(([, key]) => ({ key, alias: key })),
+    ...[...v100Mappings, ...v200Mappings, ...v201Mappings, ...v210Mappings].map(([, key]) => ({ key, alias: key })),
   ]
   for (const { key, alias } of allFiles) {
     const folder = key.split('/')[0]
@@ -81,9 +85,9 @@ test('exact CDN map and inverse cover 323 of the 334 real files', async () => {
   }
   const inventory = (await readdir(root, { recursive: true, withFileTypes: true }))
     .filter(entry => entry.isFile()).map(entry => entry.parentPath.split(/[\\/]/).at(-1) + '/' + entry.name)
-  assert.equal(inventory.length, 334)
+  assert.equal(inventory.length, 491)
   assert.deepEqual(new Set(inventory), expectedFiles)
-  assert.deepEqual(counts, { icons: 193, actors: 31, vfx: 64, npcs: 6, scenes: 29 })
+  assert.deepEqual(counts, { icons: 318, actors: 47, vfx: 64, npcs: 6, scenes: 45 })
   assert.deepEqual(localOnly.filter(key => key.startsWith('scenes/')).sort(), localScenes.map(name => 'scenes/' + name + '.webp').sort())
   assert.equal(localOnly.filter(key => key.startsWith('video/')).length, 11)
   assert.equal(localOnly.length, 11)
@@ -99,11 +103,20 @@ test('all 22 v2.0.1 monster and boss fallbacks are 512px square PNGs', async () 
   }
 })
 
-test('each v2.0.1 scene, NPC, actor and control icon falls back to its own local file', () => {
+test('v2.1.0 icons and actors keep their full resolution', async () => {
+  for (const [, key] of v210Mappings) {
+    if (!key.endsWith('.png')) continue
+    const file = await readFile(new URL(key, root))
+    const side = key.startsWith('icons/') ? 128 : 512
+    assert.deepEqual([file.readUInt32BE(16), file.readUInt32BE(20)], [side, side], key)
+  }
+})
+
+test('each v2.0.1 and v2.1.0 image falls back to its own local file', () => {
   const assets = harness()
   const stop = assets.installAssetFallback()
   // Mount the whole batch before failures trip the consecutive-error circuit breaker.
-  const pending = v201Mappings.map(([, key]) => [key, assets.image(assets.assetUrl(key))])
+  const pending = [...v201Mappings, ...v210Mappings].map(([, key]) => [key, assets.image(assets.assetUrl(key))])
   for (const [key, image] of pending) {
     assert.equal(assets.signal('error', image), true, key)
     assert.equal(image.src, assets.local(key), key)
@@ -242,5 +255,32 @@ test('backgrounds and posters share probes, disregard stale failures, and switch
   await new Promise(setImmediate)
   assert.equal(background.value, localPath(second))
   assert.equal(poster.value, localPath(second))
+  scope.stop()
+})
+
+test('the previous idle cover stays visible through CDN failure, local decode and out-of-order switches', async () => {
+  const a = harness(), scope = vue.effectScope()
+  const home = 'scenes/灵泉洞府.webp', frost = 'scenes/寒渊镜谷.webp', last = 'scenes/鸿蒙初境.webp'
+  const key = vue.ref(home)
+  const background = scope.run(() => a.useSceneBackground(() => a.assetUrl(key.value), { keepPrevious: true }))
+  a.probes[0].onload()
+  await new Promise(setImmediate)
+  key.value = frost
+  await vue.nextTick()
+  a.probes[1].onerror()
+  await new Promise(setImmediate)
+  assert.equal(background.value, expectedCdn.get(home))
+  a.probes[2].onload()
+  await new Promise(setImmediate)
+  assert.equal(background.value, localPath(frost))
+  key.value = 'scenes/幽雾竹林.webp'
+  await vue.nextTick()
+  key.value = last
+  await vue.nextTick()
+  a.probes[4].onload()
+  await new Promise(setImmediate)
+  a.probes[3].onload()
+  await new Promise(setImmediate)
+  assert.equal(background.value, expectedCdn.get(last))
   scope.stop()
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { assetUrl, vfxAsset } from '../utils/assets'
 import { preloadAsset } from '../utils/assetFallback'
@@ -7,6 +7,7 @@ import { api } from '../api'
 import { useExploreStore, useGameDataStore, usePlayerStore } from '../stores/game'
 import { useActiveBattle } from '../composables/useActiveBattle'
 import { usePlayerAction } from '../composables/usePlayerAction'
+import { canList } from '../composables/useMarketPrices'
 import { usePillDetails } from '../composables/useBreakthroughPreview'
 import { usePreferences } from '../composables/usePreferences'
 import EnhanceBadge from './EnhanceBadge.vue'
@@ -20,12 +21,14 @@ import PixelModal from './pixel/PixelModal.vue'
 import PillEffectDetails from './PillEffectDetails.vue'
 import '../styles/collection.css'
 
+const MarketSellModal = defineAsyncComponent(() => import('./MarketSellModal.vue'))
 const emit = defineEmits<{ forge: [itemId: number] }>()
 const data = useGameDataStore(), store = usePlayerStore(), journal = useExploreStore()
 const { busy, error, notice, run } = usePlayerAction()
 const preferences = usePreferences()
 const { inActiveBattle } = useActiveBattle()
 const detailsOpen = ref(false)
+const listingId = ref<number>()
 const selectedId = ref<number | null>(null)
 const filter = ref('ALL'), search = ref(''), needsRefresh = ref(false)
 const recycleMode = ref(false), recycleIds = ref<number[]>([]), recycleOpen = ref(false)
@@ -214,6 +217,20 @@ function selectItem(item: OwnedItem) {
   error.value = ''; notice.value = ''
 }
 function clearFilters() { filter.value = 'ALL'; search.value = '' }
+function sell() {
+  if (actionLocked.value || recycleMode.value || !selected.value || !canList(selected.value)) return
+  listingId.value = selected.value.id
+}
+function listed() {
+  listingId.value = undefined
+  detailsOpen.value = false
+  return run(async () => {
+    notice.value = '寄售成功，物品已由坊市托管。'
+    journal.log(notice.value)
+    needsRefresh.value = true
+    await refresh()
+  })
+}
 async function refresh() {
   await store.refresh()
   needsRefresh.value = false
@@ -263,7 +280,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       <div><span class="wc-kicker">储物袋 · 法器与珍藏</span><h2 ref="heading" tabindex="-1">袖里乾坤</h2></div>
       <div class="wc-heading-actions"><span class="wc-count">藏物 {{ items.length }} · 穿戴 {{ equipped.length }}/4</span><button type="button" class="wc-inline-button wc-recycle-toggle" :aria-pressed="recycleMode" :disabled="recycleMode ? busy : actionLocked" @click="toggleRecycleMode">{{ recycleMode ? '退出炼化' : '批量炼化' }}</button></div>
     </header>
-    <p v-if="lockReason" class="wc-feedback">{{ lockReason }}结束后可使用物品、穿戴或回收装备。</p>
+    <p v-if="lockReason" class="wc-feedback">{{ lockReason }}结束后可使用、寄售物品或操作装备。</p>
     <fieldset v-if="recycleMode" class="wc-recycle-toolbar" :disabled="actionLocked" aria-label="批量回收筛选">
       <span>点击物品格选择未穿戴法器</span><button type="button" @click="quickSelect('COMMON')">选凡品</button><button type="button" @click="quickSelect('UNCOMMON')">选灵品</button><button type="button" @click="quickSelect('RARE')">选玄品</button><button type="button" @click="quickSelect('CLEAR')">清空</button><b>已选 {{ recycleItems.length }} 件 · {{ recycleTotal }} 灵石</b><button type="button" class="wc-recycle-confirm" :disabled="!recycleItems.length || busy" @click="prepareRecycle(recycleIds)">确认回收</button>
     </fieldset>
@@ -312,6 +329,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
           </template>
           <button v-else-if="usable(selectedConfig)" class="pixel-button button-gold" :disabled="actionLocked || !!useHint(selected, selectedConfig)"
             @click="act('use')">{{ selectedConfig?.learnsSkillCode ? '研读' : '使用' }}</button>
+          <button v-if="canList(selected)" type="button" class="pixel-button" :disabled="actionLocked" @click="sell">寄售</button>
           <small v-if="usable(selectedConfig) && useHint(selected, selectedConfig)">{{ useHint(selected, selectedConfig) }}</small>
         </footer>
       </section>
@@ -323,9 +341,10 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       <strong>{{ elixirFloatText }}</strong>
     </div>
   </Teleport>
-  <PixelModal v-if="detailsOpen && selected" :title="name(selected)" :dismissible="!busy" @close="detailsOpen = false">
+  <PixelModal v-if="detailsOpen && selected && listingId == null" :title="name(selected)" :dismissible="!busy" @close="detailsOpen = false">
     <div class="wc-item-detail" :aria-busy="busy">
       <div class="wc-detail-intro"><span class="wc-rarity-frame wc-detail-rarity" :style="rarityStyle(selectedConfig)"><img :src="assetUrl('icons/' + (selectedConfig?.icon ?? '储物袋.png'))" alt="" width="68" height="68" /></span><div><p>{{ selectedConfig?.description ?? '物品资料暂缺，请刷新后查看。' }}</p><p class="wc-detail-meta">{{ category(selected) }} · 持有 {{ selected.quantity }} 件 · {{ status(selected) }}</p><p class="wc-detail-meta">品阶：<b class="wc-rarity-tag" :style="rarityStyle(selectedConfig)">{{ rarityLabel(selectedConfig) }}</b></p></div></div>
+      <button v-if="canList(selected)" type="button" class="wc-inline-button" :disabled="actionLocked" @click="sell">寄售</button>
       <PillEffectDetails v-if="pill" :pill="pill" />
       <p v-else-if="pillPreviewFailed" class="wc-detail-meta">暂未取得当前境界药效，以上为物品说明。</p>
       <template v-if="selected.category === 'EQUIP'">
@@ -364,6 +383,7 @@ async function act(action: 'use' | 'equip' | 'unequip') {
       <div v-if="error || (needsRefresh && !busy)" class="wc-detail-error" role="alert"><p>{{ needsRefresh ? '操作已完成，资料同步失败。请刷新角色后继续。' : error }}</p><button type="button" class="wc-inline-button" :disabled="busy" @click="run(refresh)">{{ busy ? '正在同步…' : '刷新角色' }}</button></div>
     </div>
   </PixelModal>
+  <MarketSellModal v-if="listingId != null" :initial-item-id="listingId" @close="listingId = undefined" @listed="listed" />
   <PixelModal v-if="recycleOpen" title="确认炼化回收" :dismissible="!busy" @close="closeRecycle">
     <div class="wc-recycle-dialog">
       <p class="wc-recycle-summary">

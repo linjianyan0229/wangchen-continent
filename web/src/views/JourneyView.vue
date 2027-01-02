@@ -17,7 +17,8 @@ import { useActiveBattle } from '../composables/useActiveBattle'
 import { gameSocket, isAuthError } from '../services/gameSocket'
 import { hasPlayerDied, holdBattleForDeath, playerDeath } from '../services/playerDeath'
 import { nextStaminaSeconds, recoveredStamina, staminaRecoveryText } from '../utils/stamina'
-import { idleSettlementMessage, pendingIdleRewards } from '../utils/idleRewards'
+import { preloadAsset } from '../utils/assetFallback'
+import { idleCover, idleSettlementMessage, pendingIdleRewards } from '../utils/idleRewards'
 import type { IdleResult } from '../api/contracts'
 import SecretRealmPanel from '../components/SecretRealmPanel.vue'
 const SoloDungeonPanel = defineAsyncComponent(() => import('../components/SoloDungeonPanel.vue'))
@@ -118,11 +119,13 @@ async function settle() { await handle(async () => {
 }) }
 async function switchRegion(region: Region) {
   if (inActiveBattle.value) { reopenBattle(); return }
+  if (!region.unlocked || region.code === currentRegion.value?.code || actionLocked.value) return
   await handle(async () => {
     if (page.value === 'explore') {
       await api('/explore/region', { regionCode: region.code }); await loadRegions()
       journal.log('前往' + region.name + '历练。'); return
     }
+    void preloadAsset(assetUrl(idleCover(region)))
     const result = await api<{ rewards: { exp: number; spiritStones: number } }>('/idle/switch-region', { regionCode: region.code })
     await store.refresh(); chooseRegion.value = false; await loadRegions()
     journal.log(`移步${region.name}。先前修行已结算：修为 +${result.rewards.exp}，灵石 +${result.rewards.spiritStones}。`)
@@ -188,11 +191,11 @@ onBeforeUnmount(() => { disposed = true; regionsRequestSerial++; clearInterval(t
       </div>
     </div>
     <PixelPanel class="journey-float">
-      <h2>{{ page === 'idle' ? '灵泉洞府' : currentRegion?.name }} <small>{{ page === 'idle' ? duration : recovery }}</small></h2>
+      <h2>{{ page === 'idle' && currentRegion?.code === 'wild_bluestone' ? '灵泉洞府' : currentRegion?.name }} <small>{{ page === 'idle' ? duration : recovery }}</small></h2>
       <template v-if="page === 'idle'">
         <p v-if="activeIncense">{{ incenseName }} · 修为 +{{ Math.round((player.expBuffRatio ?? 0) * 100) }}% · 剩余 {{ Math.ceil((incenseUntil - now)/60000) }} 分钟</p>
         <div class="idle-summary"><span>待领修为 <b>+{{ idleExp }}</b></span><span>待领灵石 <b>+{{ idleStones }}</b></span></div>
-        <p class="idle-rate">{{ currentRegion?.name }} · 每分钟 {{ (effectiveIdleExpRate*60).toFixed(1) }} 修为 / {{ (idleStonesRate*60).toFixed(1) }} 灵石</p>
+        <p class="idle-rate"><template v-if="currentRegion?.code === 'wild_bluestone'">青石荒野 · </template>每分钟 {{ (effectiveIdleExpRate*60).toFixed(1) }} 修为 / {{ (idleStonesRate*60).toFixed(1) }} 灵石</p>
       </template>
       <p v-else>{{ currentRegion?.description }}</p>
       <div class="main-actions"><template v-if="page === 'idle'">
@@ -227,7 +230,22 @@ onBeforeUnmount(() => { disposed = true; regionsRequestSerial++; clearInterval(t
   </div>
   <ForgeChamberModal v-if="forgeId !== undefined" :item-id="forgeId" @close="forgeId = undefined" />
   <AlchemyFurnace v-if="furnaceOpen" @close="furnaceOpen = false" />
-  <PixelModal v-if="chooseRegion" title="寻一处灵地" dismissible @close="!busy && (chooseRegion = false)"><p>移步前将自动结算当前修行所得。</p><div class="region-choices"><button v-for="region in regions" :key="region.code" :disabled="!region.unlocked || actionLocked || region.code === player.idleRegionCode" @click="switchRegion(region)"><strong>{{ region.name }}</strong><small>{{ region.code === player.idleRegionCode ? '正在此地修行' : region.unlocked ? '前往修行' : region.reason }}</small></button></div><p v-if="error" class="error-text" role="alert">{{ error }}</p></PixelModal>
+  <PixelModal v-if="chooseRegion" title="寻一处灵地" :dismissible="!busy" @close="chooseRegion = false">
+    <p>移步前自动结算修行所得。下方为每分钟基础产出。</p>
+    <div class="region-choices">
+      <button v-for="region in regions" :key="region.code" type="button"
+        :aria-pressed="region.code === player.idleRegionCode" :class="{ locked: !region.unlocked }"
+        :disabled="!region.unlocked || actionLocked || region.code === player.idleRegionCode"
+        :title="region.reason || region.description" @click="switchRegion(region)">
+        <img :src="assetUrl(idleCover(region))" alt="" loading="lazy" />
+        <span v-if="region.code === player.idleRegionCode" class="region-state">正在此地修行</span>
+        <span v-else-if="!region.unlocked" class="region-state">第 {{ region.requiredRealmOrder }} 阶解锁</span>
+        <strong>{{ region.name }}</strong>
+        <span class="region-yield">修为 {{ +(region.idleExpPerSec * 60).toFixed(2) }} · 灵石 {{ +(region.idleStonesPerSec * 60).toFixed(2) }}</span>
+      </button>
+    </div>
+    <p v-if="error" class="error-text" role="alert">{{ error }}</p>
+  </PixelModal>
   <PixelModal v-if="pending" :title="pending.name ?? '山野奇遇'"><div class="encounter-layout" :class="{ 'has-npc': pending.npcPortrait }">
     <aside v-if="pending.npcPortrait" class="encounter-npc"><img :src="npcPortraitSource(pending.npcPortrait)" :alt="pending.npcName ?? '奇遇人物'" /><strong>{{ pending.npcName }}</strong><span>{{ pending.npcTitle }}</span><small v-if="pending.storyLine">山海奇缘<span v-if="pending.storyChapter"> · 第 {{ pending.storyChapter }} 章</span></small></aside>
     <section class="encounter-story"><div v-if="!pending.npcPortrait" class="encounter-mark">缘</div><p class="encounter-text">{{ pending.text }}</p><div class="choice-options"><PixelButton v-for="option in pending.choices" :key="option.code" class="encounter-choice" :disabled="actionLocked || (option.costStones ?? 0) > (store.player?.spiritStones ?? 0)" @click="choice(option.code)"><span>{{ option.text }}</span><small v-if="(option.costStones ?? 0) > 0" class="choice-cost">消耗 {{ option.costStones }} 灵石</small><small v-if="(option.costStones ?? 0) > (store.player?.spiritStones ?? 0)" class="choice-insufficient">灵石不足</small></PixelButton></div><p v-if="error" class="error-text" role="alert">{{ error }}</p><small>此番奇遇已记入行囊，重返山海仍可续缘。</small></section>

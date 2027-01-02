@@ -52,6 +52,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.contains;
 import static org.mockito.Mockito.mockStatic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -328,6 +329,37 @@ class MailMarketIT {
         assertThatThrownBy(() -> as(seller, () -> mail.claim(expired))).isInstanceOf(BusinessException.class);
         assertThat(as(seller, mail::claimAll).affected()).isOne();
         assertThat(stones(seller)).isEqualTo(1012);
+    }
+
+    @Test
+    void publicPricesUseAllLiveLotsAcrossSellersAndIgnoreAskingPricesAndClosedLots() throws Exception {
+        var mvc = MockMvcBuilders.standaloneSetup(new MarketController(market)).build();
+        long id = item(seller, HERB, 50, "{}");
+        var sold = as(seller, () -> market.list(id, 1, 2));
+        as(buyer, () -> market.buy(sold.id()));
+        var cancelled = as(seller, () -> market.list(id, 1, 10));
+        as(seller, () -> market.cancel(cancelled.id()));
+        var expired = as(seller, () -> market.list(id, 20, 20));
+        jdbc.update("UPDATE market_listings SET expires_at=? WHERE id=?", Timestamp.from(NOW), expired.id());
+        var herb = "$.data[?(@.itemCode == '" + HERB + "')]";
+        mvc.perform(get("/api/market/prices")).andExpect(status().isOk())
+                .andExpect(jsonPath(herb + ".activeListings").value(contains(0)))
+                .andExpect(jsonPath(herb + ".suggestedUnitPrice").value(contains(10)));
+
+        long other = item(buyer, HERB, 25, "{\"source\":1}");
+        as(seller, () -> market.list(id, 18, 99_999_999));
+        var lot = as(buyer, () -> market.list(other, 2, 1));
+        as(seller, () -> market.list(item(seller, SWORD, 1, EXTRA), 1, 400));
+        mvc.perform(get("/api/market/prices"))
+                .andExpect(jsonPath(herb + ".activeListings").value(contains(2)))
+                .andExpect(jsonPath(herb + ".activeQuantity").value(contains(20)))
+                .andExpect(jsonPath(herb + ".suggestedUnitPrice").value(contains(9)))
+                .andExpect(jsonPath("$.data[?(@.itemCode == '" + SWORD + "')].discountPercent").value(contains(0)));
+        as(buyer, () -> market.cancel(lot.id()));
+        mvc.perform(get("/api/market/prices"))
+                .andExpect(jsonPath(herb + ".suggestedUnitPrice").value(contains(10)));
+        assertThat(as(seller, market::myListings)).extracting(MarketService.Listing::priceStones)
+                .contains(99_999_999L);
     }
 
     @Test

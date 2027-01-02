@@ -2838,5 +2838,498 @@
         }
       }
     ]
+  },
+  {
+    "code": "evt_frost_gather",
+    "name": "冰隙拾晶",
+    "regionCode": "frost_mirror_valley",
+    "type": "GATHER",
+    "weight": 32,
+    "text": "你在寒渊镜湖冰裂处拾得数枚寒渊镜晶与冰玉幽兰。",
+    "rewards": {
+      "exp": 18000,
+      "spiritStones": 2200,
+      "items": [
+        {
+          "itemCode": "mat_frost_mirror_crystal",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_ice_jade_orchid",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "evt_frost_combat",
+    "name": "霜影袭人",
+    "alternateMonster": {
+      "monsterCode": "monster_frost_bear",
+      "minRealmOrder": 16,
+      "text": "冰湖震颤，玄冰巨熊踏碎冰面，挥掌向你扑来！"
+    },
+    "regionCode": "frost_mirror_valley",
+    "type": "COMBAT",
+    "weight": 46,
+    "monsterCode": "monster_frost_spirit",
+    "text": "冰柱后闪出一道霜影，冰晶雪魅持扇袭来！",
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_frost_choice",
+    "name": "冰湖灵根",
+    "regionCode": "frost_mirror_valley",
+    "type": "CHOICE",
+    "weight": 22,
+    "text": "冰湖深处封存着一株千年雪髓灵根，寒气逼人。",
+    "choices": [
+      {
+        "code": "melt_ice",
+        "text": "运功破冰取根",
+        "outcomeText": "你以灵力震裂坚冰，完好采得雪髓灵根。",
+        "rewards": {
+          "exp": 22000,
+          "spiritStones": 1800,
+          "items": [
+            {
+              "itemCode": "mat_snow_marrow_root",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      {
+        "code": "meditate_ice",
+        "text": "静坐湖畔感悟寒意",
+        "outcomeText": "冰心澄澈，修为小有精进。",
+        "rewards": {
+          "exp": 32000,
+          "spiritStones": 1200,
+          "items": [
+            {
+              "itemCode": "elixir_mp_v2_06",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ],
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_nether_gather",
+    "name": "骸下幽光",
+    "regionCode": "nether_bone_sea",
+    "type": "GATHER",
+    "weight": 30,
+    "text": "古兽遗骸阴影下幽光闪烁，你采得幽冥骨精与冥火鬼莲。",
+    "rewards": {
+      "exp": 42000,
+      "spiritStones": 4800,
+      "items": [
+        {
+          "itemCode": "mat_nether_bone_essence",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_ghost_fire_lotus",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "evt_nether_combat",
+    "name": "骨龙出雾",
+    "regionCode": "nether_bone_sea",
+    "type": "COMBAT",
+    "weight": 48,
+    "monsterCode": "monster_nether_bone_dragon",
+    "text": "苍茫冥雾翻涌，一头幽冥骨龙昂首嘶鸣扑杀而来！",
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_nether_choice",
+    "name": "古修丹匣",
+    "regionCode": "nether_bone_sea",
+    "type": "CHOICE",
+    "weight": 22,
+    "text": "荒原残塔下埋着一枚古丹师遗留的暗金丹匣。",
+    "choices": [
+      {
+        "code": "open_box",
+        "text": "破除禁制启匣",
+        "outcomeText": "匣中封存着完好的冥火灵材与战丹。",
+        "rewards": {
+          "exp": 48000,
+          "spiritStones": 5500,
+          "items": [
+            {
+              "itemCode": "mat_ghost_fire_lotus",
+              "quantity": 2
+            },
+            {
+              "itemCode": "elixir_berserk_v2_04",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "salute_bone",
+        "text": "行道礼祭奠古修",
+        "outcomeText": "残魂轻叹化作灵息汇入丹田。",
+        "rewards": {
+          "exp": 76000,
+          "spiritStones": 3000,
+          "items": []
+        }
+      }
+    ],
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_burn_gather",
+    "name": "赤壁采朱",
+    "regionCode": "burning_cloud_peaks",
+    "type": "GATHER",
+    "weight": 30,
+    "text": "赤霞岩壁间火灵凝聚，你摘得焚云朱果与赤岳玄核。",
+    "rewards": {
+      "exp": 88000,
+      "spiritStones": 9600,
+      "items": [
+        {
+          "itemCode": "mat_burning_cloud_fruit",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_crimson_basalt_core",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "evt_burn_combat",
+    "name": "霞火拦路",
+    "regionCode": "burning_cloud_peaks",
+    "type": "COMBAT",
+    "weight": 48,
+    "monsterCode": "monster_burning_spirit",
+    "text": "云海霞火倒卷，赤岳火灵手提炎枪拦路！",
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_burn_choice",
+    "name": "绝峰炉火",
+    "regionCode": "burning_cloud_peaks",
+    "type": "CHOICE",
+    "weight": 22,
+    "text": "绝峰古炉遗迹尚余暗红灵炭，隐隐有丹香逸出。",
+    "choices": [
+      {
+        "code": "collect_ember",
+        "text": "收取古炉余烬",
+        "outcomeText": "收得上乘古炉余烬与朱砂灵砂。",
+        "rewards": {
+          "exp": 95000,
+          "spiritStones": 11000,
+          "items": [
+            {
+              "itemCode": "mat_ancient_furnace_ember",
+              "quantity": 3
+            }
+          ]
+        }
+      },
+      {
+        "code": "temper_body",
+        "text": "借霞火淬炼气血",
+        "outcomeText": "肉身气血翻涌，修为大增。",
+        "rewards": {
+          "exp": 145000,
+          "spiritStones": 6000,
+          "items": [
+            {
+              "itemCode": "elixir_hp_v2_08",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ],
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_star_gather",
+    "name": "星陨遗珍",
+    "regionCode": "starfall_ancient_domain",
+    "type": "GATHER",
+    "weight": 30,
+    "text": "陨坑裂隙中星辉点点，你收得陨星玄铁与虚月银露。",
+    "rewards": {
+      "exp": 155000,
+      "spiritStones": 16500,
+      "items": [
+        {
+          "itemCode": "mat_starfall_iron",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_void_moon_dew",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "code": "evt_star_combat",
+    "name": "石魔惊起",
+    "regionCode": "starfall_ancient_domain",
+    "type": "COMBAT",
+    "weight": 48,
+    "monsterCode": "monster_starfall_golem",
+    "text": "巨型陨石轰然站起，陨星石魔挥拳震裂大地！",
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_star_choice",
+    "name": "星盘遗尘",
+    "regionCode": "starfall_ancient_domain",
+    "type": "CHOICE",
+    "weight": 22,
+    "text": "一座残破星盘正对银河，洒下点点淡金星尘。",
+    "choices": [
+      {
+        "code": "gather_dust",
+        "text": "以玉瓶接取星尘",
+        "outcomeText": "满瓶星盘星尘与墨玉星芝入手。",
+        "rewards": {
+          "exp": 175000,
+          "spiritStones": 18000,
+          "items": [
+            {
+              "itemCode": "mat_astral_dust",
+              "quantity": 2
+            },
+            {
+              "itemCode": "mat_star_jade_mushroom",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      {
+        "code": "comprehend_star",
+        "text": "观星悟道半刻",
+        "outcomeText": "神识澄明，修为骤进。",
+        "rewards": {
+          "exp": 260000,
+          "spiritStones": 10000,
+          "items": []
+        }
+      }
+    ],
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_taiyi_gather",
+    "name": "瑶台灵泉",
+    "regionCode": "celestial_jade_terrace",
+    "type": "GATHER",
+    "weight": 32,
+    "text": "瑶台玉阶灵泉旁云雾缭绕，你采得太乙玉髓与九叶仙参。",
+    "rewards": {
+      "exp": 265000,
+      "spiritStones": 28000,
+      "items": [
+        {
+          "itemCode": "mat_taiyi_jade_marrow",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_nine_petal_ginseng",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "evt_taiyi_combat",
+    "name": "瑞兽试剑",
+    "regionCode": "celestial_jade_terrace",
+    "type": "COMBAT",
+    "weight": 46,
+    "monsterCode": "monster_primordial_beast",
+    "text": "云瀑之上瑞兽踏雾而来，鸿蒙灵兽欲试你真仙剑锋！",
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_taiyi_choice",
+    "name": "仙亭遗露",
+    "regionCode": "celestial_jade_terrace",
+    "type": "CHOICE",
+    "weight": 22,
+    "text": "八角仙亭石案上留有一盏未冷的碧玉仙露。",
+    "choices": [
+      {
+        "code": "drink_tea",
+        "text": "举盏品饮仙露",
+        "outcomeText": "灵息贯通百脉，修为大进。",
+        "rewards": {
+          "exp": 390000,
+          "spiritStones": 22000,
+          "items": [
+            {
+              "itemCode": "elixir_dual_v2_09",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "code": "take_marrow",
+        "text": "采亭旁太乙玉髓",
+        "outcomeText": "收得凝炼太乙玉髓与星河灵珠。",
+        "rewards": {
+          "exp": 280000,
+          "spiritStones": 30000,
+          "items": [
+            {
+              "itemCode": "mat_taiyi_jade_marrow",
+              "quantity": 2
+            },
+            {
+              "itemCode": "mat_nebula_pearl",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ],
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_primordial_gather",
+    "name": "太初灵脉",
+    "regionCode": "primordial_chaos_wilds",
+    "type": "GATHER",
+    "weight": 32,
+    "text": "太初浮岩灵流交汇处，你收获鸿蒙灵苔与金纹道果。",
+    "rewards": {
+      "exp": 420000,
+      "spiritStones": 45000,
+      "items": [
+        {
+          "itemCode": "mat_primordial_moss",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_golden_dao_fruit",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "code": "evt_primordial_combat",
+    "name": "镇脉灵兽",
+    "regionCode": "primordial_chaos_wilds",
+    "type": "COMBAT",
+    "weight": 46,
+    "monsterCode": "monster_primordial_beast",
+    "text": "金河云海激荡，一尊镇守太初灵脉的鸿蒙灵兽现身！",
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
+  },
+  {
+    "code": "evt_primordial_choice",
+    "name": "道石金光",
+    "regionCode": "primordial_chaos_wilds",
+    "type": "CHOICE",
+    "weight": 22,
+    "text": "浮空道石裂开一线金光，显露出凝结万载的太初源晶。",
+    "choices": [
+      {
+        "code": "harvest_crystal",
+        "text": "以道力摄取源晶",
+        "outcomeText": "太初源晶落入储物袋中！",
+        "rewards": {
+          "exp": 460000,
+          "spiritStones": 50000,
+          "items": [
+            {
+              "itemCode": "mat_taichu_origin_crystal",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      {
+        "code": "absorb_qi",
+        "text": "引鸿蒙道气入体",
+        "outcomeText": "道心通明，修为暴涨。",
+        "rewards": {
+          "exp": 680000,
+          "spiritStones": 32000,
+          "items": [
+            {
+              "itemCode": "elixir_hp_v2_10",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ],
+    "rewards": {
+      "exp": 0,
+      "spiritStones": 0,
+      "items": []
+    }
   }
 ]

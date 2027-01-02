@@ -131,8 +131,8 @@ class BreakthroughServiceIT {
     void previewShowsAllEffectiveDosesEvenWithoutInventoryAtGoldenImmortal() throws Exception {
         jdbc.update("UPDATE players SET realm_code='JINXIAN_1',realm_order=23 WHERE id=?", playerId);
         var options = new ObjectMapper().valueToTree(logged(service::preview).get("pillOptions"));
-        assertThat(options.size()).isEqualTo(7);
-        var supreme = options.get(4);
+        assertThat(options.size()).isEqualTo(13);
+        var supreme = options.get(BreakthroughPills.CODES.indexOf("elixir_breakthrough_supreme"));
         assertThat(supreme.path("available").asBoolean()).isTrue();
         assertThat(supreme.path("owned").asLong(-1)).isZero();
         assertThat(supreme.path("maxPills").asInt(-1)).isZero();
@@ -140,7 +140,7 @@ class BreakthroughServiceIT {
         var rates = new ArrayList<Double>();
         supreme.path("rates").forEach(rate -> rates.add(rate.asDouble()));
         assertThat(rates).containsExactly(.08, .16, .24, .26);
-        assertThat(options.get(3).path("unavailableReason").asText()).isEqualTo("INEFFECTIVE");
+        assertThat(options.get(BreakthroughPills.CODES.indexOf("elixir_dujie")).path("unavailableReason").asText()).isEqualTo("INEFFECTIVE");
     }
 
     @Test

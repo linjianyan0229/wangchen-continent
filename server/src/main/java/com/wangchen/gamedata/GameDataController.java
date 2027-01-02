@@ -29,7 +29,8 @@ public class GameDataController {
     public record SetBonus(int pieces, Map<String, Double> statPercent, Map<String, Double> specialEffects) {}
     public record EquipmentSet(String code, String name, List<SetBonus> bonuses) {}
     @Schema(additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
-    public record ItemDefinition(String code, String name, String category, String equipSlot, String setCode) {}
+    public record ItemDefinition(String code, String name, String category, String equipSlot, String setCode,
+                                 int marketBasePrice) {}
     @Schema(additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
     public record GameBundle(String versionHash, List<NpcProfile> npcs, List<StoryLine> storyLines, List<Map<String, Object>> bosses,
                              List<ItemDefinition> items, List<EquipmentSet> sets) {}

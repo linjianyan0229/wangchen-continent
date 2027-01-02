@@ -1264,5 +1264,588 @@
         }
       ]
     }
+  },
+  {
+    "code": "boss_frost_sovereign",
+    "regionCode": "secret_frost_palace",
+    "name": "玄冰寒尊",
+    "title": "冻渊执戟",
+    "portrait": "actors/玄冰寒尊.png",
+    "recommendedRealmOrder": 6,
+    "baseStats": {
+      "maxHp": 11500,
+      "atk": 245,
+      "def": 135,
+      "spd": 64
+    },
+    "sizeHpScale": {
+      "2": 1,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "寒渊冰封，万载霜凝",
+        "attackBonus": 0.1
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "玄冰破界，寒尊显威",
+        "attackBonus": 0.22
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_frost_sovereign_0",
+        "name": "寒戟裂霜",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_frost_sovereign_1",
+        "name": "冰晶寒潮",
+        "targetType": "TWO_RANDOM",
+        "damageMultiplier": 1.12,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.1,
+          "durationRounds": 1
+        }
+      },
+      {
+        "code": "boss_frost_sovereign_2",
+        "name": "万里绝冰狱",
+        "targetType": "ALL",
+        "damageMultiplier": 1.45,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_purple_tribulation",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        16000,
+        22000
+      ],
+      "spiritStonesRange": [
+        2400,
+        3400
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_frost_mirror_crystal",
+          "chance": 0.95,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_ice_jade_orchid",
+          "chance": 0.85,
+          "quantityRange": [
+            1,
+            3
+          ]
+        },
+        {
+          "itemCode": "elixir_bt_jindan",
+          "chance": 0.3,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_raid_v2_revive1",
+          "chance": 0.35,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "token_key_blood_altar",
+          "chance": 0.25,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_blood_demon_lord",
+    "regionCode": "secret_blood_demon_altar",
+    "name": "血煞魔君",
+    "title": "赤坛镇魔",
+    "portrait": "actors/血煞魔君.png",
+    "recommendedRealmOrder": 11,
+    "baseStats": {
+      "maxHp": 62000,
+      "atk": 980,
+      "def": 480,
+      "spd": 102
+    },
+    "sizeHpScale": {
+      "2": 1,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "血雾升腾，魔刀嗜魂",
+        "attackBonus": 0.12
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "血煞焚坛，百战不休",
+        "attackBonus": 0.24
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_blood_demon_lord_0",
+        "name": "血刃横斩",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.05,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_blood_demon_lord_1",
+        "name": "魔煞锁脉",
+        "targetType": "HIGHEST_ATK",
+        "damageMultiplier": 1.2,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.12,
+          "durationRounds": 1
+        }
+      },
+      {
+        "code": "boss_blood_demon_lord_2",
+        "name": "血海修罗灭",
+        "targetType": "ALL",
+        "damageMultiplier": 1.55,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_dragon_inferno",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        65000,
+        88000
+      ],
+      "spiritStonesRange": [
+        7500,
+        10800
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_crimson_basalt_core",
+          "chance": 0.92,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_cinnabar_spirit_sand",
+          "chance": 0.9,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "elixir_berserk_v2_02",
+          "chance": 0.38,
+          "quantityRange": [
+            1,
+            2
+          ]
+        },
+        {
+          "itemCode": "elixir_bt_lianxu",
+          "chance": 0.24,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "token_key_five_elements",
+          "chance": 0.25,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_five_elements_spirit",
+    "regionCode": "secret_five_elements_array",
+    "name": "五行镇阵圣灵",
+    "title": "五气朝元",
+    "portrait": "actors/五行镇阵圣灵.png",
+    "recommendedRealmOrder": 16,
+    "baseStats": {
+      "maxHp": 240000,
+      "atk": 2750,
+      "def": 1380,
+      "spd": 148
+    },
+    "sizeHpScale": {
+      "2": 1,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "五行相生，道轮初转",
+        "attackBonus": 0.12
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "五气逆转，镇阵神威",
+        "attackBonus": 0.25
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_five_elements_spirit_0",
+        "name": "八卦镇印",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.05,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_five_elements_spirit_1",
+        "name": "五行轮劫",
+        "targetType": "TWO_RANDOM",
+        "damageMultiplier": 1.2,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.12,
+          "durationRounds": 2
+        }
+      },
+      {
+        "code": "boss_five_elements_spirit_2",
+        "name": "混元五绝灭",
+        "targetType": "ALL",
+        "damageMultiplier": 1.6,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_chaos_annihilation",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        185000,
+        250000
+      ],
+      "spiritStonesRange": [
+        18000,
+        26000
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_nether_bone_essence",
+          "chance": 0.92,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_burning_cloud_fruit",
+          "chance": 0.85,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "elixir_bt_dacheng",
+          "chance": 0.28,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_raid_v2_tea1",
+          "chance": 0.3,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "token_key_star_vault",
+          "chance": 0.28,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_star_vault_deity",
+    "regionCode": "secret_star_river_vault",
+    "name": "星河守藏古神",
+    "title": "浑天司星",
+    "portrait": "actors/星河守藏古神.png",
+    "recommendedRealmOrder": 20,
+    "baseStats": {
+      "maxHp": 560000,
+      "atk": 6200,
+      "def": 2650,
+      "spd": 196
+    },
+    "sizeHpScale": {
+      "2": 1,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "星轨移位，秘藏封门",
+        "attackBonus": 0.14
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "周天星坠，古神降罚",
+        "attackBonus": 0.26
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_star_vault_deity_0",
+        "name": "星环镇压",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.08,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_star_vault_deity_1",
+        "name": "流光碎星",
+        "targetType": "TWO_RANDOM",
+        "damageMultiplier": 1.22,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.14,
+          "durationRounds": 2
+        }
+      },
+      {
+        "code": "boss_star_vault_deity_2",
+        "name": "银河倾落劫",
+        "targetType": "ALL",
+        "damageMultiplier": 1.65,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_purple_tribulation",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        420000,
+        580000
+      ],
+      "spiritStonesRange": [
+        42000,
+        62000
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_nebula_pearl",
+          "chance": 0.92,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "mat_starfall_iron",
+          "chance": 0.9,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "elixir_bt_zhenxian",
+          "chance": 0.3,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_raid_v2_revive2",
+          "chance": 0.32,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "token_key_taichu_court",
+          "chance": 0.28,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "code": "boss_taichu_emperor",
+    "regionCode": "secret_taichu_sacred_court",
+    "name": "太初圣帝法身",
+    "title": "万道圣尊",
+    "portrait": "actors/太初圣帝法身.png",
+    "recommendedRealmOrder": 23,
+    "baseStats": {
+      "maxHp": 1180000,
+      "atk": 10800,
+      "def": 4600,
+      "spd": 242
+    },
+    "sizeHpScale": {
+      "2": 1,
+      "3": 1.4,
+      "4": 1.8
+    },
+    "phases": [
+      {
+        "hpRatio": 0.7,
+        "text": "圣诏垂天，太初道现",
+        "attackBonus": 0.15
+      },
+      {
+        "hpRatio": 0.35,
+        "text": "鸿蒙归一，圣帝亲临",
+        "attackBonus": 0.28
+      }
+    ],
+    "skills": [
+      {
+        "code": "boss_taichu_emperor_0",
+        "name": "圣帝玉剑",
+        "targetType": "SINGLE",
+        "damageMultiplier": 1.1,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": null
+      },
+      {
+        "code": "boss_taichu_emperor_1",
+        "name": "太初言法",
+        "targetType": "TWO_RANDOM",
+        "damageMultiplier": 1.25,
+        "telegraph": false,
+        "vfxCode": "",
+        "debuff": {
+          "attackReduction": 0.15,
+          "durationRounds": 2
+        }
+      },
+      {
+        "code": "boss_taichu_emperor_2",
+        "name": "太初开天斩",
+        "targetType": "ALL",
+        "damageMultiplier": 1.75,
+        "telegraph": true,
+        "vfxCode": "vfx_boss_ten_thousand_swords",
+        "debuff": null
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        880000,
+        1250000
+      ],
+      "spiritStonesRange": [
+        88000,
+        130000
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_taichu_origin_crystal",
+          "chance": 0.95,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_golden_dao_fruit",
+          "chance": 0.9,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "mat_nine_petal_ginseng",
+          "chance": 0.85,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "elixir_bt_jinxian",
+          "chance": 0.32,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_raid_v2_tea2",
+          "chance": 0.35,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_perm_v2_taichu",
+          "chance": 0.18,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    }
   }
 ]

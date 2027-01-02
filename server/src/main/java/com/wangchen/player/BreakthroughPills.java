@@ -13,8 +13,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Shared authoritative pill policy for breakthroughs and lightning gates. */
 public final class BreakthroughPills {
-    public static final List<String> CODES = List.of("elixir_breakthrough", "elixir_yuanying", "elixir_huashen",
-            "elixir_dujie", "elixir_breakthrough_supreme", "elixir_dujie_ascend", "elixir_feisheng_supreme");
+    public static final List<String> CODES = List.of(
+            "elixir_breakthrough", "elixir_bt_zhuji", "elixir_bt_jindan",
+            "elixir_yuanying", "elixir_huashen", "elixir_dujie", "elixir_bt_lianxu",
+            "elixir_breakthrough_supreme", "elixir_dujie_ascend", "elixir_bt_dacheng",
+            "elixir_bt_zhenxian", "elixir_feisheng_supreme", "elixir_bt_jinxian");
     private BreakthroughPills() {}
     public static String code(String requested) {
         String code = requested == null ? CODES.getFirst() : requested;
@@ -24,12 +27,18 @@ public final class BreakthroughPills {
     public static BigDecimal bonus(String code, int order) {
         return new BigDecimal(switch (code(code)) {
             case "elixir_breakthrough" -> order <= 6 ? "0.20" : order <= 9 ? "0.10" : "0";
+            case "elixir_bt_zhuji" -> order <= 6 ? "0.22" : order <= 8 ? "0.10" : "0";
+            case "elixir_bt_jindan" -> order <= 9 ? "0.24" : order <= 12 ? "0.12" : "0";
             case "elixir_yuanying" -> order <= 9 ? "0.22" : order <= 12 ? "0.10" : "0";
             case "elixir_huashen" -> order <= 12 ? "0.20" : order <= 15 ? "0.10" : "0";
             case "elixir_dujie" -> order <= 15 ? "0.25" : order <= 20 ? "0.10" : "0";
+            case "elixir_bt_lianxu" -> order <= 16 ? "0.26" : order <= 20 ? "0.12" : "0";
             case "elixir_breakthrough_supreme" -> order <= 15 ? "0.30" : order <= 20 ? "0.18" : "0.08";
             case "elixir_dujie_ascend" -> order <= 20 ? "0.24" : "0.12";
+            case "elixir_bt_dacheng" -> order <= 20 ? "0.26" : "0.14";
+            case "elixir_bt_zhenxian" -> order <= 22 ? "0.28" : "0.18";
             case "elixir_feisheng_supreme" -> "0.28";
+            case "elixir_bt_jinxian" -> "0.30";
             default -> throw new IllegalStateException("未配置破境丹加成");
         });
     }

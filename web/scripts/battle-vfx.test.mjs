@@ -159,6 +159,19 @@ const fixtures = [
   { code: 'elixir_mp_large', move: 'self', frames: ['elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana'] },
   { code: 'elixir_mp_supreme', move: 'self', frames: ['elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana', 'elixir_great_mana'] },
 ]
+for (const [name, strike, guard] of [
+  ['frost_spirit', 'skill_frost_prison', 'monster_celestial_puppet_guard'],
+  ['frost_bear', 'stone_fist', 'wyrm_scale_mend'],
+  ['nether_bone_dragon', 'wyrm_sea_fire', 'void_intent_aegis'],
+  ['burning_spirit', 'skill_fire_lotus', 'monster_void_phoenix_guard'],
+  ['starfall_golem', 'stone_fist', 'void_intent_aegis'],
+  ['primordial_beast', 'antler_sword_wave', 'azure_spirit_glow'],
+]) {
+  for (const [index, source] of [strike, guard].entries()) {
+    const original = fixtures.find(f => f.code === source)
+    fixtures.push({ ...original, enemy: true, code: `monster_${name}_s${index + 1}` })
+  }
+}
 let sequence = 0
 function playback(code, phase = 'RELEASE', overrides = {}, options = {}) {
   const fixture = fixtures.find(entry => entry.code === code)
@@ -208,8 +221,8 @@ async function checkAsset(frame) {
   await assetChecks.get(name)
 }
 
-test('fixture inventory covers exactly all 54 actual mappings', () => {
-  assert.equal(fixtures.length, 54)
+test('fixture inventory covers exactly all 66 actual mappings', () => {
+  assert.equal(fixtures.length, 66)
   assert.deepEqual(Object.keys(choreography.actionVfx).sort(), fixtures.map(entry => entry.code).sort())
 })
 

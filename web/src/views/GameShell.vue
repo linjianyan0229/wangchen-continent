@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { assetUrl, actorAvatarPath, actorPortraitPath } from '../utils/assets'
+import { idleCover } from '../utils/idleRewards'
 import { useSceneBackground } from '../composables/useSceneBackground'
 import { tabStorage } from '../services/authSession'
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
@@ -31,6 +32,13 @@ const badge = computed(() => alchemist(store.player?.alchemyRank))
 const raids = useRaidStore()
 const chat = useChatStore(), journal = useExploreStore()
 const chatOpen = ref(false), gmOpen = ref(false)
+const showChatBubble = ref(false)
+watch([() => chat.unreadCount, chatOpen], ([count, open], [previous], onCleanup) => {
+  showChatBubble.value = !open && count > previous
+  if (!showChatBubble.value) return
+  const timeout = setTimeout(() => { showChatBubble.value = false }, 3000)
+  onCleanup(() => clearTimeout(timeout))
+})
 const profileOpen = ref(false), settingsOpen = ref(false), mailOpen = ref(false)
 const preferences = usePreferences()
 const mailPending = ref(false)
@@ -51,15 +59,19 @@ const chatDrawer = ref<HTMLElement>(), chatTrigger = ref<HTMLButtonElement>()
 const mainStage = ref<HTMLElement>(), dock = ref<HTMLElement>()
 const gameData = useGameDataStore()
 const routeScenes: Record<string, string> = {
-  '/idle': '灵泉洞府', '/bag': '洞府静室', '/skills': '藏经阁', '/secret': '秘境试炼台',
+  '/bag': '洞府静室', '/skills': '藏经阁', '/secret': '秘境试炼台',
   '/sect': '宗门大殿', '/market': '坊市长街',
   '/ranking': '天骄仙碑殿', '/tower': '锁妖塔',
 }
 const backdrop = useSceneBackground(() => {
   const path = router.currentRoute.value.path
+  if (path === '/idle') {
+    const region = gameData.bundle?.regions.find(r => r.code === store.player?.idleRegionCode)
+    return assetUrl(idleCover(region))
+  }
   const region = path === '/explore' && gameData.bundle?.regions.find(r => r.code === (journal.exploreRegionCode || store.player?.idleRegionCode))
   return assetUrl((region && region.background) || 'scenes/' + (routeScenes[path] ?? '秘境试炼台') + '.webp')
-})
+}, { keepPrevious: true })
 const battle = ref<BattleSnapshot | null>(null), battleOpen = ref(false)
 watch(() => [store.player, store.realm, battle.value?.regionCode, store.player?.activeTribulation] as const, () => {
   if (!store.player || hasPlayerDied()) return
@@ -259,7 +271,9 @@ async function reincarnate() {
 </script>
 <template>
   <TribulationPanel v-if="store.player && !playerDeath" /><main v-if="store.player" class="game-layout" :data-area="$route.path.slice(1)">
-  <div class="mountain-scene" :style="{ backgroundImage: 'url(' + backdrop + ')' }" aria-hidden="true"></div>
+  <Transition name="landscape">
+    <div :key="backdrop" class="mountain-scene" :style="{ backgroundImage: 'url(' + backdrop + ')' }" aria-hidden="true"></div>
+  </Transition>
   <header class="topbar">
     <div class="identity">
       <button class="avatar-frame" aria-label="查看修士详情" title="查看修士详情" @click="profileOpen = true"><img :src="avatar" alt="修士头像" /></button>
@@ -285,8 +299,12 @@ async function reincarnate() {
   </nav>
   <section ref="mainStage" class="main-stage"><div v-if="!playerDeath && chat.connection === 'unauthenticated'" class="error-banner" role="alert"><template v-if="waitingForFinalBattle">会话已中断，正在等候最终战况，请留在此处。</template><template v-else>会话已失效，请重新登录。<button @click="logout">返回山门</button></template></div><button v-if="inActiveBattle && !battleOpen" class="battle-return pixel-button" @click="reopenBattle">正在激战中 · 点击返回战局</button><button v-if="raids.active && !raids.open" class="battle-return pixel-button" @click="raids.open = true">正在秘境激战 · 点击返回战阵</button><RouterView v-if="!playerDeath" /></section>
   <div class="chat-launch">
-    <button ref="chatTrigger" aria-label="打开传音" aria-controls="game-chat" :aria-expanded="chatOpen" @click="chatOpen = !chatOpen">山海传音 · {{ chat.online.count }}</button>
+    <button ref="chatTrigger" :class="{ 'chat-unread': chat.unreadCount }"
+      :aria-label="chat.unreadCount ? '打开传音，有新消息' : '打开传音'" aria-controls="game-chat" :aria-expanded="chatOpen" @click="chatOpen = !chatOpen">
+      山海传音 · {{ chat.online.count }}
+    </button>
     <button class="codex-link" @click="journal.codexOpen = true">山海奇缘录</button>
+    <span role="status"><span v-if="showChatBubble" class="chat-bubble">新消息</span></span>
   </div>
   <div v-if="chatOpen" class="chat-drawer-backdrop" aria-hidden="true" @click="chatOpen = false"></div>
   <aside id="game-chat" ref="chatDrawer" class="chat-sidebar" :class="{ 'is-open': chatOpen }" :inert="!chatOpen" role="dialog" aria-modal="true" aria-label="山海传音">
@@ -307,7 +325,7 @@ async function reincarnate() {
       </div>
     </section>
     <p class="detail-muted">{{ staminaHint }}</p></PixelModal>
-  <PixelModal v-if="settingsOpen" title="修行设置" dismissible @close="settingsOpen = false"><div class="settings-options"><label><span><strong>界面音效</strong><small>按键与指令的轻声反馈</small></span><input v-model="preferences.sound" type="checkbox" /></label><label><span><strong>动态场景视频</strong><small>默认水墨静图，仅部分场景支持视频</small></span><input v-model="preferences.dynamicVideo" type="checkbox" /></label><label><span><strong>减少动态效果</strong><small>关闭灵气、闪光与界面过渡，始终遵循系统偏好</small></span><input v-model="preferences.reduceMotion" type="checkbox" /></label></div><div class="shortcut-guide"><h3>临阵指令</h3><p><kbd>1–4</kbd> 神通　<kbd>Q W E</kbd> 丹药　<kbd>B</kbd> 丹匣</p><p><kbd>A</kbd> 普攻　<kbd>R</kbd> 逃跑　<kbd>Esc</kbd> 收起</p><small>输入文字或打开其他弹窗时不会触发战斗快捷键。</small><p class="eyebrow">v2.0.3 · 水墨山海</p></div><button v-if="auth.role === 'GM'" class="pixel-button more-settings" @click="settingsOpen = false; gmOpen = true">天机阁 · GM 调试</button><button class="pixel-button more-settings" @click="settingsOpen = false; mailOpen = true">山门飞书{{ mailPending ? ' · 有新信或附件' : '' }}</button></PixelModal>
+  <PixelModal v-if="settingsOpen" title="修行设置" dismissible @close="settingsOpen = false"><div class="settings-options"><label><span><strong>界面音效</strong><small>按键与指令的轻声反馈</small></span><input v-model="preferences.sound" type="checkbox" /></label><label><span><strong>动态场景视频</strong><small>默认水墨静图，仅部分场景支持视频</small></span><input v-model="preferences.dynamicVideo" type="checkbox" /></label><label><span><strong>减少动态效果</strong><small>关闭灵气、闪光与界面过渡，始终遵循系统偏好</small></span><input v-model="preferences.reduceMotion" type="checkbox" /></label></div><div class="shortcut-guide"><h3>临阵指令</h3><p><kbd>1–4</kbd> 神通　<kbd>Q W E</kbd> 丹药　<kbd>B</kbd> 丹匣</p><p><kbd>A</kbd> 普攻　<kbd>R</kbd> 逃跑　<kbd>Esc</kbd> 收起</p><small>输入文字或打开其他弹窗时不会触发战斗快捷键。</small><p class="eyebrow">v2.1.0 · 水墨山海</p></div><button v-if="auth.role === 'GM'" class="pixel-button more-settings" @click="settingsOpen = false; gmOpen = true">天机阁 · GM 调试</button><button class="pixel-button more-settings" @click="settingsOpen = false; mailOpen = true">山门飞书{{ mailPending ? ' · 有新信或附件' : '' }}</button></PixelModal>
   <MailModal v-if="mailOpen" @counts="updateCounts" @close="mailOpen = false" />
   <GmPanel v-if="gmOpen && auth.role === 'GM'" @close="gmOpen = false" />
   <RaidBattlePanel v-if="raids.open && raids.raid" :key="raids.raid.raidId" :raid="raids.raid" @close="leaveRaidPanel" />

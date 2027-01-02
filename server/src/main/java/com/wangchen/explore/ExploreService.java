@@ -316,7 +316,16 @@ public class ExploreService {
         if (ticket < 0 || ticket >= total) throw new IllegalStateException("无效的探索随机数");
         for (JsonNode event : eligible) {
             ticket -= event.path("weight").asLong();
-            if (ticket < 0) return event;
+            if (ticket >= 0) continue;
+            // Split this event's existing tickets evenly once both enemies are eligible.
+            JsonNode alternate = event.path("alternateMonster");
+            if (alternate.isObject() && realmOrder >= alternate.path("minRealmOrder").asInt() && ticket % 2 == 0) {
+                ObjectNode encounter = event.deepCopy();
+                encounter.put("monsterCode", alternate.path("monsterCode").asText());
+                encounter.put("text", alternate.path("text").asText());
+                return encounter;
+            }
+            return event;
         }
         throw new IllegalStateException("无法选择探索事件");
     }

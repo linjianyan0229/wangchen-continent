@@ -12,7 +12,7 @@ class ChatRequestError extends Error {
   constructor(readonly code: unknown, message: string) { super(message) }
 }
 
-const newChannel = () => ({ messages: [] as ChatMessage[], sendError: '', delivery: '', cooldownUntil: 0, loading: null as HistoryMode | null, loaded: false, error: '', failedMode: 'latest' as HistoryMode, hasOlder: true, beforeId: undefined as number | undefined })
+const newChannel = () => ({ messages: [] as ChatMessage[], unread: 0, sendError: '', delivery: '', cooldownUntil: 0, loading: null as HistoryMode | null, loaded: false, error: '', failedMode: 'latest' as HistoryMode, hasOlder: true, beforeId: undefined as number | undefined })
 
 export const useChatStore = defineStore('chat', () => {
   const channels = reactive({ WORLD: newChannel(), SYSTEM: newChannel(), SECT: newChannel(), TEAM: newChannel() })
@@ -22,6 +22,7 @@ export const useChatStore = defineStore('chat', () => {
   const sectId = ref<number | null>(null), sectName = ref(''), checkingSect = ref(false)
   const mutedUntil = ref(0)
   const current = computed(() => channels[selected.value])
+  const unreadCount = computed(() => Object.values(channels).reduce((total, channel) => total + channel.unread, 0))
   const sendError = computed(() => current.value.sendError), delivery = computed(() => current.value.delivery)
   const cooldownUntil = computed(() => current.value.cooldownUntil)
   const latestBroadcast = ref<ChatMessage | null>(null)
@@ -49,8 +50,10 @@ export const useChatStore = defineStore('chat', () => {
   }
   function merge(channel: ChatChannel, values: ChatMessage[]) {
     const entries = new Map(channels[channel].messages.map(message => [message.id, message]))
+    const previousSize = entries.size
     for (const message of values) if (belongs(message, channel)) entries.set(message.id, message)
     channels[channel].messages = [...entries.values()].sort((a, b) => a.id - b.id).slice(-200)
+    return entries.size > previousSize
   }
   async function get(path: string, signal: AbortSignal): Promise<unknown> {
     const token = readToken()
@@ -187,9 +190,13 @@ export const useChatStore = defineStore('chat', () => {
     } else if (envelope.type === 'CHAT_MESSAGE' || envelope.type === 'CHAT_MSG' || envelope.type === 'SYSTEM_BROADCAST') {
       const message = chatMessage(envelope.payload)
       if (!message || !belongs(message, message.channel)) return
-      merge(message.channel, [message])
+      const state = channels[message.channel]
+      const mine = message.senderId === usePlayerStore().player?.id
+      const added = merge(message.channel, [message])
+      // A replay older than the retained window is immediately discarded.
+      if (added && !mine && message.id >= state.messages[0].id) state.unread++
       if (message.channel === 'SYSTEM' && (!latestBroadcast.value || message.id >= latestBroadcast.value.id)) latestBroadcast.value = message
-      if (envelope.reqId && pending.get(envelope.reqId)?.channel === message.channel && message.senderId === usePlayerStore().player?.id) settle(envelope.reqId)
+      if (mine && envelope.reqId && pending.get(envelope.reqId)?.channel === message.channel) settle(envelope.reqId)
     } else if (envelope.type === 'ONLINE_LIST') {
       const data = onlinePayload(envelope.payload)
       if (data) { onlineSerial++; online.value = data; onlineError.value = '' }
@@ -267,6 +274,7 @@ export const useChatStore = defineStore('chat', () => {
     setTeam(null)
     for (const id of pending.keys()) settle(id)
     channels.WORLD.loading = channels.SYSTEM.loading = null
+    channels.WORLD.unread = channels.SYSTEM.unread = 0
     onlineLoading.value = false
     if (!clearState) return
     channels.WORLD = newChannel(); channels.SYSTEM = newChannel()
@@ -277,5 +285,5 @@ export const useChatStore = defineStore('chat', () => {
     mutedUntil.value = 0
     latestBroadcast.value = null
   }
-  return { teamId, setTeam, channels, selected, sectId, sectName, checkingSect, refreshSect, mutedUntil, online, onlineLoading, onlineError, sendError, delivery, cooldownUntil, latestBroadcast, connection, connected, start, stop, send, loadHistory, loadOnline, retryHistory: (channel: ChatChannel) => channel === 'SECT' && !sectId.value ? refreshSect() : loadHistory(channel, channels[channel].failedMode) }
+  return { teamId, setTeam, channels, selected, unreadCount, sectId, sectName, checkingSect, refreshSect, mutedUntil, online, onlineLoading, onlineError, sendError, delivery, cooldownUntil, latestBroadcast, connection, connected, start, stop, send, loadHistory, loadOnline, retryHistory: (channel: ChatChannel) => channel === 'SECT' && !sectId.value ? refreshSect() : loadHistory(channel, channels[channel].failedMode) }
 })

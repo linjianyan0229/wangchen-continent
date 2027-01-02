@@ -1,5 +1,9 @@
 import type { Player, Region } from '../types'
 
+export function idleCover(region?: Region) {
+  return region?.idleCover || (region?.code !== 'wild_bluestone' && region?.background) || 'scenes/灵泉洞府.webp'
+}
+
 type IdleSnapshot = Pick<Player, 'idleSettledAt' | 'idleExpPerSec' | 'idleStonesPerSec' | 'maxOfflineSeconds'
   | 'idleServerTime' | 'idleReceivedAt'
   | 'idleExpRemainder' | 'idleStonesRemainder' | 'expBuffStartedAt' | 'expBuffUntil' | 'expBuffRatio'>

@@ -31,7 +31,7 @@ test('all 64 registered frames use unique mapped CDN images and safe code lookup
 test('raid choreography places direct frames and action phases on the correct side', () => {
   const { resolveRaidVfx } = harness().load('components/battle/battleChoreography')
   const frames = code => resolveRaidVfx(code).map(f => (f.ally ? 'ally:' : 'boss:') + f.frame).join(',')
-  assert.equal(ultimates.length, 7)
+  assert.equal(ultimates.length, 12)
   assert.ok(bosses.every(boss => boss.skills.some(skill => skill.telegraph && skill.vfxCode)),
     'Every secret realm boss has a telegraphed skill with a registered effect')
   for (const frame of [...ultimates, warning]) assert.equal(frames(frame), 'boss:' + frame)
@@ -268,4 +268,22 @@ test('first resolution stays behind the intro until the video closes', async t =
   assert.equal(state.intro, true)
   assert.equal(state.frames[0].frame, revive)
   assert.equal(state.locked, false)
+})
+
+test('the 72 new combat elixirs target allies and all new monster skills use registered frames', async () => {
+  const a = harness()
+  const { actionVfx, resolveRaidVfx } = a.load('components/battle/battleChoreography')
+  const data = async name => JSON.parse(await readFile(new URL(`../../server/src/main/resources/game-data/${name}.json`, import.meta.url)))
+  const pills = (await data('items')).filter(i => i.usableInBattle && i.code.includes('_v2_'))
+  assert.equal(pills.length, 72)
+  for (const item of pills) {
+    const effects = resolveRaidVfx(item.code)
+    assert.ok(effects.length >= 2 && effects.every(v => v.ally && a.hasVfxAsset(v.frame)), item.code)
+  }
+  for (const monster of (await data('monsters')).slice(8)) {
+    for (const skill of monster.skills) {
+      assert.ok(actionVfx[skill.code], skill.code)
+      assert.equal(actionVfx[skill.code].move === 'self', skill.type !== 'DAMAGE', skill.code)
+    }
+  }
 })

@@ -36,6 +36,9 @@ public class MarketController {
     @GetMapping("/history")
     public ApiResponse<List<Listing>> history() { return ApiResponse.ok(market.history()); }
 
+    @GetMapping("/prices")
+    public ApiResponse<List<MarketService.MarketPrice>> prices() { return ApiResponse.ok(market.prices()); }
+
     public record ListRequest(@io.swagger.v3.oas.annotations.media.Schema(implementation = Long.class) JsonNode itemId,
                               @io.swagger.v3.oas.annotations.media.Schema(implementation = Integer.class) JsonNode quantity,
                               @io.swagger.v3.oas.annotations.media.Schema(implementation = Long.class) JsonNode priceStones) {}

@@ -111,14 +111,15 @@ class GameDataRegistryTest {
     void realConfigurationIsCompleteAndVersionIsStable() {
         Map<String, Object> bundle = registry.bundle();
         assertThat((JsonNode) bundle.get("realms")).hasSize(24);
-        assertThat((JsonNode) bundle.get("regions")).hasSize(13);
-        assertThat((JsonNode) bundle.get("events")).hasSize(94);
+        assertThat((JsonNode) bundle.get("regions")).hasSize(24);
+        assertThat((JsonNode) bundle.get("events")).hasSize(112);
+        assertThat((JsonNode) bundle.get("monsters")).hasSize(14);
         assertThat((JsonNode) bundle.get("npcs")).hasSize(6);
         assertThat(((JsonNode) bundle.get("storyLines")).at("/0/chapters")).hasSize(3);
-        assertThat((JsonNode) bundle.get("items")).hasSize(127);
+        assertThat((JsonNode) bundle.get("items")).hasSize(252);
         assertThat((JsonNode) bundle.get("sets")).hasSize(4);
-        assertThat((JsonNode) bundle.get("bosses")).hasSize(7);
-        assertThat((JsonNode) bundle.get("soloDungeons")).hasSize(3);
+        assertThat((JsonNode) bundle.get("bosses")).hasSize(12);
+        assertThat((JsonNode) bundle.get("soloDungeons")).hasSize(8);
         Path projectRoot = Path.of("").toAbsolutePath();
         if (!Files.isDirectory(projectRoot.resolve("web/public/assets/icons")))
             projectRoot = projectRoot.resolve("..").normalize();
@@ -126,6 +127,8 @@ class GameDataRegistryTest {
         Path assetDirectory = iconDirectory.getParent();
         for (JsonNode region : (JsonNode) bundle.get("regions")) {
             assertLocalAsset(assetDirectory, region, "/background");
+            if ("OPEN_WORLD".equals(region.path("type").asText()))
+                assertLocalAsset(assetDirectory, region, "/idleCover");
         }
         for (JsonNode boss : (JsonNode) bundle.get("bosses")) {
             assertLocalAsset(assetDirectory, boss, "/portrait");
@@ -152,6 +155,16 @@ class GameDataRegistryTest {
         }
         assertThat(bundle.get("versionHash").toString()).matches("[a-f0-9]{64}");
         assertThat(registry.reload()).isEqualTo(bundle.get("versionHash"));
+    }
+
+    @Test
+    void everyMarketBasePriceIsAValidWholeUnitPrice() throws IOException {
+        for (var item : registry.readView().collection("items")) {
+            assertThat(item.path("marketBasePrice").asInt()).as(item.path("code").asText()).isBetween(1, 99_999_999);
+        }
+        for (String invalid : new String[]{null, "0", "3.5", "100000000"}) {
+            assertFieldRejected("items", "mat_spirit_herb", "", "marketBasePrice", invalid);
+        }
     }
 
     @Test
@@ -207,10 +220,11 @@ class GameDataRegistryTest {
     }
 
     @Test
-    void endgameBundleHasSevenScalableGuardiansAndFourteenRuinEvents() {
+    void endgameBundleHasTwelveScalableGuardiansAndFourteenRuinEvents() {
         JsonNode bosses = registry.readView().collection("bosses");
         assertThat(bosses).extracting(b -> b.at("/baseStats/maxHp").asInt())
-                .containsExactly(2400, 7800, 24000, 62000, 135000, 310000, 720000);
+                .containsExactly(2400, 7800, 24000, 62000, 135000, 310000, 720000,
+                        11500, 62000, 240000, 560000, 1180000);
         for (JsonNode boss : bosses) {
             assertThat(boss.at("/sizeHpScale/2").asDouble()).isEqualTo(1.0);
             assertThat(boss.at("/sizeHpScale/3").asDouble()).isEqualTo(1.4);
@@ -291,9 +305,9 @@ class GameDataRegistryTest {
     @Test
     void permanentPillDefaultsAndLifetimeCapMatchTheProfile() {
         var usage = registry.readView().initialElixirUsage();
-        assertThat(usage).hasSize(9).containsEntry("elixir_perm_yuanying", 0);
+        assertThat(usage).hasSize(21).containsEntry("elixir_perm_yuanying", 0);
         assertThat(usage.keySet().stream().mapToInt(code ->
-                registry.require("items", code).at("/useEffect/maxUseCount").asInt()).sum()).isEqualTo(72);
+                registry.require("items", code).at("/useEffect/maxUseCount").asInt()).sum()).isEqualTo(166);
         JsonNode effect = registry.require("items", "elixir_perm_yuanying").path("useEffect");
         assertThat(effect.path("maxUseCount").asInt()).isEqualTo(8);
         assertThat(effect.at("/stats/maxHp").asInt() * 8).isEqualTo(280);
@@ -384,7 +398,7 @@ class GameDataRegistryTest {
         ((ArrayNode) registry.bundle().get("regions")).removeAll();
 
         assertThat(registry.require("realms", "LIANQI_1").path("order").asInt()).isEqualTo(1);
-        assertThat((JsonNode) registry.bundle().get("regions")).hasSize(13);
+        assertThat((JsonNode) registry.bundle().get("regions")).hasSize(24);
     }
 
     @Test

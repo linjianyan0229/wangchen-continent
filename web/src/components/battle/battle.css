@@ -114,7 +114,7 @@
 .battle-slot:hover .battle-slot-art, .battle-slot:focus-visible .battle-slot-art { border-color: #e0c580; box-shadow: 0 0 0 1px #e0c580, inset 0 0 0 2px #5b7451; }
 .battle-slot:active:not([aria-disabled='true']) { transform: translateY(2px); }
 .battle-slot-art { display: block; position: relative; height: clamp(66px, 6vw, 94px); border: 2px solid #a2ac7a; background: radial-gradient(#294d36, #0c241a); box-shadow: inset 0 0 0 2px #526f50, inset 0 0 0 4px #122e23; }
-.battle-slot-art > img { width: 100%; height: 100%; object-fit: contain; padding: 4px; image-rendering: pixelated; }
+.battle-slot-art > img { width: 100%; height: 100%; object-fit: contain; padding: 4px; image-rendering: auto; }
 .battle-slot kbd, .battle-basic-actions kbd { font-family: inherit; border: 1px solid #9d9778; color: #eddfbb; background: #122820f0; padding: 1px 4px; font-size: 11px; line-height: 1.3; letter-spacing: 0; }
 .battle-slot kbd { position: absolute; z-index: 2; bottom: 3px; left: 3px; }
 .battle-mp-cost, .battle-quantity { position: absolute; z-index: 2; right: 2px; bottom: 2px; max-width: calc(100% - 5px); padding: 2px 3px; background: #0b251ef5; color: #b2e6ff; font-size: 10px; line-height: 1.3; overflow-wrap: anywhere; }
@@ -242,7 +242,7 @@
 .box-dose { display:grid; align-content:center; gap:2px; width:100%; min-height:86px; flex:auto; position:relative; color:var(--text-primary); overflow-wrap:anywhere }
 .box-dose[aria-disabled=true] { color:#b2b4ac }
 .box-dose small { font-size:11px; color:#c0cdc9 }
-.box-dose img { width:36px; margin:auto; image-rendering:pixelated }
+.box-dose img { width:36px; margin:auto; image-rendering:auto }
 .box-dose b { font-size:11px; position:absolute; right:2px; top:2px; color:#f5e3bc; background:#0a1117ba }
 .pin-trigger,.pin-keys { border-top:1px solid var(--gold-line); width:100%; height:30px; font-size:12px }
 .pin-keys { display:flex }

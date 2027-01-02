@@ -8,6 +8,7 @@
     "idleStonesPerSec": 0.015,
     "exploreStaminaCost": 1,
     "background": "scenes/青石荒野.webp",
+    "idleCover": "scenes/灵泉洞府.webp",
     "teamUnlockRule": null,
     "description": "青石铺就的山野古道，灵草与低阶妖兽并存。"
   },
@@ -20,6 +21,7 @@
     "idleStonesPerSec": 0.022,
     "exploreStaminaCost": 1,
     "background": "scenes/幽雾竹林.webp",
+    "idleCover": "scenes/幽雾竹林.webp",
     "teamUnlockRule": null,
     "description": "常年雾锁的竹海，灵气充沛，石傀与山精出没。"
   },
@@ -32,6 +34,7 @@
     "idleStonesPerSec": 0.032,
     "exploreStaminaCost": 1,
     "background": "scenes/赤炎古道.webp",
+    "idleCover": "scenes/赤炎古道.webp",
     "teamUnlockRule": null,
     "description": "赤岩间残留地火灵脉，筑基修士方可安然历练。"
   },
@@ -60,6 +63,7 @@
     "idleStonesPerSec": 0.052,
     "exploreStaminaCost": 1,
     "background": "scenes/落雷绝渊.webp",
+    "idleCover": "scenes/落雷绝渊.webp",
     "teamUnlockRule": null,
     "description": "雷云终年压在绝渊上空，玄豹逐电而行，古木间残留着渡劫修士的雷痕。"
   },
@@ -72,6 +76,7 @@
     "idleStonesPerSec": 0.088,
     "exploreStaminaCost": 1,
     "background": "scenes/太虚星海.webp",
+    "idleCover": "scenes/太虚星海.webp",
     "teamUnlockRule": null,
     "description": "星河坠入太虚，蛟影穿梭于陨星之间，古老剑意仍在群星深处回响。"
   },
@@ -132,6 +137,7 @@
     "idleStonesPerSec": 0.145,
     "exploreStaminaCost": 1,
     "background": "scenes/九霄仙墟.webp",
+    "idleCover": "scenes/九霄仙墟.webp",
     "teamUnlockRule": null,
     "description": "云桥尽头，断裂的仙阙间尚有古傀守望，凤鸣穿透万重金霞。"
   },
@@ -182,5 +188,163 @@
       "keyItemCode": "token_key_primordial_hall"
     },
     "description": "太初星轮转动不息，鸿蒙太初道尊镇守飞升门前终局试炼。"
+  },
+  {
+    "code": "frost_mirror_valley",
+    "name": "寒渊镜谷",
+    "type": "OPEN_WORLD",
+    "requiredRealmOrder": 15,
+    "idleExpPerSec": 2.35,
+    "idleStonesPerSec": 0.24,
+    "exploreStaminaCost": 1,
+    "background": "scenes/寒渊镜谷.webp",
+    "idleCover": "scenes/寒渊镜谷.webp",
+    "teamUnlockRule": null,
+    "description": "极寒冰湖如镜映月，寒渊镜晶与雪髓灵根藏于冰柱深处，适合渡劫初期修士历练静修。"
+  },
+  {
+    "code": "nether_bone_sea",
+    "name": "幽冥骨海",
+    "type": "OPEN_WORLD",
+    "requiredRealmOrder": 17,
+    "idleExpPerSec": 3.9,
+    "idleStonesPerSec": 0.38,
+    "exploreStaminaCost": 1,
+    "background": "scenes/幽冥骨海.webp",
+    "idleCover": "scenes/幽冥骨海.webp",
+    "teamUnlockRule": null,
+    "description": "上古太古兽骸横卧苍茫冥雾，幽冥骨龙盘踞其间，盛产冥火鬼莲与骨精。"
+  },
+  {
+    "code": "burning_cloud_peaks",
+    "name": "焚云赤岳",
+    "type": "OPEN_WORLD",
+    "requiredRealmOrder": 19,
+    "idleExpPerSec": 6.4,
+    "idleStonesPerSec": 0.58,
+    "exploreStaminaCost": 1,
+    "background": "scenes/焚云赤岳.webp",
+    "idleCover": "scenes/焚云赤岳.webp",
+    "teamUnlockRule": null,
+    "description": "赤霞云海涌动于玄武绝峰之下，焚云朱果与赤岳玄核在此凝结。"
+  },
+  {
+    "code": "starfall_ancient_domain",
+    "name": "星陨古域",
+    "type": "OPEN_WORLD",
+    "requiredRealmOrder": 20,
+    "idleExpPerSec": 9.8,
+    "idleStonesPerSec": 0.85,
+    "exploreStaminaCost": 1,
+    "background": "scenes/星陨古域.webp",
+    "idleCover": "scenes/星陨古域.webp",
+    "teamUnlockRule": null,
+    "description": "天外陨星砸裂上古高原，星辉流淌石缝，产出陨星玄铁与虚月银露。"
+  },
+  {
+    "code": "celestial_jade_terrace",
+    "name": "太乙瑶台",
+    "type": "OPEN_WORLD",
+    "requiredRealmOrder": 22,
+    "idleExpPerSec": 15.5,
+    "idleStonesPerSec": 1.32,
+    "exploreStaminaCost": 1,
+    "background": "scenes/太乙瑶台.webp",
+    "idleCover": "scenes/太乙瑶台.webp",
+    "teamUnlockRule": null,
+    "description": "云海白玉仙阶之上灵泉飞瀑长流，太乙玉髓与九叶仙参遍生瑶池之畔。"
+  },
+  {
+    "code": "primordial_chaos_wilds",
+    "name": "鸿蒙初境",
+    "type": "OPEN_WORLD",
+    "requiredRealmOrder": 23,
+    "idleExpPerSec": 24,
+    "idleStonesPerSec": 2.05,
+    "exploreStaminaCost": 1,
+    "background": "scenes/鸿蒙初境.webp",
+    "idleCover": "scenes/鸿蒙初境.webp",
+    "teamUnlockRule": null,
+    "description": "鸿蒙初辟之太初灵域，道气如金河奔涌，为金仙与飞升仙尊终极修行圣地。"
+  },
+  {
+    "code": "secret_frost_palace",
+    "name": "玄冰玄宫",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 6,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/玄冰玄宫.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_frost_palace"
+    },
+    "description": "万年寒瀑封锁的冰雕仙宫，玄冰寒尊执戟守关，产出寒渊炼丹灵材与筑基高阶灵丹。"
+  },
+  {
+    "code": "secret_blood_demon_altar",
+    "name": "血煞魔坛",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 11,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/血煞魔坛.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_blood_altar"
+    },
+    "description": "玄石魔柱环立的古祭坛，血煞魔君借血雾重塑肉身，高产狂暴丹方材料与元婴重宝。"
+  },
+  {
+    "code": "secret_five_elements_array",
+    "name": "五行天阵",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 16,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/五行天阵.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_five_elements"
+    },
+    "description": "金木水火土五柱镇岳成阵，五行镇阵圣灵轮转生克，乃渡劫期共修试炼要地。"
+  },
+  {
+    "code": "secret_star_river_vault",
+    "name": "星河秘藏",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 20,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/星河秘藏.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_star_vault"
+    },
+    "description": "悬空星窟深处的古仙宝库，星河守藏古神执浑天星杖镇守，掉落星河灵珠与大乘仙丹。"
+  },
+  {
+    "code": "secret_taichu_sacred_court",
+    "name": "太初圣庭",
+    "type": "SECRET_REALM",
+    "requiredRealmOrder": 23,
+    "idleExpPerSec": 0,
+    "idleStonesPerSec": 0,
+    "exploreStaminaCost": 1,
+    "background": "scenes/太初圣庭.webp",
+    "teamUnlockRule": {
+      "minTeamSize": 2,
+      "unlockMode": "PER_RAID",
+      "keyItemCode": "token_key_taichu_court"
+    },
+    "description": "九重云海尽头的太初仙廷，太初圣帝法身亲临考验，产出太初源晶与飞升终极仙丹。"
   }
 ]

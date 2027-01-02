@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { useChatStore } from '../../stores/chat'
@@ -13,19 +13,23 @@ import { playerDeath } from '../../services/playerDeath'
 const props = defineProps<{ open?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const chat = useChatStore(), data = useGameDataStore()
+const channelLabels: Record<ChatChannel, string> = { WORLD: '世界', SYSTEM: '系统', SECT: '宗门', TEAM: '队伍' }
 const scroll = ref<HTMLElement | null>(null), input = ref<HTMLTextAreaElement | null>(null)
 const drafts = ref({ WORLD: '', SECT: '', SYSTEM: '', TEAM: '' })
 const draft = computed({ get: () => drafts.value[chat.selected], set: (value: string) => { drafts.value[chat.selected] = value } })
-const composing = ref(false), onlineOpen = ref(false), clock = ref(Date.now()), atBottom = ref(true), unread = ref(0)
+const composing = ref(false), onlineOpen = ref(false), clock = ref(Date.now()), atBottom = ref(true)
 watch(playerDeath, state => { if (state) { onlineOpen.value = false; drafts.value = { WORLD: '', SECT: '', SYSTEM: '', TEAM: '' } } }, { flush: 'sync' })
-watch(() => chat.teamId, () => { drafts.value.TEAM = ''; unread.value = 0 }, { flush: 'sync' })
+watch(() => chat.teamId, () => { drafts.value.TEAM = ''; if (chat.selected === 'TEAM') atBottom.value = true }, { flush: 'sync' })
 watch(() => chat.sectId, () => {
   drafts.value.SECT = ''
-  if (chat.selected === 'SECT') { composing.value = false; unread.value = 0; atBottom.value = true }
+  if (chat.selected === 'SECT') { composing.value = false; atBottom.value = true }
 }, { flush: 'sync' })
 const timer = setInterval(() => { clock.value = Date.now() }, 100)
 onBeforeUnmount(() => clearInterval(timer))
 const state = computed(() => chat.channels[chat.selected])
+watchEffect(() => {
+  if (props.open && !onlineOpen.value && atBottom.value && state.value.unread) state.value.unread = 0
+})
 const rows = computed(() => state.value.messages)
 const length = computed(() => unicodeLength(draft.value))
 const cooldown = computed(() => Math.max(0, chat.cooldownUntil - clock.value))
@@ -57,13 +61,11 @@ function onScroll() {
   const element = scroll.value
   if (!element) return
   atBottom.value = element.scrollHeight - element.scrollTop - element.clientHeight < 60
-  if (atBottom.value) unread.value = 0
 }
 async function bottom() {
   await nextTick()
   if (rows.value.length) virtualizer.value.scrollToIndex(rows.value.length - 1, { align: 'end' })
   atBottom.value = true
-  unread.value = 0
 }
 function choose(channel: ChatChannel) {
   composing.value = false
@@ -75,14 +77,14 @@ function choose(channel: ChatChannel) {
   if (!chat.channels[channel].loaded) void chat.loadHistory(channel)
 }
 watch(() => chat.selected, async () => {
+  if (!props.open) return
   virtualizer.value.measure()
   atBottom.value = true
   await bottom()
 })
 watch(() => rows.value.at(-1)?.id, (id, previous) => {
-  if (id == null || id === previous) return
+  if (!props.open || id == null || id === previous) return
   if (atBottom.value || previous == null) void bottom()
-  else unread.value++
 })
 watch(() => props.open, async open => {
   if (!open) return
@@ -133,10 +135,12 @@ function time(value: string) {
   <PixelPanel class="chat-panel chat-room" aria-label="传音聊天室">
     <div class="room-heading"><strong>山海传音</strong><button class="chat-close text-button" aria-label="关闭传音" @click="emit('close')">✕</button></div>
     <div class="room-tabs" role="tablist" aria-label="传音频道">
-      <button id="chat-world-tab" role="tab" :aria-selected="chat.selected === 'WORLD'" aria-controls="chat-world-panel" :class="{ selected: chat.selected === 'WORLD' }" @click="choose('WORLD')">世界</button>
-      <button id="chat-system-tab" role="tab" :aria-selected="chat.selected === 'SYSTEM'" aria-controls="chat-system-panel" :class="{ selected: chat.selected === 'SYSTEM' }" @click="choose('SYSTEM')">系统</button>
-      <button id="chat-sect-tab" role="tab" :aria-selected="inSectTab" aria-controls="chat-sect-panel" :class="{ selected: inSectTab }" @click="choose('SECT')">宗门</button>
-      <button id="chat-team-tab" role="tab" :aria-selected="chat.selected === 'TEAM'" aria-controls="chat-team-panel" :class="{ selected: chat.selected === 'TEAM' }" @click="choose('TEAM')"><span v-if="chat.teamId" style="color:#97efaa">● </span>队伍</button>
+      <button v-for="(label, channel) in channelLabels" :key="channel" :id="`chat-${channel.toLowerCase()}-tab`"
+        role="tab" :aria-selected="chat.selected === channel" :aria-controls="`chat-${channel.toLowerCase()}-panel`"
+        :class="{ selected: chat.selected === channel, 'chat-unread': chat.channels[channel].unread }" @click="choose(channel)">
+        <span v-if="channel === 'TEAM' && chat.teamId" aria-hidden="true" style="color:#97efaa">● </span>{{ label }}
+        <span v-if="chat.channels[channel].unread" class="sr-only">，有新消息</span>
+      </button>
     </div>
     <div class="room-status" role="status"><span class="status-dot" :class="{ disconnected: !chat.connected }"></span>{{ connectionLabel }}<span v-if="inSectTab && chat.sectName" class="room-sect-name" :title="chat.sectName">{{ chat.sectName }}</span></div>
     <button v-if="chat.latestBroadcast && chat.selected === 'WORLD'" class="room-broadcast" @click="choose('SYSTEM')"><b>山门告示</b> {{ chat.latestBroadcast.content }}</button>
@@ -158,7 +162,7 @@ function time(value: string) {
           </article>
         </div>
       </div>
-      <button v-if="unread" class="room-new" @click="bottom">{{ unread }} 条新传音 ↓</button>
+      <button v-if="!atBottom && state.unread" class="room-new" @click="bottom">{{ state.unread }} 条新传音 ↓</button>
     </div>
     <form class="room-compose" @submit.prevent="send">
       <label class="sr-only" :for="`${chat.selected.toLowerCase()}-chat-input`">{{ chat.selected === 'TEAM' ? '队伍' : inSectTab ? '宗门' : chat.selected === 'WORLD' ? '世界' : '系统' }}传音内容</label>

@@ -635,6 +635,32 @@
         ],
         "type": "object"
       },
+      "ApiResponseListMarketPrice": {
+        "properties": {
+          "aiNotice": {
+            "description": "中英文自动化访问限制提示",
+            "readOnly": true,
+            "type": "string"
+          },
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MarketPrice"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "aiNotice"
+        ],
+        "type": "object"
+      },
       "ApiResponseListRaidLog": {
         "properties": {
           "aiNotice": {
@@ -2309,6 +2335,10 @@
           "equipSlot": {
             "type": "string"
           },
+          "marketBasePrice": {
+            "format": "int32",
+            "type": "integer"
+          },
           "name": {
             "type": "string"
           },
@@ -2505,6 +2535,34 @@
         "properties": {
           "skillCode": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MarketPrice": {
+        "properties": {
+          "activeListings": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "activeQuantity": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "baseUnitPrice": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "discountPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "itemCode": {
+            "type": "string"
+          },
+          "suggestedUnitPrice": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -4077,7 +4135,7 @@
   "info": {
     "description": "修仙冒险、战斗、天骄榜、聊天与管理接口。先登录，复制 tokenValue 到 Authorize 的 satoken 字段。",
     "title": "望尘大陆 API",
-    "version": "2.0.3"
+    "version": "2.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5554,6 +5612,26 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseListListing"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "market-controller"
+        ]
+      }
+    },
+    "/api/market/prices": {
+      "get": {
+        "operationId": "prices",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMarketPrice"
                 }
               }
             },

@@ -19,6 +19,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,6 +37,17 @@ public class MarketService {
         StoredItem item() { return new StoredItem(itemCode, quantity, itemSnapshot.path("extraData")); }
     }
     public record Page(List<Listing> listings, int page, int pageSize, long total) {}
+    public record MarketPrice(String itemCode, int baseUnitPrice, long activeListings, long activeQuantity,
+                              int discountPercent, int suggestedUnitPrice) {
+        static MarketPrice quote(String code, int base, long lots, long quantity) {
+            // Count both lots and units so splitting a stack is not required to affect supply.
+            int discount = lots >= 10 || quantity >= 60 ? 30
+                    : lots >= 7 || quantity >= 40 ? 20
+                    : lots >= 4 || quantity >= 20 ? 10 : 0;
+            int suggested = (int) Math.max(1, (base * (100L - discount) + 50) / 100);
+            return new MarketPrice(code, base, lots, quantity, discount, suggested);
+        }
+    }
     private static final int PAGE_SIZE = 20;
     private final JdbcTemplate jdbc;
     private final PlayerAccess access;
@@ -59,6 +71,25 @@ public class MarketService {
         if (taxRate.signum() < 0 || taxRate.compareTo(BigDecimal.ONE) >= 0)
             throw new IllegalArgumentException("坊市税率须在 [0,1) 范围内");
         this.taxRate = taxRate;
+    }
+
+    public List<MarketPrice> prices() {
+        record Supply(long lots, long quantity) {}
+        var supply = new HashMap<String, Supply>();
+        jdbc.query("""
+                SELECT item_code, count(*), sum(quantity) FROM market_listings
+                WHERE status = 'ACTIVE' AND expires_at > ? GROUP BY item_code
+                """, rs -> {
+                    supply.put(rs.getString(1), new Supply(rs.getLong(2), rs.getLong(3)));
+                }, Timestamp.from(time.now()));
+        var prices = new ArrayList<MarketPrice>();
+        var empty = new Supply(0, 0);
+        for (var item : data.readView().collection("items")) {
+            String code = item.path("code").asText();
+            var stock = supply.getOrDefault(code, empty);
+            prices.add(MarketPrice.quote(code, item.path("marketBasePrice").asInt(), stock.lots(), stock.quantity()));
+        }
+        return prices;
     }
 
     public Page browse(Category category, String keyword, Sort sort, int page) {

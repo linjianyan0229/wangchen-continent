@@ -79,12 +79,77 @@ async function setup(t, sectId = null, rows = []) {
   return h
 }
 
+test('只提醒新收到的传音，忽略历史、本人回音、重复推送和其他宗门消息', async t => {
+  const history = message(1, 7, 'SECT', 8)
+  const h = await setup(t, 7, [history])
+  const { store } = h
+  h.receive('CHAT_MSG', history)
+  h.receive('CHAT_MSG', message(2, 8, 'SECT', 8))
+  assert.equal(store.send('问道'), true)
+  h.receive('CHAT_MESSAGE', message(3, null, 'WORLD'), h.sent[0].reqId)
+  assert.equal(store.delivery, '')
+  assert.equal(store.unreadCount, 0)
+  const live = message(4, null, 'WORLD', 8)
+  h.receive('CHAT_MESSAGE', live)
+  h.receive('CHAT_MSG', live)
+  h.receive('CHAT_MSG', message(5, null, 'WORLD', 8))
+  assert.equal(store.channels.WORLD.unread, 2)
+  assert.equal(store.unreadCount, 2)
+  store.channels.WORLD.unread = 0
+  h.receive('CHAT_MSG', live)
+  assert.equal(store.unreadCount, 0)
+})
+
+test('满 200 条时仍提醒新消息，已移出窗口的旧消息重放不标红', async t => {
+  const h = await setup(t, 7, Array.from({ length: 200 }, (_, i) => message(i + 1, 7, 'SECT', 8)))
+  h.receive('CHAT_MSG', message(201, 7, 'SECT', 8))
+  assert.equal(h.store.unreadCount, 1)
+  h.receive('CHAT_MSG', message(1, 7, 'SECT', 8))
+  assert.equal(h.store.unreadCount, 1)
+  assert.equal(ids(h)[0], 2)
+})
+
+test('各频道独立标红，离队、退宗和结束会话清除对应提醒', async t => {
+  const h = await setup(t, 7)
+  const { store } = h
+  store.setTeam(12)
+  h.receive('CHAT_MESSAGE', message(1, 13, 'TEAM', 8))
+  h.receive('CHAT_MESSAGE', message(2, 12, 'TEAM', 8))
+  h.receive('CHAT_MSG', message(3, 7, 'SECT', null))
+  h.receive('SYSTEM_BROADCAST', message(4, null, 'SYSTEM', null))
+  h.receive('CHAT_MSG', message(5, null, 'WORLD', 8))
+  assert.equal(store.unreadCount, 4)
+  store.setTeam(null)
+  assert.equal(store.unreadCount, 3)
+  h.me = () => member(null)
+  h.update('LEFT', 7)
+  await drain()
+  assert.equal(store.unreadCount, 2)
+  store.stop(false)
+  assert.equal(store.unreadCount, 0)
+  assert.deepEqual(ids(h, 'WORLD'), [5])
+})
+
+test('重连的历史回填不产生新提醒，保留原有世界频道未读', async t => {
+  const h = await setup(t, 7)
+  h.receive('CHAT_MESSAGE', message(1, null, 'WORLD', 8))
+  h.disconnect()
+  h.history = () => ok([message(2, 7, 'SECT', 8)])
+  h.reconnect()
+  await drain()
+  assert.deepEqual(ids(h), [2])
+  assert.equal(h.store.channels.SECT.unread, 0)
+  assert.equal(h.store.channels.WORLD.unread, 1)
+  assert.equal(h.store.unreadCount, 1)
+})
+
 test('广告实时出现在世界频道提示和只读系统频道，重复推送只保留一条', async t => {
   const h = await setup(t)
   const ad = { ...message(91, undefined, 'SYSTEM', null), content: '【广告】<b>新春集市</b>' }
   h.receive('SYSTEM_BROADCAST', ad)
   h.receive('SYSTEM_BROADCAST', ad)
   assert.equal(h.store.latestBroadcast.content, ad.content)
+  assert.equal(h.store.channels.SYSTEM.unread, 1)
   assert.deepEqual(ids(h, 'SYSTEM'), [91])
   assert.deepEqual(ids(h, 'WORLD'), [])
   h.store.selected = 'SYSTEM'
@@ -234,7 +299,7 @@ test('队聊按当前队伍过滤历史和推送，离队后拒绝发送并丢�
   assert.deepEqual(ids(h, 'TEAM'), [4])
 })
 
-test('每次展开传音时先重测虚拟行，再滚到最后一条并聚焦输入框', async t => {
+async function mountRoom(t, store) {
   const { descriptor } = parse(await readFile(new URL('../src/components/chat/ChatRoom.vue', import.meta.url), 'utf8'))
   const { content } = compileScript(descriptor, { id: 'chat-room-test' })
   const code = ts.transpileModule(content, {
@@ -244,9 +309,6 @@ test('每次展开传音时先重测虚拟行，再滚到最后一条并聚焦�
   const virtualizer = vue.shallowRef({
     measure: () => calls.push('measure'),
     scrollToIndex: (index, options) => calls.push([index, options.align]),
-  })
-  const store = vue.reactive({
-    selected: 'WORLD', channels: { WORLD: { messages: [message(1), message(2)] } },
   })
   const deps = {
     vue, '@tanstack/vue-virtual': { useVirtualizer: () => virtualizer },
@@ -258,18 +320,27 @@ test('每次展开传音时先重测虚拟行，再滚到最后一条并聚焦�
   const exports = {}
   runInNewContext(code, { exports, require: name => deps[name] ?? {}, setInterval() {}, clearInterval() {} })
   const props = vue.reactive({ open: false })
+  let state
   const renderer = vue.createRenderer({
     createText: () => ({}), createComment: () => ({}), insert() {}, remove() {}, parentNode() {}, nextSibling() {},
   })
   const app = renderer.createApp({
     setup() {
-      const state = exports.default.setup(props, { expose() {}, emit() {} })
+      state = exports.default.setup(props, { expose() {}, emit() {} })
       state.input.value = { focus: () => calls.push('focus') }
       return () => null
     },
   })
   app.mount({})
   t.after(() => app.unmount())
+  return { props, state, calls }
+}
+
+test('每次展开传音时先重测虚拟行，再滚到最后一条并聚焦输入框', async t => {
+  const store = vue.reactive({
+    selected: 'WORLD', channels: { WORLD: { messages: [message(1), message(2)], unread: 0 } },
+  })
+  const { props, calls } = await mountRoom(t, store)
   for (const count of [2, 3]) {
     props.open = true
     await drain()
@@ -281,4 +352,39 @@ test('每次展开传音时先重测虚拟行，再滚到最后一条并聚焦�
     await drain()
     calls.length = 0
   }
+})
+
+test('关闭抽屉不误读，展开和切换只清当前频道，翻阅旧消息时保留提示直到回到底部', async t => {
+  const h = await setup(t)
+  const { store } = h
+  const { props, state } = await mountRoom(t, store)
+  const world = id => h.receive('CHAT_MESSAGE', message(id, null, 'WORLD', 8))
+  world(1)
+  h.receive('SYSTEM_BROADCAST', message(2, null, 'SYSTEM', null))
+  await drain()
+  assert.equal(store.unreadCount, 2)
+  props.open = true
+  await drain()
+  assert.equal(store.channels.WORLD.unread, 0)
+  assert.equal(store.channels.SYSTEM.unread, 1)
+  world(3)
+  await drain()
+  assert.equal(store.unreadCount, 1)
+  state.scroll.value = { scrollHeight: 900, scrollTop: 0, clientHeight: 300 }
+  state.onScroll()
+  world(4)
+  world(5)
+  await drain()
+  assert.equal(store.channels.WORLD.unread, 2)
+  await state.bottom()
+  await drain()
+  assert.equal(store.unreadCount, 1)
+  state.choose('SYSTEM')
+  await drain()
+  assert.equal(store.unreadCount, 0)
+  props.open = false
+  world(6)
+  state.choose('WORLD')
+  await drain()
+  assert.equal(store.unreadCount, 1)
 })

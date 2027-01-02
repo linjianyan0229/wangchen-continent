@@ -24,7 +24,7 @@ class AlchemyRankTest {
         registry.initialize();
         var view = registry.readView();
         var catalog = new AlchemyCatalog(json, registry);
-        assertThat(catalog.recipes()).hasSize(42);
+        assertThat(catalog.recipes()).hasSize(142);
         var earliest = new HashMap<String, Integer>();
         var gathered = new HashMap<String, Set<String>>();
         for (var event : view.collection("events")) {
@@ -77,11 +77,11 @@ class AlchemyRankTest {
         var registry = new GameDataRegistry(json, new DefaultResourceLoader());
         registry.initialize();
         var recipes = new AlchemyCatalog(json, registry).recipes();
-        assertThat(recipes).hasSize(42).allSatisfy(r ->
+        assertThat(recipes).hasSize(142).allSatisfy(r ->
                 assertThat(r.requiredRealmOrder()).as(r.code()).isGreaterThanOrEqualTo(r.requiredAlchemyRank().realm));
-        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == JUNIOR_ALCHEMIST).hasSize(17);
-        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == MASTER_ALCHEMIST).hasSize(3);
-        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == GRANDMASTER_ALCHEMIST).hasSize(3);
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == JUNIOR_ALCHEMIST).hasSize(34);
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == MASTER_ALCHEMIST).hasSize(24);
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == GRANDMASTER_ALCHEMIST).hasSize(28);
         var elixirs = new HashSet<String>();
         for (var item : registry.readView().collection("items")) {
             if (item.path("category").asText().equals("ELIXIR")) elixirs.add(item.path("code").asText());
@@ -90,10 +90,10 @@ class AlchemyRankTest {
         assertThat(elixirs).contains("elixir_dujie_ascend", "elixir_feisheng_supreme");
         elixirs.removeAll(java.util.Set.of("elixir_dujie_ascend", "elixir_feisheng_supreme"));
         assertThat(recipes).extracting(AlchemyCatalog.Recipe::outputItemCode).containsExactlyInAnyOrderElementsOf(elixirs);
-        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == INTERMEDIATE_ALCHEMIST).hasSize(12)
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == INTERMEDIATE_ALCHEMIST).hasSize(33)
                 .extracting(AlchemyCatalog.Recipe::code)
                 .contains("recipe_yuanying", "recipe_perm_spd", "recipe_revive_dew");
-        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == SENIOR_ALCHEMIST).hasSize(7)
+        assertThat(recipes).filteredOn(r -> r.requiredAlchemyRank() == SENIOR_ALCHEMIST).hasSize(23)
                 .extracting(AlchemyCatalog.Recipe::code)
                 .contains("recipe_huashen", "recipe_dujie");
     }

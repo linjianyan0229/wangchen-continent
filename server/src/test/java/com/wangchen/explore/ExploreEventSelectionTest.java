@@ -36,6 +36,27 @@ class ExploreEventSelectionTest {
     }
 
     @Test
+    void frozenValleyUnlocksTheBearWithoutChangingEventWeights() throws Exception {
+        var events = mapper.readTree(getClass().getResourceAsStream("/game-data/events.json"));
+        for (int realm : new int[]{15, 16}) {
+            var counts = new java.util.HashMap<String, Integer>();
+            for (int ticket = 0; ticket < 100; ticket++) {
+                int draw = ticket;
+                var event = ExploreService.selectEvent(events, "frost_mirror_valley", realm, bound -> {
+                    assertThat(bound).isEqualTo(100);
+                    return draw;
+                }, true);
+                String outcome = event.path("monsterCode").asText(event.path("type").asText());
+                counts.merge(outcome, 1, Integer::sum);
+                if ("monster_frost_bear".equals(outcome)) assertThat(event.path("text").asText()).contains("玄冰巨熊");
+            }
+            assertThat(counts).containsEntry("GATHER", 32).containsEntry("CHOICE", 22)
+                    .containsEntry("monster_frost_spirit", realm == 15 ? 46 : 23);
+            assertThat(counts.getOrDefault("monster_frost_bear", 0)).isEqualTo(realm == 15 ? 0 : 23);
+        }
+    }
+
+    @Test
     void combatOnlyPoolHasAnExplicitBusinessError() throws Exception {
         JsonNode events = mapper.readTree("""
                 [{"regionCode":"wild","type":"COMBAT","weight":10}]

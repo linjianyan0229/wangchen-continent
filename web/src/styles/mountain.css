@@ -56,7 +56,12 @@
 
 /* The HUD and navigation reserve their own space, so content scrolls independently. */
 .game-layout { --gutter:clamp(16px,2.6vw,58px); --head:90px; --foot:102px; height:100dvh; overflow:hidden; isolation:isolate }
-.mountain-scene { background-color:var(--ink-void); pointer-events:none }
+.mountain-scene {
+  background-color:var(--ink-void); pointer-events:none;
+  transition:background-image .45s ease-in-out, opacity .35s ease;
+}
+.landscape-enter-from { opacity:0 }
+.landscape-leave-active { z-index:-2 }
 .mountain-scene::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,#05090c73,transparent 33%,transparent 57%,#05090c9e),radial-gradient(ellipse at center,transparent 45%,#04090e52) }
 .topbar { height:58px; position:fixed; z-index:10; left:var(--gutter); right:var(--gutter); top:14px; display:flex; align-items:center; gap:0 }
 .identity,.top-resources,.game-layout .topbar-actions,.top-bars { display:flex; align-items:center; background:var(--ink-glass); backdrop-filter:var(--ink-blur); border:1px solid var(--gold-line); padding:6px 12px; gap:12px; height:100% }
@@ -85,6 +90,22 @@
 .chat-launch,.journey-log { position:fixed; z-index:13; left:var(--gutter); bottom:20px; display:flex; align-items:center; padding:0 10px; background:var(--ink-glass); backdrop-filter:blur(6px); border:1px solid var(--gold-line); font-size:13px }
 .chat-launch button { padding:8px }
 .chat-launch button+button { border-left:1px solid var(--gold-line); padding-inline:10px }
+.chat-unread { position:relative }
+.chat-unread::after {
+  content:''; position:absolute; top:1px; right:1px; width:9px; height:9px; border-radius:50%;
+  background:#dc4939; border:1px solid #ffe2ac; box-shadow:0 0 6px #dc493980; pointer-events:none;
+}
+/* The journal sits directly above the desktop launcher. */
+.chat-bubble {
+  position:absolute; left:calc(100% + 9px); top:50%; translate:0 -50%; white-space:nowrap; pointer-events:none;
+  padding:4px 7px; font-size:12px; letter-spacing:.08em; color:#fff0ce; background:var(--cinnabar);
+  border:1px solid var(--gold-accent); border-radius:6px; box-shadow:0 3px 10px #0006; animation:chat-pop .18s ease-out;
+}
+.chat-bubble::after {
+  content:''; position:absolute; top:50%; left:0; width:8px; height:8px; translate:-50% -50%; rotate:45deg;
+  background:inherit; border:solid var(--gold-accent); border-width:0 0 1px 1px;
+}
+@keyframes chat-pop { from { opacity:0; transform:translateY(5px) scale(.92) } }
 .chat-sidebar {
   /* The desktop dock occupies 86px including its bottom inset. */
   --chat-bottom:calc(92px + env(safe-area-inset-bottom));
@@ -162,6 +183,8 @@
   .mountain-dock img { width:25px; height:25px }
   .chat-launch { bottom:calc(var(--foot) - 46px); padding:0; font-size:12px }
   .chat-launch button { padding:6px }
+  .chat-bubble { left:42px; top:0; translate:-50% -100%; padding:1px 9px; line-height:16px }
+  .chat-bubble::after { left:50%; top:100%; rotate:-45deg }
   .journey-log { bottom:calc(var(--foot) - 46px); left:auto; right:12px; width:auto }
   .journey-log:has([aria-expanded="true"]) { width:min(330px,94vw) }
   .log-trigger { font-size:12px; padding:6px }

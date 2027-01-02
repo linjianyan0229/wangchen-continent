@@ -28,7 +28,7 @@ assert.equal(normalizeBattle({ ...after, revision: 3, lastTurnEvents: undefined 
 assert.equal(normalizeBattle({ battleId: 'test', revision: 3, status: 'ACTIVE' }, 'test', after).lastTurnEvents, undefined)
 assert.deepEqual(turnEvents({ ...after, lastTurnEvents: [] }, before), [])
 assert.equal(choreography(event).shake, 'heavy')
-assert.equal(Object.keys(actionVfx).length, 54)
+assert.equal(Object.keys(actionVfx).length, 66)
 for (const code of ['elixir_dual_small', 'elixir_dual_medium', 'elixir_dual_supreme']) {
   assert.equal(actionVfx[code].move, 'self')
   assert.equal(actionVfx[code].cast, 'vfx_elixir_great_heal')
@@ -106,4 +106,4 @@ const flee = turnEvents({ ...before, lastTurnEvents: undefined, recentLogs: [...
 assert.equal(flee[0].fleeSuccess, true)
 assert.equal(hitStopMs, 65)
 assert.deepEqual(phaseDurations, { CAST: 200, RELEASE: 240, IMPACT: 220, FINISH: 160 })
-console.log('PASS choreography: 54 action mappings, VFX inventory, event ownership, ordered legacy fallback, rolling logs, impact HP/MP/shields, immutability, flee and timing')
+console.log('PASS choreography: 66 action mappings, VFX inventory, event ownership, ordered legacy fallback, rolling logs, impact HP/MP/shields, immutability, flee and timing')

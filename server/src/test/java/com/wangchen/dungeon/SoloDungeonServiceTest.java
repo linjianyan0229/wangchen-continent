@@ -68,7 +68,7 @@ class SoloDungeonServiceTest {
 
     @Test void newPlayersHaveTwoFreeAttemptsAndCannotSweepBeforeFirstClear() {
         when(access.currentId()).thenReturn(PLAYER_ID);
-        assertThat(service.list()).hasSize(3).allSatisfy(status -> {
+        assertThat(service.list()).hasSize(8).allSatisfy(status -> {
             assertThat(status.progress().dailyLimit()).isEqualTo(2);
             assertThat(status.progress().dailyAttempts()).isZero();
             assertThat(status.progress().firstCleared()).isFalse();

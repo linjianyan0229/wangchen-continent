@@ -242,6 +242,8 @@ public class GameDataRegistry {
         for (JsonNode item : tables.get("items")) {
             allowed(item, "rarity", Set.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"));
             allowed(item, "category", Set.of("ELIXIR", "EQUIP", "MATERIAL", "TOKEN"));
+            positiveInt(item, "marketBasePrice");
+            check(item.path("marketBasePrice").asInt() <= 99_999_999, "坊市基准价超过寄售上限");
             text(item, "icon");
             check(item.path("usableInBattle").isBoolean(), "物品需声明 usableInBattle");
             if (item.has("requiredRealmOrder")) {
@@ -420,6 +422,19 @@ public class GameDataRegistry {
             if (event.has("storyChapter")) positiveInt(event, "storyChapter");
             if (event.has("onceOnly")) check(event.path("onceOnly").isBoolean(), "onceOnly 必须为布尔值");
             if ("COMBAT".equals(event.path("type").asText())) text(event, "monsterCode");
+            if (event.has("alternateMonster")) {
+                JsonNode alternate = event.path("alternateMonster");
+                check("COMBAT".equals(event.path("type").asText()) && event.path("weight").asInt() % 2 == 0,
+                        "双妖兽事件须为偶数权重的战斗");
+                String code = text(alternate, "monsterCode");
+                reference(indexes, "monsters", code);
+                JsonNode monster = indexes.get("monsters").get(code);
+                positiveInt(alternate, "minRealmOrder");
+                text(alternate, "text");
+                check(alternate.path("minRealmOrder").equals(monster.path("minRealmOrder"))
+                        && java.util.stream.StreamSupport.stream(monster.path("regionCodes").spliterator(), false).anyMatch(event.path("regionCode")::equals),
+                        "备选妖兽的地区或境界不符：" + code);
+            }
             if ("CHOICE".equals(event.path("type").asText())) {
                 JsonNode choices = event.path("choices");
                 check(choices.isArray() && choices.size() >= 2 && choices.size() <= 3, "奇遇必须有 2 至 3 个选项");

@@ -13,6 +13,10 @@ const dungeon = computed(() => props.status.dungeon)
 const scene = useSceneBackground(() => assetUrl(dungeon.value.background))
 const progress = computed(() => props.status.progress)
 const data = useGameDataStore()
+const firstClear = computed(() => dungeon.value.firstClearMail.items.map(reward => {
+  const item = data.bundle?.items.find(i => i.code === reward.itemCode)
+  return (item?.name ?? reward.itemCode) + ' ×' + reward.quantity
+}))
 const drops = computed(() => dungeon.value.rewards.drops.map(drop => ({
   ...drop, config: data.bundle?.items.find(i => i.code === drop.itemCode),
 })))
@@ -38,6 +42,10 @@ const drops = computed(() => dungeon.value.rewards.drops.map(drop => ({
         {{ +(drop.chance * 100).toFixed(2) }}%
       </span>
     </div>
+    <details class="first-clear">
+      <summary>首通礼匣 · {{ progress.firstCleared ? '已寄出' : '山门飞书' }}</summary>
+      <p>灵石 ×{{ dungeon.firstClearMail.spiritStones }} · {{ firstClear.join(' · ') }}</p>
+    </details>
     <dl class="solo-stats">
       <div><dt>今日剩余</dt><dd>{{ Math.max(0, progress.dailyLimit - progress.dailyAttempts) }} / {{ progress.dailyLimit }}</dd></div>
       <div><dt>通关次数</dt><dd>{{ progress.totalClears }}</dd></div>
@@ -59,6 +67,7 @@ const drops = computed(() => dungeon.value.rewards.drops.map(drop => ({
 .solo-card-heading .eyebrow { color:#fff0cb; background:#13191d; border:1px solid var(--gold-line-active); padding:3px 7px; }
 .solo-card-heading img { flex-shrink: 0; object-fit: contain; width: clamp(68px, 6.5vw, 88px); height: auto; image-rendering: auto; }
 .solo-waves { display: grid; gap: 4px; margin: 8px 0 12px; padding: 0; list-style: none; color: #dfd4a8; font-size: 13px; }
+.first-clear summary { cursor:pointer; color:var(--gold-bright); font-size:13px }
 .solo-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: auto 0 4px; font-size: 13px; }
 .solo-stats div { padding: 4px 2px; min-width: 0; text-align: center; background: #0c1216e6; border: 1px solid var(--gold-line); }
 .solo-stats dt { color: #bdc8a8; }

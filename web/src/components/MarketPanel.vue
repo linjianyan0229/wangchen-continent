@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { assetUrl } from '../utils/assets'
 import { rarityCode, rarityLabel, rarityStyle } from '../utils/rarity'
 import { api } from '../api'
@@ -12,13 +12,14 @@ import './social/panels.css'
 
 type Listing = Row<'Listing'>
 type Page = Omit<Row<'Page'>, 'listings'> & { listings: Listing[] }
+const MarketSellModal = defineAsyncComponent(() => import('./MarketSellModal.vue'))
+const MarketPriceTable = defineAsyncComponent(() => import('./MarketPriceTable.vue'))
 const tabs = ['坊市淘珍', '我的摊位', '交易记录']
 const categories = { ALL: '全部', ELIXIR: '丹药', EQUIP: '装备', MATERIAL: '材料', TOKEN: '信物' }
 const player = usePlayerStore(), data = useGameDataStore()
 const tab = ref(0), keyword = ref(''), search = ref(''), category = ref('ALL'), sort = ref('LATEST'), page = ref(1)
 const browse = ref<Page>(), mine = ref<Listing[]>([]), history = ref<Listing[]>([])
-const dialog = ref<'list' | 'buy' | 'cancel'>(), target = ref<Listing>()
-const itemId = ref<number>(), quantity = ref(1), price = ref(1)
+const dialog = ref<'list' | 'prices' | 'buy' | 'cancel'>(), target = ref<Listing>()
 const { act, refresh, loading, busy, error, notice, now } = usePanel(load, ['MAIL_NOTIFY'])
 const pending = computed(() => loading.value || busy.value)
 const balance = computed(() => player.player?.spiritStones ?? 0)
@@ -28,26 +29,10 @@ const pages = computed(() => Math.max(1, Math.ceil((tab.value === 0 ? browse.val
 const rows = computed(() => tab.value === 0 ? browse.value?.listings ?? [] : (tab.value === 1 ? mine.value : history.value).slice((page.value - 1) * shelfSize, page.value * shelfSize))
 const owned = (row: Listing) => row.sellerId === player.player?.id
 const expired = (row: Listing) => Date.parse(row.expiresAt) <= now.value
-const bag = computed(() => player.player?.items.filter(i => i.status === 'BAG' && i.quantity > 0 && !i.extraData?.pendingAffixes) ?? [])
-const chosen = computed(() => bag.value.find(i => i.id === itemId.value))
-const itemName = (code: string) => data.bundle?.items.find(i => i.code === code)?.name ?? code
 function grade(row: Listing) {
   const snapshot = row.itemSnapshot as { rarity?: string } | undefined
   return snapshot?.rarity ? snapshot : data.bundle?.items.find(item => item.code === row.itemCode)
 }
-const maxQty = computed(() => chosen.value?.category === 'EQUIP' ? 1 : chosen.value?.quantity ?? 0)
-const validPrice = computed(() => Number.isInteger(price.value) && price.value >= 1 && price.value <= 99999999)
-const validQty = computed(() => Number.isInteger(quantity.value) && quantity.value >= 1 && quantity.value <= maxQty.value)
-const tax = computed(() => price.value === 1 ? 0 : Math.max(1, Math.floor(price.value / 20)))
-const suggestion = computed(() => {
-  const item = chosen.value
-  const prices = browse.value?.listings.filter(i => i.itemCode === item?.itemCode && !expired(i)).map(i => i.priceStones / i.quantity) ?? []
-  if (prices.length) return { unit: Math.max(1, Math.round(Math.min(...prices))), source: '参考最近浏览的同物在售价' }
-  const defaults: Record<string, number> = { EQUIP: 100, ELIXIR: 20, MATERIAL: 5, TOKEN: 30 }
-  return { unit: defaults[item?.category ?? ''] ?? 1, source: '按品类估算' }
-})
-function suggest() { price.value = Math.min(99999999, suggestion.value.unit * (validQty.value ? quantity.value : 1)) }
-function selectItem() { quantity.value = 1; suggest() }
 // The server fixes its own page size. A shelf may straddle two adjacent API pages.
 async function listings(): Promise<Page> {
   const query = new URLSearchParams({ category: category.value, keyword: search.value, sort: sort.value })
@@ -98,20 +83,19 @@ function open(row: Listing) {
   dialog.value = owned(row) ? 'cancel' : 'buy'
 }
 function sell() {
-  void act(async () => {
-    await player.refresh()
-    itemId.value = bag.value[0]?.id
-    selectItem()
-    dialog.value = 'list'
-  })
+  error.value = notice.value = ''
+  dialog.value = 'list'
+}
+async function listed() {
+  dialog.value = undefined
+  notice.value = '寄售成功，物品已由坊市托管。'
+  const [, inventory] = await Promise.allSettled([refresh(), player.refresh()])
+  if (inventory.status === 'rejected') notice.value = '寄售成功，储物袋尚未同步，请刷新角色。'
 }
 function trade() {
   void act(async () => {
     const action = dialog.value, row = target.value
-    if (action === 'list' && chosen.value && validQty.value && validPrice.value) {
-      await api<Listing>('/market/listings', { itemId: chosen.value.id, quantity: quantity.value, priceStones: price.value })
-      notice.value = '寄售成功，物品已由坊市托管。'
-    } else if (action === 'buy' && row) {
+    if (action === 'buy' && row) {
       await api<Listing>(`/market/listings/${row.id}/buy`, {})
       notice.value = '购买成功，物品已收入储物袋。'
     } else if (action === 'cancel' && row) {
@@ -130,7 +114,11 @@ function trade() {
       <div class="sc-hero-copy"><div class="sc-row sc-gold"><img :src="assetUrl('icons/hud-scales.svg')" alt="" width="24" />我的在售 {{ mine.length }}/10</div>
         <h2>山海坊市</h2>
       </div>
-      <div class="sc-hero-actions"><div class="sc-row purse"><img :src="assetUrl('icons/hud-spirit-stone.svg')" alt="" width="22" />灵石 <b>{{ amount(balance) }}</b></div><button class="sc-btn gold" :disabled="pending || mine.length >= 10" @click="sell">{{ mine.length >= 10 ? '摊位已满' : '我要寄售' }}</button></div>
+      <div class="sc-hero-actions">
+        <div class="sc-row purse"><img :src="assetUrl('icons/hud-spirit-stone.svg')" alt="" width="22" />灵石 <b>{{ amount(balance) }}</b></div>
+        <button class="sc-btn" :disabled="busy" @click="dialog = 'prices'">价格参考表</button>
+        <button class="sc-btn gold" :disabled="pending || mine.length >= 10" @click="sell">{{ mine.length >= 10 ? '摊位已满' : '我要寄售' }}</button>
+      </div>
     </header>
     <div ref="toolbar" class="sc-tabs">
       <button v-for="(title, index) in tabs" :key="title" class="sc-btn" :aria-pressed="index === tab" :disabled="pending" @click="navigate(index, 1)">{{ title }}</button>
@@ -153,7 +141,8 @@ function trade() {
         <button class="sc-btn" :disabled="pending" @click="refresh">{{ loading ? '更新中…' : '刷新' }}</button>
       </div>
     </div>
-    <div v-if="(error && !dialog) || notice" class="sc-feedback" :class="{ fail: error }" role="status">{{ error || notice }}</div>
+    <div v-if="notice" class="sc-feedback" role="status">{{ notice }}</div>
+    <div v-if="error && !dialog" class="sc-feedback fail" role="alert">{{ error }}</div>
     <div v-if="rows.length" class="sc-grid">
       <article v-for="row in rows" :key="row.id" class="sc-card lot" :style="rarityStyle(grade(row))" :class="`rarity-${rarityCode(grade(row))}`">
         <div class="lot-main"><Treasure :code="row.itemCode" :quantity="row.quantity" :snapshot="row.itemSnapshot" /><span class="rarity-tag">{{ rarityLabel(grade(row)) }}</span></div>
@@ -176,33 +165,11 @@ function trade() {
     <p class="tax-line">寄售时限 72 小时 · 成交收取 5% 灵税 · 货款与退件由山门飞书送达</p>
   </PixelPanel>
 
-  <PixelModal v-if="dialog" :title="dialog === 'list' ? '我要寄售' : dialog === 'buy' ? '确认购买' : '确认下架'" :dismissible="!busy" @close="close">
+  <MarketSellModal v-if="dialog === 'list'" @close="close" @listed="listed" />
+  <MarketPriceTable v-else-if="dialog === 'prices'" @close="close" />
+  <PixelModal v-else-if="dialog" :title="dialog === 'buy' ? '确认购买' : '确认下架'" :dismissible="!busy" @close="close">
     <form class="wc-paper" @submit.prevent="trade">
-      <template v-if="dialog === 'list'">
-        <label v-if="bag.length">储物袋 · 未穿戴物品
-          <select v-model="itemId" :disabled="busy" @change="selectItem">
-            <option v-for="item in bag" :key="item.id" :value="item.id">{{ itemName(item.itemCode) }}{{ item.extraData?.enhanceLevel ? ' +' + item.extraData.enhanceLevel : '' }} ×{{ item.quantity }} · #{{ item.id }}</option>
-          </select>
-        </label>
-        <p v-else class="sc-empty">储物袋暂无可寄售物品，已穿戴装备需先卸下。</p>
-        <template v-if="chosen">
-          <Treasure :code="chosen.itemCode" :quantity="chosen.quantity" :extra="chosen.extraData" detail />
-          <label>寄售数量（最多 {{ amount(maxQty) }}）
-            <input v-model.number="quantity" type="number" inputmode="numeric" min="1" :max="maxQty" required :disabled="busy || maxQty === 1" />
-          </label>
-          <div class="sc-row sc-between"><span>建议单价 {{ amount(suggestion.unit) }} 灵石<br />{{ suggestion.source }}</span>
-            <button type="button" class="sc-btn" :disabled="!validQty || busy" @click="suggest">按数量估价</button></div>
-          <label>一口价 · 整单灵石（1～99,999,999）
-            <input v-model.number="price" type="number" inputmode="numeric" min="1" max="99999999" required :disabled="busy" />
-          </label>
-          <div v-if="validPrice && validQty" class="sc-box">
-            预计灵税（5%）{{ amount(tax) }} 灵石 · <b>实得 {{ amount(price - tax) }} 灵石</b>
-            <p>上架即托管，72 小时后到期。成交回款或退件请在飞书中领取。</p>
-          </div>
-          <p v-else class="error-text">数量和总价须为范围内的正整数。</p>
-        </template>
-      </template>
-      <template v-else-if="target">
+      <template v-if="target">
         <div class="sc-box"><Treasure :code="target.itemCode" :quantity="target.quantity" :snapshot="target.itemSnapshot" detail /></div>
         <template v-if="dialog === 'buy'">
           <p>卖家：{{ target.sellerName }} · 整单扣款 <b>{{ amount(target.priceStones) }} 灵石</b></p>
@@ -215,8 +182,7 @@ function trade() {
       <p v-if="error" role="alert" class="error-text">{{ error }}</p>
       <div class="sc-row sc-end">
         <button class="sc-btn" type="button" :disabled="busy" @click="close">返回</button>
-        <button v-if="dialog === 'list'" class="sc-btn main" :disabled="pending || !chosen || !validPrice || !validQty || mine.length >= 10">确认上架</button>
-        <button v-else-if="target" class="sc-btn main" :disabled="pending || expired(target) || (dialog === 'buy' && balance < target.priceStones)">{{ dialog === 'buy' ? '确认购买' : '确认下架' }}</button>
+        <button v-if="target" class="sc-btn main" :disabled="pending || expired(target) || (dialog === 'buy' && balance < target.priceStones)">{{ dialog === 'buy' ? '确认购买' : '确认下架' }}</button>
       </div>
     </form>
   </PixelModal>

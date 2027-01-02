@@ -3,7 +3,6 @@ package com.wangchen.player;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wangchen.gamedata.GameDataRegistry;
-import java.util.List;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -22,26 +21,27 @@ class BreakthroughPillsTest {
 
     @ParameterizedTest
     @CsvSource({
-            "elixir_breakthrough,.20,.10,0,0,0,0",
-            "elixir_yuanying,.22,.22,.10,0,0,0",
-            "elixir_huashen,.20,.20,.20,.10,0,0",
-            "elixir_dujie,.25,.25,.25,.25,.10,0",
-            "elixir_breakthrough_supreme,.30,.30,.30,.30,.18,.08",
-            "elixir_dujie_ascend,.24,.24,.24,.24,.24,.12",
-            "elixir_feisheng_supreme,.28,.28,.28,.28,.28,.28"
+            "elixir_breakthrough,1,6,.20,9,.10,0",
+            "elixir_bt_zhuji,1,6,.22,8,.10,0",
+            "elixir_bt_jindan,2,9,.24,12,.12,0",
+            "elixir_yuanying,2,9,.22,12,.10,0",
+            "elixir_huashen,3,12,.20,15,.10,0",
+            "elixir_dujie,4,15,.25,20,.10,0",
+            "elixir_bt_lianxu,4,16,.26,20,.12,0",
+            "elixir_breakthrough_supreme,5,15,.30,20,.18,.08",
+            "elixir_dujie_ascend,6,20,.24,23,.12,.12",
+            "elixir_bt_dacheng,6,20,.26,23,.14,.14",
+            "elixir_bt_zhenxian,7,22,.28,23,.18,.18",
+            "elixir_feisheng_supreme,7,23,.28,23,.28,.28",
+            "elixir_bt_jinxian,7,23,.30,23,.30,.30"
     })
-    void eachOfTheSevenPillsDecaysAtTheDesignedRealmBoundaries(String code, String first, String second,
-                                                               String third, String fourth, String fifth, String sixth) {
-        List<String> bonuses = List.of(first, second, third, fourth, fifth, sixth);
-        int[] limits = {6, 9, 12, 15, 20, 23};
-        for (int tier = 0, order = 1; tier < limits.length; tier++) {
-            for (; order <= limits[tier]; order++) {
-                assertThat(BreakthroughPills.bonus(code, order)).as("%s at order %s", code, order)
-                        .isEqualByComparingTo(bonuses.get(tier));
-            }
+    void eachPillDecaysAtTheDesignedRealmBoundaries(String code, int tier, int firstLimit, String first,
+                                                   int secondLimit, String second, String last) {
+        assertThat(DATA.require("items", code).path("breakthroughTier").asInt()).isEqualTo(tier);
+        for (int order = 1; order <= 23; order++) {
+            assertThat(BreakthroughPills.bonus(code, order)).as("%s at order %s", code, order)
+                    .isEqualByComparingTo(order <= firstLimit ? first : order <= secondLimit ? second : last);
         }
-        assertThat(DATA.require("items", code).path("breakthroughTier").asInt())
-                .isEqualTo(BreakthroughPills.CODES.indexOf(code) + 1);
     }
 
     @ParameterizedTest

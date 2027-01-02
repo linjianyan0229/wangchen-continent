@@ -383,5 +383,543 @@
         }
       ]
     }
+  },
+  {
+    "code": "solo_bamboo_illusion",
+    "name": "幽篁幻境",
+    "description": "月雾竹林深处藏有幻阵古门，连破竹影哨卫后迎战幻竹妖皇，为炼气后期修士首座单人试炼。",
+    "requiredRealmOrder": 3,
+    "staminaCost": 3,
+    "dailyFreeAttempts": 2,
+    "dailyExtraLimit": 3,
+    "extraPassItemCode": "token_solo_trial_pass",
+    "maxRoundsPerWave": 25,
+    "background": "scenes/幽篁幻境.webp",
+    "boss": {
+      "name": "幻竹妖皇",
+      "title": "青影迷心",
+      "portrait": "actors/幻竹妖皇.png",
+      "baseStats": {
+        "maxHp": 1150,
+        "atk": 68,
+        "def": 32,
+        "spd": 34
+      }
+    },
+    "waves": [
+      {
+        "name": "竹影傀儡",
+        "scale": 0.45
+      },
+      {
+        "name": "青篁护法",
+        "scale": 0.68
+      },
+      {
+        "name": "幻竹妖皇",
+        "scale": 1
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        1400,
+        2100
+      ],
+      "spiritStonesRange": [
+        180,
+        280
+      ],
+      "drops": [
+        {
+          "itemCode": "elixir_hp_v2_02",
+          "chance": 0.7,
+          "quantityRange": [
+            1,
+            2
+          ]
+        },
+        {
+          "itemCode": "elixir_mp_v2_02",
+          "chance": 0.7,
+          "quantityRange": [
+            1,
+            2
+          ]
+        },
+        {
+          "itemCode": "mat_scorching_grass",
+          "chance": 0.85,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_cinnabar_spirit_sand",
+          "chance": 0.75,
+          "quantityRange": [
+            1,
+            3
+          ]
+        },
+        {
+          "itemCode": "elixir_bt_zhuji",
+          "chance": 0.25,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "firstClearMail": {
+      "spiritStones": 600,
+      "items": [
+        {
+          "itemCode": "elixir_bt_zhuji",
+          "quantity": 2
+        },
+        {
+          "itemCode": "elixir_exp_v2_01",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_solo_trial_pass",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "code": "solo_thunder_temper_cliff",
+    "name": "淬雷剑崖",
+    "description": "万剑引雷立于黑岩悬崖，破开雷傀守阵后迎战雷劫剑傀，产金丹高阶炼丹灵材与玄冰宫钥。",
+    "requiredRealmOrder": 8,
+    "staminaCost": 4,
+    "dailyFreeAttempts": 2,
+    "dailyExtraLimit": 3,
+    "extraPassItemCode": "token_solo_trial_pass",
+    "maxRoundsPerWave": 25,
+    "background": "scenes/淬雷剑崖.webp",
+    "boss": {
+      "name": "雷劫剑傀",
+      "title": "引雷断锋",
+      "portrait": "actors/雷劫剑傀.png",
+      "baseStats": {
+        "maxHp": 9800,
+        "atk": 295,
+        "def": 165,
+        "spd": 68
+      }
+    },
+    "waves": [
+      {
+        "name": "引雷铁傀",
+        "scale": 0.45
+      },
+      {
+        "name": "断雷剑卫",
+        "scale": 0.68
+      },
+      {
+        "name": "雷劫剑傀",
+        "scale": 1
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        11000,
+        16000
+      ],
+      "spiritStonesRange": [
+        1200,
+        1800
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_ancient_furnace_ember",
+          "chance": 0.9,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_thunder_wood",
+          "chance": 0.85,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "elixir_dual_v2_04",
+          "chance": 0.55,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "token_key_frost_palace",
+          "chance": 0.3,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_ward_v2_02",
+          "chance": 0.2,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "firstClearMail": {
+      "spiritStones": 2800,
+      "items": [
+        {
+          "itemCode": "elixir_perm_v2_jindan",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_key_frost_palace",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_solo_trial_pass",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "code": "solo_spirit_vein_abyss",
+    "name": "灵脉深窟",
+    "description": "地底灵晶古河纵横交错，连破灵石守卫后迎战噬灵石王，盛产化神期炼丹珍材与血煞魔令。",
+    "requiredRealmOrder": 13,
+    "staminaCost": 5,
+    "dailyFreeAttempts": 2,
+    "dailyExtraLimit": 3,
+    "extraPassItemCode": "token_solo_trial_pass",
+    "maxRoundsPerWave": 25,
+    "background": "scenes/灵脉深窟.webp",
+    "boss": {
+      "name": "噬灵石王",
+      "title": "地脉晶皇",
+      "portrait": "actors/噬灵石王.png",
+      "baseStats": {
+        "maxHp": 46000,
+        "atk": 880,
+        "def": 520,
+        "spd": 108
+      }
+    },
+    "waves": [
+      {
+        "name": "晶岩守卫",
+        "scale": 0.45
+      },
+      {
+        "name": "灵脉巨像",
+        "scale": 0.68
+      },
+      {
+        "name": "噬灵石王",
+        "scale": 1
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        38000,
+        54000
+      ],
+      "spiritStonesRange": [
+        3800,
+        5600
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_frost_mirror_crystal",
+          "chance": 0.92,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "mat_star_jade_mushroom",
+          "chance": 0.85,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "elixir_bt_lianxu",
+          "chance": 0.22,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "token_key_blood_altar",
+          "chance": 0.3,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_perm_v2_lianxu",
+          "chance": 0.14,
+          "quantityRange": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "firstClearMail": {
+      "spiritStones": 7500,
+      "items": [
+        {
+          "itemCode": "elixir_bt_lianxu",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_key_blood_altar",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_solo_trial_pass",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "code": "solo_immortal_bone_tower",
+    "name": "仙骨镇魂塔",
+    "description": "贴满镇魂古符的玄石高塔，破开守塔冥将后直面镇魂古仙尸，产大乘期核心丹材与星河星匙。",
+    "requiredRealmOrder": 19,
+    "staminaCost": 6,
+    "dailyFreeAttempts": 2,
+    "dailyExtraLimit": 3,
+    "extraPassItemCode": "token_solo_trial_pass",
+    "maxRoundsPerWave": 25,
+    "background": "scenes/仙骨镇魂塔.webp",
+    "boss": {
+      "name": "镇魂古仙尸",
+      "title": "古符遗骸",
+      "portrait": "actors/镇魂古仙尸.png",
+      "baseStats": {
+        "maxHp": 215000,
+        "atk": 3450,
+        "def": 1950,
+        "spd": 172
+      }
+    },
+    "waves": [
+      {
+        "name": "镇塔符卫",
+        "scale": 0.45
+      },
+      {
+        "name": "古棺冥将",
+        "scale": 0.68
+      },
+      {
+        "name": "镇魂古仙尸",
+        "scale": 1
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        165000,
+        235000
+      ],
+      "spiritStonesRange": [
+        16500,
+        24000
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_nether_bone_essence",
+          "chance": 0.95,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_ghost_fire_lotus",
+          "chance": 0.88,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "mat_void_moon_dew",
+          "chance": 0.8,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "token_key_star_vault",
+          "chance": 0.3,
+          "quantityRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "itemCode": "elixir_bt_zhenxian",
+          "chance": 0.18,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        }
+      ]
+    },
+    "firstClearMail": {
+      "spiritStones": 28000,
+      "items": [
+        {
+          "itemCode": "elixir_bt_zhenxian",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_key_star_vault",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_solo_trial_pass",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "code": "solo_primordial_dao_trial",
+    "name": "鸿蒙问道台",
+    "description": "太极八卦悬浮云巅的终极单人问道台，斩破道傀后迎战鸿蒙守道者，产太初源晶与飞升至宝。",
+    "requiredRealmOrder": 22,
+    "staminaCost": 6,
+    "dailyFreeAttempts": 2,
+    "dailyExtraLimit": 3,
+    "extraPassItemCode": "token_solo_trial_pass",
+    "maxRoundsPerWave": 25,
+    "background": "scenes/鸿蒙问道台.webp",
+    "boss": {
+      "name": "鸿蒙守道者",
+      "title": "太初执剑",
+      "portrait": "actors/鸿蒙守道者.png",
+      "baseStats": {
+        "maxHp": 460000,
+        "atk": 6800,
+        "def": 3650,
+        "spd": 218
+      }
+    },
+    "waves": [
+      {
+        "name": "太极道傀",
+        "scale": 0.45
+      },
+      {
+        "name": "混沌护道使",
+        "scale": 0.68
+      },
+      {
+        "name": "鸿蒙守道者",
+        "scale": 1
+      }
+    ],
+    "rewards": {
+      "expRange": [
+        380000,
+        540000
+      ],
+      "spiritStonesRange": [
+        38000,
+        56000
+      ],
+      "drops": [
+        {
+          "itemCode": "mat_taiyi_jade_marrow",
+          "chance": 0.95,
+          "quantityRange": [
+            2,
+            4
+          ]
+        },
+        {
+          "itemCode": "mat_primordial_moss",
+          "chance": 0.9,
+          "quantityRange": [
+            2,
+            3
+          ]
+        },
+        {
+          "itemCode": "mat_taichu_origin_crystal",
+          "chance": 0.65,
+          "quantityRange": [
+            1,
+            2
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "token_key_taichu_court",
+          "chance": 0.3,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        },
+        {
+          "itemCode": "elixir_bt_jinxian",
+          "chance": 0.2,
+          "quantityRange": [
+            1,
+            1
+          ],
+          "broadcast": true
+        }
+      ]
+    },
+    "firstClearMail": {
+      "spiritStones": 65000,
+      "items": [
+        {
+          "itemCode": "elixir_bt_jinxian",
+          "quantity": 2
+        },
+        {
+          "itemCode": "mat_taichu_origin_crystal",
+          "quantity": 4
+        },
+        {
+          "itemCode": "token_key_taichu_court",
+          "quantity": 2
+        },
+        {
+          "itemCode": "token_solo_trial_pass",
+          "quantity": 2
+        }
+      ]
+    }
   }
 ]

@@ -557,3 +557,26 @@ test('reduced motion shows dodge and critical labels without afterimage, flash o
   assert.equal(h.state.playback.hitStop, false)
   assert.equal(h.calls('playHitHeavy'), 1)
 })
+
+test('each new combat pill is classified, selectable in all three slots and sent with its own item ID', async t => {
+  const catalog = JSON.parse(await readFile(new URL('../../server/src/main/resources/game-data/items.json', import.meta.url)))
+  const items = catalog.slice(127).filter(i => i.category === 'ELIXIR')
+    .map((item, id) => ({ ...item, itemId: id + 1, itemCode: item.code, quantity: 1 }))
+  const h = harness(t, snapshot({ player: { hp: 33, mp: 20 }, items }))
+  const s = h.state
+  assert.equal(s.boxItems.length, 72)
+  for (const [filter, count] of [[1, 30], [2, 42]]) {
+    s.pillFilter = filter
+    assert.equal(s.boxItems.length, count)
+    for (const item of s.boxItems) {
+      assert.equal(['HEAL', 'RESTORE_MP', 'DUAL_RECOVERY'].includes(item.useEffect.type), filter === 1)
+      for (const index of [0, 1, 2]) {
+        s.switchPotion(index, item.itemCode)
+        assert.equal(s.pills[index].itemId, item.itemId)
+      }
+      s.takeFromBox(item)
+      assert.equal(h.doses.at(-1), item.itemId)
+    }
+  }
+  assert.equal(new Set(h.doses).size, 72)
+})

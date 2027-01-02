@@ -66,6 +66,28 @@ export const actionVfx: Record<string, Choreography> = {
   monster_void_phoenix_guard: { cast: v('heal_aura'), release: v('monster_star_shield'), end: v('shield_aura'), move: 'self', shake: 'light' },
   azure_spirit_glow: { cast: v('heal_aura'), release: v('shield_aura'), end: v('heal_aura'), move: 'self', shake: 'none' },
 }
+// Variants share an existing animation across the battle, raid and preload paths.
+const elixirEffects: Record<string, string> = {
+  hp: 'elixir_hp_small', mp: 'elixir_mp_small', dual: 'elixir_dual_small',
+  atk: 'elixir_battle_atk_mid', def: 'elixir_battle_def', spd: 'elixir_battle_spd',
+  shield: 'elixir_battle_shield', berserk: 'elixir_battle_fury', raid: 'elixir_raid_immortal_tea',
+}
+const monsterEffects: Record<string, [string, string]> = {
+  frost_spirit: ['skill_frost_prison', 'monster_celestial_puppet_guard'],
+  frost_bear: ['stone_fist', 'wyrm_scale_mend'],
+  nether_bone_dragon: ['wyrm_sea_fire', 'void_intent_aegis'],
+  burning_spirit: ['skill_fire_lotus', 'monster_void_phoenix_guard'],
+  starfall_golem: ['stone_fist', 'void_intent_aegis'],
+  primordial_beast: ['antler_sword_wave', 'azure_spirit_glow'],
+}
+for (const [name, moves] of Object.entries(monsterEffects)) {
+  moves.forEach((move, index) => { actionVfx[`monster_${name}_s${index + 1}`] = actionVfx[move]! })
+}
+function actionEffect(code: string) {
+  if (Object.hasOwn(actionVfx, code)) return actionVfx[code]
+  const family = /^elixir_([a-z]+)_v2_(?:tea)?[0-9]+$/.exec(code)?.[1]
+  return family && Object.hasOwn(elixirEffects, family) ? actionVfx[elixirEffects[family]!] : undefined
+}
 export const solidVfx = new Set(['vfx_thunder_release', 'vfx_talisman_cast', 'vfx_golem_rock_slam', 'vfx_flee_smoke'])
 export const phaseDurations = { CAST: 200, RELEASE: 240, IMPACT: 220, FINISH: 160 } as const
 export const hitStopMs = 65
@@ -85,7 +107,7 @@ const raidCore = [
 export function resolveRaidVfx(code: string): { frame: string; ally: boolean }[] {
   const frame = hasVfxAsset(code) ? code.replace(/\.png$/, '') : 'vfx_hit_spark'
   if (code.startsWith('vfx_boss_')) return [{ frame, ally: false }]
-  const move = Object.hasOwn(actionVfx, code) ? actionVfx[code] : undefined
+  const move = actionEffect(code)
   if (move) {
     return [move.cast, move.release, move.impact, move.end]
       .filter((frame): frame is string => !!frame)
@@ -104,7 +126,7 @@ export function collectRaidVfxCodes(bossVfxCodes: string[] = [], extraActionCode
   const frames = new Set(raidCore)
   for (const code of bossVfxCodes) if (hasVfxAsset(code)) frames.add(code.replace(/\.png$/, ''))
   for (const code of extraActionCodes) {
-    if (Object.hasOwn(actionVfx, code)) {
+    if (actionEffect(code)) {
       for (const { frame } of resolveRaidVfx(code)) frames.add(frame)
     }
   }
@@ -112,7 +134,7 @@ export function collectRaidVfxCodes(bossVfxCodes: string[] = [], extraActionCode
 }
 
 export function choreography(event: BattleTurnEvent): Choreography {
-  const base = actionVfx[event.actionCode] ?? (event.actor === event.target
+  const base = actionEffect(event.actionCode) ?? (event.actor === event.target
     ? { release: v('buff_aura'), move: 'self' as const, shake: 'none' as const } : actionVfx.ATTACK!)
   if (event.dodged) {
     // Only the attack misses. The caster still receives the skill's secondary effect.
@@ -131,7 +153,7 @@ export function impactCues(event: BattleTurnEvent): BattleCue[] {
   if (event.shieldBroken) cues.push({ side: event.target, label: '护盾破碎', kind: 'shield' })
   if (event.healHp) cues.push({ side, label: '+' + event.healHp + ' 气血', kind: 'heal' })
   if (event.restoreMp) cues.push({ side, label: '+' + event.restoreMp + ' 灵力', kind: 'mp' })
-  if (event.buffCode) cues.push({ side, label: /battle_def|arc_guard/.test(event.buffCode) ? '护体减伤' : /battle_spd|wind_blade/.test(event.buffCode) ? '身法疾行' : /berserk|battle_fury/.test(event.buffCode) ? '天罡狂涌' : /shield|glow|aegis|earth_bastion/.test(event.buffCode) ? '护盾加持' : '获得加持', kind: 'buff' })
+  if (event.buffCode) cues.push({ side, label: /battle_def|def_v2|arc_guard/.test(event.buffCode) ? '护体减伤' : /battle_spd|spd_v2|wind_blade/.test(event.buffCode) ? '身法疾行' : /berserk|battle_fury/.test(event.buffCode) ? '天罡狂涌' : /shield|glow|aegis|earth_bastion/.test(event.buffCode) ? '护盾加持' : '获得加持', kind: 'buff' })
   if (event.kind === 'FLEE') cues.push({ side: event.actor, label: event.fleeSuccess ? '成功脱身' : '退路受阻', kind: 'buff' })
   return cues
 }
@@ -234,9 +256,9 @@ export function applyImpact(units: Record<BattleSide, BattleUnit>, event: Battle
 export function preloadBattleVfx(state: BattleSnapshot) {
   const codes = ['ATTACK', 'ENEMY_ATTACK', 'FLEE', 'blood_howl_pounce', 'stone_fist', 'mossy_stone_guard', 'antler_sword_wave', 'azure_spirit_glow',
     'skill_frost_prison', 'skill_fire_lotus', 'skill_star_aegis', 'leopard_thunder_pounce', 'leopard_arc_guard',
-    'wyrm_sea_fire', 'wyrm_scale_mend', 'void_sword_rain', 'void_intent_aegis',
+    'wyrm_sea_fire', 'wyrm_scale_mend', 'void_sword_rain', 'void_intent_aegis', 'monster_celestial_puppet_guard', 'monster_void_phoenix_guard',
     ...state.skills.map(skill => skill.code), ...state.items.map(item => item.itemCode)]
   const frames = new Set(['vfx_shield_aura', 'vfx_shield_block', 'vfx_shield_end', 'vfx_heavy_hit', 'vfx_hit_spark'])
-  codes.forEach(code => { const row = actionVfx[code]; if (row) [row.cast, row.release, row.impact, row.end].forEach(frame => { if (frame) frames.add(frame) }) })
+  codes.forEach(code => { const row = actionEffect(code); if (row) [row.cast, row.release, row.impact, row.end].forEach(frame => { if (frame) frames.add(frame) }) })
   void preloadVfx(frames)
 }

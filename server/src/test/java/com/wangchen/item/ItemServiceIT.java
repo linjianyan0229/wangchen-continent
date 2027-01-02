@@ -195,9 +195,10 @@ class ItemServiceIT {
         Map<String, Object> result = asUser(() -> service.use(pill));
         int expectedMaximum = data.require("realms", "LIANQI_2").path("baseStats").path("maxHp").asInt() + 18;
         assertThat(player()).containsEntry("max_hp", expectedMaximum).containsEntry("hp", 28);
-        assertThat(result).containsEntry("elixirUsage", Map.of("elixir_perm_hp", 1, "elixir_perm_mp", 0,
-                "elixir_perm_atk", 0, "elixir_perm_def", 0, "elixir_perm_spd", 0,
-                "elixir_perm_yuanying", 0, "elixir_chaos_all_stat", 0, "elixir_perm_huashen", 0, "elixir_saint_all_stat", 0));
+        var expected = data.readView().initialElixirUsage();
+        assertThat(expected).hasSize(21);
+        expected.put("elixir_perm_hp", 1);
+        assertThat(result).containsEntry("elixirUsage", expected);
     }
 
     @Test

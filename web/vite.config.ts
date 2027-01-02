@@ -3,6 +3,10 @@ import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
   plugins: [vue()],
+  // Cache the 480 original CDN URLs independently of gameplay changes.
+  build: {
+    rollupOptions: { output: { manualChunks: { 'cdn-assets': ['./src/utils/cdnAssets.ts'] } } },
+  },
   server: {
     port: 5173,
     headers: {

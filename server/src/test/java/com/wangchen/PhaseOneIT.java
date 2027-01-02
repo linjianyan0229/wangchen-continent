@@ -179,7 +179,7 @@ class PhaseOneIT {
             assertThat(bundle.path(name).size()).isPositive();
         }
         assertThat(bundle.path("realms").size()).isEqualTo(24);
-        assertThat(bundle.path("soloDungeons").size()).isEqualTo(3);
+        assertThat(bundle.path("soloDungeons").size()).isEqualTo(8);
         assertThat(bundle.path("events").size()).isGreaterThanOrEqualTo(12);
     }
 
@@ -529,7 +529,7 @@ class PhaseOneIT {
             expectJson(get("/api/admin/users?" + invalid, admin), HttpStatus.BAD_REQUEST);
         }
         JsonNode items = success(get("/api/admin/items", admin));
-        assertThat(items).hasSize(127).isEqualTo(success(get("/api/game-data/bundle", null)).path("items"));
+        assertThat(items).hasSize(252).isEqualTo(success(get("/api/game-data/bundle", null)).path("items"));
     }
 
     @Test

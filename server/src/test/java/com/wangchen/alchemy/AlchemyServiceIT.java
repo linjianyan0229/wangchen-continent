@@ -360,19 +360,24 @@ class AlchemyServiceIT {
         denied(leader, 400, () -> alchemy.brew("unknown"));
         denied(leader, 403, () -> alchemy.brew("recipe_breakthrough"));
         var book = as(leader, alchemy::recipes);
-        assertThat(book).extracting(AlchemyService.AlchemyRecipe::spiritStones).containsExactly(
+        assertThat(book).hasSize(142);
+        var original = book.subList(0, 42);
+        assertThat(original).extracting(AlchemyService.AlchemyRecipe::spiritStones).containsExactly(
                 8, 10, 18, 80, 35, 40, 90, 240, 520, 1200, 30, 30, 75, 75, 160, 20, 45, 120, 180, 360, 680,
                 120, 130, 340, 360, 95, 260, 280, 320, 65, 28, 42, 95, 110, 260, 420, 480, 560, 620, 1800, 780, 1400);
-        assertThat(book).extracting(AlchemyService.AlchemyRecipe::successPercent).containsExactly(
+        assertThat(original).extracting(AlchemyService.AlchemyRecipe::successPercent).containsExactly(
                 90, 90, 85, 75, 85, 85, 80, 70, 62, 55, 85, 85, 80, 80, 75, 88, 82, 76, 72, 68, 60,
                 80, 80, 70, 70, 80, 74, 72, 72, 82, 86, 84, 80, 78, 72, 66, 68, 64, 64, 52, 60, 56);
-        assertThat(book).extracting(AlchemyService.AlchemyRecipe::critPercent).containsExactly(
+        assertThat(original).extracting(AlchemyService.AlchemyRecipe::critPercent).containsExactly(
                 15, 15, 12, 10, 15, 15, 12, 10, 8, 6, 12, 12, 10, 10, 10, 15, 12, 10, 10, 10, 8,
                 12, 12, 10, 10, 12, 10, 10, 10, 12, 14, 14, 12, 12, 10, 8, 10, 8, 8, 6, 8, 6);
         for (var r : book) assertThat(r.materials()).hasSize(3).extracting(AlchemyCatalog.AlchemyMaterial::itemCode)
                 .doesNotHaveDuplicates();
         sect(5);
-        assertThat(as(leader, alchemy::recipes)).extracting(AlchemyService.AlchemyRecipe::effectiveSuccessPercent)
+        var boosted = as(leader, alchemy::recipes);
+        assertThat(boosted).hasSize(142).allSatisfy(r ->
+                assertThat(r.effectiveSuccessPercent()).as(r.code()).isEqualTo(Math.min(98, r.successPercent() + 10)));
+        assertThat(boosted.subList(0, 42)).extracting(AlchemyService.AlchemyRecipe::effectiveSuccessPercent)
                 .containsExactly(98, 98, 95, 85, 95, 95, 90, 80, 72, 65, 95, 95, 90, 90, 85, 98, 92, 86, 82, 78, 70,
                         90, 90, 80, 80, 90, 84, 82, 82, 92, 96, 94, 90, 88, 82, 76, 78, 74, 74, 62, 70, 66);
         ingredients();
@@ -464,7 +469,7 @@ class AlchemyServiceIT {
                     .content(json.writeValueAsString(request))).andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.passed").value(true)).andExpect(jsonPath("$.data.totalScore").value(8));
             mvc.perform(get("/api/alchemy/status")).andExpect(jsonPath("$.data.alchemyRank").value("JUNIOR_ALCHEMIST"));
-            mvc.perform(get("/api/alchemy/recipes")).andExpect(jsonPath("$.data.length()").value(42));
+            mvc.perform(get("/api/alchemy/recipes")).andExpect(jsonPath("$.data.length()").value(142));
         }
     }
 

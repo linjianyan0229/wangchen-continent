@@ -59,6 +59,7 @@ assert.equal(expected.size, 305, 'Expansion assets must be unique and distinct f
 for (const [guideName, count] of [
   ['V200_UI_REFACTOR_EXECUTION_GUIDE.md', 38],
   ['V201_BATCH_A_ASSETS_AND_UI_POLISH.md', 51],
+  ['V210_CONTENT_EXPANSION_EXECUTION_GUIDE.md', 157],
 ]) {
   const document = await readFile(new URL('../docs/' + guideName, import.meta.url), 'utf8')
   const paths = [...document.matchAll(/^\| `([^`]+)` \| `https:\/\/[^`]+` \|/gm)].map(match => match[1])
@@ -66,14 +67,14 @@ for (const [guideName, count] of [
   assert.equal(new Set(paths).size, count, guideName + ': duplicate asset path')
   for (const path of paths) expected.add('assets/' + path)
 }
-assert.equal(expected.size, 334, 'Expected the complete v2.0.1 inventory')
+assert.equal(expected.size, 491, 'Expected the complete v2.1.0 inventory')
 const categoryCounts = new Map()
 for (const path of expected) {
   const folder = path.split('/')[1]
   categoryCounts.set(folder, (categoryCounts.get(folder) ?? 0) + 1)
 }
 assert.deepEqual(Object.fromEntries([...categoryCounts].sort()), {
-  actors: 31, icons: 193, npcs: 6, scenes: 29, vfx: 64, video: 11,
+  actors: 47, icons: 318, npcs: 6, scenes: 45, vfx: 64, video: 11,
 })
 
 const paths = await files(publicDir)

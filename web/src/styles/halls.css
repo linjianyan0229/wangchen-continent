@@ -43,7 +43,7 @@
 .trial-paths button[aria-pressed=true],.main-stage .secret-hall .gates button[aria-pressed=true]:not(:disabled) { border-left:2px solid var(--gold-accent); background:#362d1edb }
 .trial-drops { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 }
 .trial-drops span { display:flex; align-items:center; gap:4px; color:var(--gold-bright); font-size:12px }
-.trial-drops img { width:28px; height:28px; image-rendering:pixelated }
+.trial-drops img { width:28px; height:28px; image-rendering:auto }
 .solo-page>.solo-history { padding:12px 18px; max-height:175px; overflow:auto }
 .main-stage .secret-hall .gates { grid-template-columns:1fr; grid-auto-flow:row; align-content:start }
 .main-stage .secret-hall .gate-banner { grid-template-columns:25% minmax(0,1fr); padding:16px }
@@ -52,6 +52,10 @@
 @media(min-width:900px) {
   .main-stage .secret-hall { grid-template-columns:minmax(245px,25%) minmax(480px,48%); justify-content:space-between }
   .main-stage .secret-hall>.gates { grid-row:1/span 4; grid-column:1 }
+  .main-stage .secret-hall>.gates,.main-stage .trial-paths {
+    align-self:start; max-height:max(280px,100dvh - var(--head) - var(--foot) - 80px);
+    overflow:auto; scrollbar-width:thin; scrollbar-color:var(--gold-line) transparent;
+  }
   .main-stage .secret-hall>:not(.gates) { grid-column:2 }
 }
 @media(max-width:899px) {
@@ -113,12 +117,16 @@
 .main-stage .wc-item-card .wc-item-top { position:absolute; left:0; top:0; right:0; font-size:10px }
 .main-stage .wc-item-top .wc-rarity-tag { display:none }
 .main-stage .wc-item-grid .wc-item-card .wc-item-icon { height:auto; width:68%; max-width:46px; margin:0 }
-.main-stage .wc-item-grid .wc-item-card img { width:100%; height:auto; image-rendering:pixelated }
+.main-stage .wc-item-grid .wc-item-card img { width:100%; height:auto; image-rendering:auto }
 .main-stage .wc-item-grid .wc-item-card strong { display:block; font-size:11px; line-height:16px; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:0 }
 .bag-inspector { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:10px; border-top:1px solid var(--gold-line); padding:8px 0 }
 .bag-inspector div { flex:1 1 165px; min-width:0 }
 .bag-inspector small { display:block; color:#ccd3ce; font-size:12px }
 .bag-inspector button { padding:6px 10px }
+@container bag (max-width:425px) {
+  .wc-inventory .bag-inspector > div { flex-basis:100% }
+  .wc-inventory .bag-inspector button { flex:1; white-space:nowrap }
+}
 @media(max-width:850px) {
   .main-stage .wc-inventory-layout,.main-stage .sect-layout { grid-template-columns:minmax(0,1fr) }
   .main-stage .wc-equipment-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
